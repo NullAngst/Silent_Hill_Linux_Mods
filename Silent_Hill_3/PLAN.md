@@ -1,0 +1,86 @@
+# SH3 patch plan
+
+Every feature of the two patches sh3_linux replaces, where ours comes from, and which phase brings it. One patch of our own replaces both SilentHill3.FusionFix and Steam006's PC Fix.
+
+Where the code comes from:
+
+- **FusionFix port.** ThirteenAG's SilentHill3.FusionFix (WidescreenFixesPack) is GPL-3.0, the same license as this repo, so we read its code and port it, with credit in the source file. Its patterns already match the common sh3.exe.
+- **Own RE.** Steam006's PC Fix is closed source. Anything only it does, we work out from sh3.exe ourselves. Nothing of it is copied.
+- **Tool.** A generic program we use as is: Xidi for the pad. The loader is ours (`loader/dinput8.cpp`).
+
+Status: **done** means built and in the zip, untested in game until a test pass says so.
+
+## Phase 1: the game runs right
+
+| Feature | Was in | Ours from | Status |
+|---|---|---|---|
+| Plugin loader (dinput8.dll) | FusionFix (Ultimate ASI Loader) | Own | done |
+| Pad bridge (Xidi) and layout | FusionFix | Tool, our Xidi.ini | done |
+| Install paths without registry | FusionFix | FusionFix port | done |
+| Safe mode reset after a crash | Both | FusionFix port | done |
+| White window edge | FusionFix | FusionFix port | done |
+| Steady 60 FPS pacing | Both | FusionFix port | done |
+| 30 FPS option | Both | FusionFix port | done |
+| Mirror room 30 FPS | Steam006 | Own RE (the game's mirror-room check) | done |
+| Skip intro | FusionFix | FusionFix port | done |
+| SH2 references in new games | Both | FusionFix port | done |
+| Sounds missing without DirectSound effects (Wine) | FusionFix | FusionFix port | done |
+| Startup sound waits, audio thread affinity | Both | FusionFix port | done |
+| Options menu freeze | Both | FusionFix port (its system fixes, all ported) | done, confirm in game |
+| Diagnostics log | New | Own | done |
+| Conflict check | New | Own | done |
+| Bottles installer | New | Own | done |
+| Resolution, render resolution | Both | FusionFix port | phase 1b |
+| Window, borderless, full screen | Both | FusionFix port | phase 1b |
+| Widescreen, FOV, FOV multiplier | Both | FusionFix port | phase 1b |
+| HUD and 2D at 4:3, HUD aspect constraint | Both | FusionFix port | phase 1b |
+| FMV framing, cutscene borders, full-screen images | Both | FusionFix port | phase 1b |
+| Black bars, full-screen pause menu | Steam006 | FusionFix port where it covers it, else own RE | phase 1b |
+| Other frame limits (unlimited, monitor rate, any number) | FusionFix | FusionFix port | phase 1b |
+| Pause in background, confine cursor | FusionFix | FusionFix port | phase 1b |
+
+## Phase 2: camera
+
+| Feature | Was in | Ours from | Status |
+|---|---|---|---|
+| Over-the-shoulder camera with our SH2 framing | FusionFix | sh2_ots camera (common/camera.cpp), FusionFix's hook points | phase 2 |
+| Camera-relative movement, steering | FusionFix | FusionFix port | phase 2 |
+| Glue: Heather faces the camera when standing | New | Own (`logic.cpp`, tested) | logic done |
+| Wall collision | FusionFix | Our camera, game's segment query | phase 2 |
+| Aim framing, centre-weighted auto-aim, facing while aiming | FusionFix | FusionFix port | phase 2 |
+| Raw Input mouse, right stick | FusionFix | Our common/rawmouse and common/pad | phase 2 |
+
+## Phase 3: quality and input
+
+| Feature | Was in | Ours from | Status |
+|---|---|---|---|
+| Shadow resolution | Both | FusionFix port | phase 3 |
+| DOF and blur resolution | Both | FusionFix port | phase 3 |
+| Status (pause) screen resolution | Both | FusionFix port | phase 3 |
+| Fog complexity | Both | FusionFix port | phase 3 |
+| Anisotropic filtering | Both | FusionFix port | phase 3 |
+| Inventory, flame effect and "unknown" resolutions | Steam006 | Own RE | phase 3 |
+| Stick dead zones | FusionFix | FusionFix port | phase 3 |
+| Pad button names and icons | FusionFix | FusionFix port, our own icon art | phase 3 |
+| Cutscene FOV | Steam006 | Own RE | phase 3 |
+
+## Phase 4: Steam006's extras, from our own RE
+
+| Feature | Status |
+|---|---|
+| Wish House, the typo fixes, the missing sewer text (English) | phase 4 |
+| PulseEvent replacement, audio sync, muted audio after a crash | phase 4 |
+| Reverb type and depth per map | phase 4 |
+| Credits and logo pictures at their real size, in 4:3 | phase 4 |
+| Process affinity | phase 4 |
+| Crash dumps | phase 4 |
+| Cheats: god mode, infinite items and ammo, costume password | phase 4 |
+| Save tools: unencrypted saves with backups, action and riddle level, extra options unlock | phase 4 |
+| Restored dialogue and beta sounds, from files the player supplies | phase 4 |
+| New main menu background (unused Harry and Heather photo) | phase 4 |
+
+## Not planned
+
+- Shipping the restored audio itself (Lisa, TV and the beta sounds are Konami audio).
+- Achievements (Windows toast notifications) and the Direct3D 12 path: Windows-only plumbing with no use under Wine.
+- Trial version support, file extraction and replacement from the .arc files, third-party DLL blocking, the file validator.

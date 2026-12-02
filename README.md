@@ -2,14 +2,14 @@
 
 Silent Hill mods built to run on Linux through Bottles first, and still fine on Windows.
 
-Every mod here loads through a path Wine already handles well: no Direct3D 12 layers, no Windows toast notifications, no 64-bit helper processes, no MCI audio, and no extra proxy DLL when an existing loader can do the job.
+Every mod here loads through a path Wine already handles well: no Direct3D 12 layers, no Windows toast notifications, no 64-bit helper processes, no MCI audio. SH2 uses SH2EE's own plugin loader; SH3 has none, so its patch brings a small one.
 
 ## Mods
 
 | Mod | Game | Folder | What it does | Status |
 |---|---|---|---|---|
-| SH2EE OTS Camera | Silent Hill 2 Enhanced Edition | [Silent_Hill_2_EE](Silent_Hill_2_EE/) | Over-the-shoulder camera, loaded by SH2EE's own plugin loader | First testable build. Runs on `sh2pc.exe` v1.0, not yet confirmed in game. No collision or aim framing yet, see [RE_NOTES.md](Silent_Hill_2_EE/src/RE_NOTES.md) |
-| SH3 Linux Modernization | Silent Hill 3 | Silent_Hill_3 | One-command Bottles setup with ThirteenAG's SilentHill3.FusionFix plus a small companion plugin | Planned |
+| SH2EE OTS Camera | Silent Hill 2 Enhanced Edition | [Silent_Hill_2_EE](Silent_Hill_2_EE/) | Over-the-shoulder camera, loaded by SH2EE's own plugin loader | Working on `sh2pc.exe` v1.0, confirmed in game: framing, collision, aim framing, auto-aim, glue. v1.1 and the Director's Cut untested |
+| sh3_linux | Silent Hill 3 | [Silent_Hill_3](Silent_Hill_3/) | Our own SH3 patch, replacing Steam006's PC Fix and FusionFix, set up in Bottles by one script | Phase 1 of 4: loader, pacing, mirror room, sound, installer. Not yet tested in game. See [PLAN.md](Silent_Hill_3/PLAN.md) |
 
 ## Prerequisites
 
@@ -30,6 +30,7 @@ The general Silent Hill on Linux guide covers every game in the series: [borked.
 2. Then that folder's `README.md`, which installs and explains the mod.
 
 - Silent Hill 2: [SETUP_GAME.md](Silent_Hill_2_EE/SETUP_GAME.md), then [README.md](Silent_Hill_2_EE/README.md)
+- Silent Hill 3: [SETUP_GAME.md](Silent_Hill_3/SETUP_GAME.md), then [README.md](Silent_Hill_3/README.md)
 
 ## Building
 
@@ -40,7 +41,7 @@ Everything cross-compiles on Linux. No Windows machine or Visual Studio is neede
 3. `cmake --build build`
 4. `bash tools/check_exports.sh build` to confirm each plugin exports what its loader calls and imports nothing Wine handles badly.
 
-The plugins land in `build/`, for example `build/Silent_Hill_2_EE/sh2_ots.asi`. MinHook is fetched from its default branch at configure time, so the first configure needs internet.
+The plugins land in `build/`, for example `build/Silent_Hill_2_EE/sh2_ots.asi`, `build/Silent_Hill_3/sh3_linux.asi` and the SH3 loader `build/Silent_Hill_3/dinput8.dll`. MinHook is fetched from its default branch at configure time, so the first configure needs internet.
 
 ## Making a release
 
@@ -51,16 +52,18 @@ GitHub Actions builds the zips. It never builds on a tag push; you start it by h
 3. Go to Actions and click the build workflow.
 4. Click Run workflow, pick that tag under "Use workflow from", and run it.
 
-The workflow builds from that tag and attaches `SH2EE_OTS_Camera.zip` (and later `SH3_Linux_Modernization.zip`) to the release you just made. Run it on a branch and it stops with an error; run it on a tag with no release and it tells you to make the release first. Rerunning on the same tag replaces the files.
+The workflow builds from that tag and attaches `SH2EE_OTS_Camera.zip`, `SH3_Linux_Modernization.zip` and `sh3_linux.sh` to the release you just made. Run it on a branch and it stops with an error; run it on a tag with no release and it tells you to make the release first. Rerunning on the same tag replaces the files.
 
 Versions bump the minor number every release: v0.1.0, v0.2.0, v0.3.0. No patch releases.
 
 ## Credits
 
 - Silent Hill 2 Enhancements team (elishacloud and contributors): the SH2EE plugin loader, version detection and the address patterns `sh2_ots` reuses (zlib license).
-- ThirteenAG and the WidescreenFixesPack contributors: the SilentHill3.FusionFix modern camera that `sh2_ots` follows in design (GPL-3.0).
+- ThirteenAG and the WidescreenFixesPack contributors: SilentHill3.FusionFix (GPL-3.0), whose modern camera `sh2_ots` follows in design and whose SH3 code `sh3_linux` ports, with credit in each source file.
 - Tsuda Kageyu: MinHook (BSD-2-Clause).
-- Xidi by Samuel Grossman, which ships inside FusionFix (BSD-3-Clause).
+- Xidi by Samuel Grossman (BSD-3-Clause), which `sh3_linux.sh` downloads from its own releases for pad support.
+- Polymega's SilentHillDatabase, for the SH3 memory notes.
+- Steam006, whose PC Fix showed what SH3 needed. None of its code is used.
 
 ## License
 

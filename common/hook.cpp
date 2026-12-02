@@ -117,7 +117,11 @@ namespace hook
         {
             if (!same(reinterpret_cast<const char*>(base + desc->Name), dll))
                 continue;
-            auto names = reinterpret_cast<IMAGE_THUNK_DATA*>(base + (desc->OriginalFirstThunk ? desc->OriginalFirstThunk : desc->FirstThunk));
+            // Without the name table the slots hold bound addresses only,
+            // so there is nothing to match against
+            if (!desc->OriginalFirstThunk)
+                return nullptr;
+            auto names = reinterpret_cast<IMAGE_THUNK_DATA*>(base + desc->OriginalFirstThunk);
             auto slots = reinterpret_cast<void**>(base + desc->FirstThunk);
             for (size_t i = 0; names[i].u1.AddressOfData; ++i)
             {

@@ -1,5 +1,16 @@
 # Changes
 
+2026.12.02 - SH3 phase 1: our own patch
+
+* New sh3_linux.asi for Silent Hill 3, replacing Steam006's PC Fix and SilentHill3.FusionFix with one patch of our own. Phase 1: install paths without the registry, no safe mode reset, no white window edge, steady 60 FPS, a 30 FPS option, 30 FPS in the mirror room (room 0xCD, found from the game's own mirror check), intro skip, SH2 references, sounds without reverb when Wine has no DirectSound effects, startup sound waits, audio thread affinity
+* New dinput8.dll: our own loader. It loads scripts\*.asi at the game's entry point and hands DirectInput to Xidi
+* New sh3_linux.sh: finds or creates the bottle, finds or copies the game, checks sh3.exe's SHA-256, moves other patches' files into a dated backup, installs the patch and the newest Xidi, sets the dinput8 override and the install paths, adds shortcuts, writes a manifest, and undoes all of it with -u
+* sh3_linux.log records Wine, the Direct3D 8 path, the loader, Xidi and the sh3.exe hash; a conflict check logs other patches' files and shows one message box
+* Shared code: the OTS camera, key names and a SHA-256 moved into common/, with an absolute-orbit mode for the SH3 camera and new tests in the check job
+* Silent_Hill_3/PLAN.md lists every feature of both old patches with its phase
+
+Reasons for changes: the SH3 patch is now ours instead of a setup around other patches. FusionFix's code is GPL-3.0 like this repo, so its fixes are ported with credit; Steam006's is closed, so its features come from our own reverse engineering in later phases.
+
 2026.12.02 - Docs and log
 
 * The re-orbit log line says "behind James" in glued mode instead of claiming it starts from the game camera's view
