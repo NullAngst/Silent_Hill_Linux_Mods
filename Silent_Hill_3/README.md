@@ -9,7 +9,7 @@ Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which 
 ## What phase 1 does
 
 - **Its own loader.** `dinput8.dll` loads `scripts\*.asi` just before the game starts, and hands the pad to Xidi.
-- **Pads through Xidi.** An Xbox pad, or anything Steam Input presents as one, works with the game's default layout. See `Xidi.ini` for the buttons.
+- **Pads through Xidi.** An Xbox pad, or anything Steam Input presents as one, works with the game's default layout. See `Xidi.ini` for the buttons. The installer uses ThirteenAG's Xidi fork, since upstream Xidi lacks force-feedback effects SH3 asks for and closes the game on the first pad input.
 - **No registry needed.** The game finds its folders, saves and movies from where `sh3.exe` sits.
 - **No safe mode.** A crash or Alt+F4 no longer wipes your display settings and shows a warning next start.
 - **Steady 60 FPS.** The game's pacing counted a frame late and kept dropping to 30. Fixed.
@@ -60,6 +60,6 @@ Open an issue at [github.com/NullAngst/Silent_Hill_Linux_Mods/issues](https://gi
 
 - ThirteenAG and the WidescreenFixesPack contributors: SilentHill3.FusionFix (GPL-3.0) mapped most of the game code this patch changes, and its system fixes are ported here with credit in each source file.
 - Steam006, whose PC Fix showed which problems needed fixing. None of its code is used.
-- Samuel Grossman's Xidi (BSD 3-Clause) for the pad.
+- Samuel Grossman's Xidi (BSD 3-Clause) for the pad, in ThirteenAG's fork (github.com/ThirteenAG/Xidi), which adds the effects and action mapping SH3 uses.
 - MinHook (BSD 2-Clause) for the hooks.
 - Polymega's SilentHillDatabase for the SH3 memory notes that pointed at the room number.

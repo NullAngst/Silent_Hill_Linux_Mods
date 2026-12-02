@@ -16,7 +16,7 @@ A checklist for every couple of months, so the mods keep working as SH2EE, Xidi,
 4. Run `find . -name '*.sh' -not -path './build/*' -exec shellcheck {} +` and fix anything it flags.
 5. Read SH2EE's release notes since the last pass, at [enhanced.townofsilenthill.com/SH2](https://enhanced.townofsilenthill.com/SH2) and the SH2EE GitHub releases. Look for changes to `d3d8.ini`, the `[Plugins]` section, the ASI loader in `Common/LoadModules.cpp`, or the list of supported executables.
 6. Update SH2EE in the bottle, launch SH2 with the camera, play a few minutes, and read `sh2_ots.log`. Every address should say found. A FAILED line means a pattern no longer matches: re-find it with the steps in `Silent_Hill_2_EE/src/RE_NOTES.md`.
-7. Check Xidi's latest release at [github.com/samuelgr/Xidi/releases](https://github.com/samuelgr/Xidi/releases) still has one non-SDK `.zip` with `Xidi.32.dll` inside and still exports `dinput8_DirectInput8Create` (`i686-w64-mingw32-objdump -p Xidi.32.dll`), since `sh3_linux.sh` and our loader depend on both. Skim FusionFix's SH3 commits since the last pass for fixes worth porting; `Silent_Hill_3/PLAN.md` says what we already took.
+7. Download `https://github.com/ThirteenAG/Xidi/releases/download/latest/Xidi.zip` and check it still holds a `Win32/Xidi.32.dll` that exports `dinput8_DirectInput8Create` (`i686-w64-mingw32-objdump -p Xidi.32.dll`), since `sh3_linux.sh` and our loader depend on both. Then look at upstream [samuelgr/Xidi](https://github.com/samuelgr/Xidi/releases): if it has picked up the fork's force-feedback effects, switch `XIDI_URL` back to upstream and test that pad input no longer closes the game. Skim FusionFix's SH3 commits since the last pass for fixes worth porting; `Silent_Hill_3/PLAN.md` says what we already took.
 8. Run `flatpak run --command=bottles-cli com.usebottles.bottles --help`, then `new --help`, `reg --help`, `add --help` and `programs --help`, and compare the flags with what `Silent_Hill_3/sh3_linux.sh` uses.
 8.5. Run `sh3_linux.sh` on a test bottle, play a few minutes, and read `sh3_linux.log` and `sh3_loader.log`. A NOT FOUND or NOT SET line means a pattern stopped matching: re-find it with `Silent_Hill_3/src/RE_NOTES.md`.
 9. Update Bottles, its default runner and DXVK, then run the full test pass in each game's README "Tested on" section, on WineD3D and DXVK.
@@ -27,7 +27,7 @@ A checklist for every couple of months, so the mods keep working as SH2EE, Xidi,
 ## Tradeoffs to know about
 
 - MinHook is not pinned. It always builds from its default branch, so fixes arrive without anyone bumping a version. The cost: an upstream break fails the check job until fixed. Step 10 catches it.
-- Xidi is not pinned either: `sh3_linux.sh` always downloads its newest release. A layout change in its zip stops the script with a clear error. Step 7 catches it before users do.
+- Xidi is not pinned either: `sh3_linux.sh` always downloads the newest build of ThirteenAG's fork, which rebuilds on every push to its master. A bad push reaches users on their next run. A layout change in its zip stops the script with a clear error. Step 7 catches both.
 - Address patterns are tied to the three `sh2pc.exe` builds SH2EE supports. Those executables do not change, but SH2EE's own patches can overwrite bytes our patterns match. Step 6 catches that.
 
 When every step passes, both mods build, load and run on the current Bottles and Wine, and the next pass is due in two months.

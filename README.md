@@ -61,7 +61,7 @@ Versions bump the minor number every release: v0.1.0, v0.2.0, v0.3.0. No patch r
 - Silent Hill 2 Enhancements team (elishacloud and contributors): the SH2EE plugin loader, version detection and the address patterns `sh2_ots` reuses (zlib license).
 - ThirteenAG and the WidescreenFixesPack contributors: SilentHill3.FusionFix (GPL-3.0), whose modern camera `sh2_ots` follows in design and whose SH3 code `sh3_linux` ports, with credit in each source file.
 - Tsuda Kageyu: MinHook (BSD-2-Clause).
-- Xidi by Samuel Grossman (BSD-3-Clause), which `sh3_linux.sh` downloads from its own releases for pad support.
+- Xidi by Samuel Grossman (BSD-3-Clause), in ThirteenAG's fork, which `sh3_linux.sh` downloads for pad support.
 - Polymega's SilentHillDatabase, for the SH3 memory notes.
 - Steam006, whose PC Fix showed what SH3 needed. None of its code is used.
 

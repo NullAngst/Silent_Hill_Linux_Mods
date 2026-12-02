@@ -6,7 +6,7 @@ Where the code comes from:
 
 - **FusionFix port.** ThirteenAG's SilentHill3.FusionFix (WidescreenFixesPack) is GPL-3.0, the same license as this repo, so we read its code and port it, with credit in the source file. Its patterns already match the common sh3.exe.
 - **Own RE.** Steam006's PC Fix is closed source. Anything only it does, we work out from sh3.exe ourselves. Nothing of it is copied.
-- **Tool.** A generic program we use as is: Xidi for the pad. The loader is ours (`loader/dinput8.cpp`).
+- **Tool.** A generic program we use as is: Xidi for the pad, in ThirteenAG's fork, since upstream Xidi lacks the force-feedback effects SH3 creates and closes the game on the first pad input (confirmed in game). The loader is ours (`loader/dinput8.cpp`).
 
 Status: **done** means built and in the zip, untested in game until a test pass says so.
 
@@ -15,7 +15,7 @@ Status: **done** means built and in the zip, untested in game until a test pass 
 | Feature | Was in | Ours from | Status |
 |---|---|---|---|
 | Plugin loader (dinput8.dll) | FusionFix (Ultimate ASI Loader) | Own | done |
-| Pad bridge (Xidi) and layout | FusionFix | Tool, our Xidi.ini | done |
+| Pad bridge (Xidi) and layout | FusionFix | Tool (ThirteenAG's Xidi fork), our Xidi.ini | done, pad confirmed in game |
 | Install paths without registry | FusionFix | FusionFix port | done |
 | Safe mode reset after a crash | Both | FusionFix port | done |
 | White window edge | FusionFix | FusionFix port | done |

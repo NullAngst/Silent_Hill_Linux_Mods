@@ -6,7 +6,7 @@
 #   dinput8.dll              this repo's loader (loads scripts\*.asi)
 #   scripts/sh3_linux.asi    the patch
 #   scripts/sh3_linux.ini    its settings (kept on updates)
-#   Xidi.32.dll, Xidi.ini    Xidi, the XInput pad bridge, newest release
+#   Xidi.32.dll, Xidi.ini    Xidi (ThirteenAG's fork), the XInput pad bridge, newest build
 #
 # Rerunning it updates in place. -u undoes it.
 #
@@ -18,7 +18,10 @@ export LC_ALL=C
 
 REPO_URL=https://github.com/NullAngst/Silent_Hill_Linux_Mods
 PATCH_URL=$REPO_URL/releases/latest/download/SH3_Linux_Modernization.zip
-XIDI_API=https://api.github.com/repos/samuelgr/Xidi/releases/latest
+# ThirteenAG's Xidi fork: upstream Xidi plus the force-feedback effects and
+# action mapping SH3 uses. Upstream Xidi exits the game on the first pad input.
+# The fork's "latest" release always holds its newest build under this name.
+XIDI_URL=https://github.com/ThirteenAG/Xidi/releases/download/latest/Xidi.zip
 FLATPAK_ID=com.usebottles.bottles
 FLATPAK_ROOT=$HOME/.var/app/$FLATPAK_ID/data/bottles/bottles
 NATIVE_ROOT=$HOME/.local/share/bottles/bottles
@@ -108,8 +111,8 @@ Sets up Silent Hill 3 with the Silent_Hill_Linux_Mods patch in a Bottles bottle.
   -r NAME   renderer for a new bottle: dxvk (default) or wined3d
   -z PATH   install from a local SH3_Linux_Modernization.zip instead of the
             latest release
-  -x PATH   install Xidi from a local release zip instead of downloading
-            the newest one
+  -x PATH   install Xidi from a local Xidi.zip instead of downloading the
+            newest build of ThirteenAG's fork
   -u        uninstall: remove what the manifest lists, restore the backup,
             drop the DLL override
   -y        no prompts, take the defaults
@@ -476,14 +479,10 @@ if [ -n "$local_xidi" ]; then
     xidi_url=$local_xidi
     step "Xidi: $local_xidi"
 else
-    step "Finding Xidi's newest release"
-    curl -fsSL --retry 3 -o "$work/xidi.json" "$XIDI_API" || die "could not reach $XIDI_API (rerun later, or pass -x with a Xidi zip from https://github.com/samuelgr/Xidi/releases)"
-    xidi_tag=$(sed -n 's/.*"tag_name":[[:space:]]*"\([^"]*\)".*/\1/p' "$work/xidi.json" | awk 'NR == 1')
-    xidi_url=$(sed -n 's/.*"browser_download_url":[[:space:]]*"\([^"]*\.zip\)".*/\1/p' "$work/xidi.json" |
-        awk 'tolower($0) !~ /sdk/ { print; exit }')
-    [ -n "$xidi_url" ] || die "no Xidi download found in its latest release; see https://github.com/samuelgr/Xidi/releases"
-    step "Downloading Xidi $xidi_tag"
-    curl -fL --retry 3 -o "$work/xidi.zip" "$xidi_url" || die "download failed: $xidi_url"
+    step "Downloading Xidi: $XIDI_URL"
+    curl -fL --retry 3 -o "$work/xidi.zip" "$XIDI_URL" || die "download failed: $XIDI_URL (rerun later, or pass -x with a Xidi.zip from https://github.com/ThirteenAG/Xidi/releases)"
+    xidi_tag=latest
+    xidi_url=$XIDI_URL
 fi
 
 # ---- 10. Extract ----
@@ -493,7 +492,7 @@ unzip -q -o "$zip" -d "$work/patch" || die "the patch zip is damaged"
 unzip -q -o "$work/xidi.zip" -d "$work/xidi" || die "the Xidi zip is damaged"
 
 xidi_dll=$(find "$work/xidi" -type f -name 'Xidi.32.dll' | awk 'NR == 1')
-[ -n "$xidi_dll" ] || die "Xidi's release has no Xidi.32.dll; its layout changed, see https://github.com/samuelgr/Xidi/releases"
+[ -n "$xidi_dll" ] || die "the Xidi zip has no Xidi.32.dll; its layout changed, see https://github.com/ThirteenAG/Xidi/releases"
 xidi_license=$(find "$work/xidi" -type f -name 'LICENSE*' | awk 'NR == 1')
 cp -- "$xidi_dll" "$work/patch/Xidi.32.dll"
 [ -n "$xidi_license" ] && cp -- "$xidi_license" "$work/patch/Xidi_LICENSE.txt"

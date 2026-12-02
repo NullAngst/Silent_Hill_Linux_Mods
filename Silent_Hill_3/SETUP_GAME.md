@@ -48,7 +48,7 @@ THE GAME MUST BE THE PLAIN sh3.exe. The SecuROM disc exe starts encrypted, so th
 - `-g` the game folder to copy into `drive_c/Program Files/Silent Hill 3/`.
 - `-r` renderer for a new bottle: `dxvk` (default) or `wined3d`.
 - `-z` install from a local `SH3_Linux_Modernization.zip` instead of the latest release.
-- `-x` install Xidi from a local zip from [Xidi's releases](https://github.com/samuelgr/Xidi/releases) instead of downloading it.
+- `-x` install Xidi from a local `Xidi.zip` from [ThirteenAG's Xidi releases](https://github.com/ThirteenAG/Xidi/releases) instead of downloading it.
 - `-u` uninstall: removes what the manifest lists, puts the first backup back, drops the override.
 - `-y` no questions, take the defaults.
 
