@@ -373,25 +373,48 @@ namespace ots
             void* face;
             uint8_t spare[0xD8];
         };
-        using SegmentFn = void(__cdecl*)(SegmentResult*, float, const float*, const float*);
+        using FloorQueryFn = void(__cdecl*)(SegmentResult*, float, const float*, const float*);
+        using LineQueryFn = void(__cdecl*)(SegmentResult*, const float*, const float*);
 
+        // Distance from "from" to the hit, or a negative number for no hit
+        float hit_distance(const SegmentResult& r, const Vec3& from)
+        {
+            if (r.hit != 1)
+                return -1.0f;
+            const float hx = r.point[0] - from.x, hy = r.point[1] - from.y, hz = r.point[2] - from.z;
+            const float d = std::sqrt(hx * hx + hy * hy + hz * hz);
+            return std::isfinite(d) ? d : -1.0f;
+        }
+
+        // Free fraction of the line from -> to. Walls and other geometry come
+        // from the full line query (0x526A90 on v1.0); floors from the floor
+        // query (0x526910), which the full one does not cover. Nearest hit wins.
         float segment_free(const Vec3& from, const Vec3& to)
         {
             const float dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z;
             const float length = std::sqrt(dx * dx + dy * dy + dz * dz);
             if (!(length > 1.0f))
                 return 1.0f;
-            SegmentResult result{};
             const float a[4] = { from.x, from.y, from.z, 1.0f };
             const float b[4] = { to.x, to.y, to.z, 1.0f };
-            reinterpret_cast<SegmentFn>(sh2::get(Id::SegmentQuery))(&result, 0.0f, a, b);
-            if (result.hit != 1)
-                return 1.0f;
-            const float hx = result.point[0] - from.x, hy = result.point[1] - from.y, hz = result.point[2] - from.z;
-            const float fraction = std::sqrt(hx * hx + hy * hy + hz * hz) / length;
-            if (!std::isfinite(fraction))
-                return 1.0f;
-            return std::fmin(1.0f, std::fmax(0.0f, fraction));
+            float nearest = length;
+            if (sh2::has(Id::LineQuery))
+            {
+                SegmentResult r{};
+                reinterpret_cast<LineQueryFn>(sh2::get(Id::LineQuery))(&r, a, b);
+                const float d = hit_distance(r, from);
+                if (d >= 0.0f && d < nearest)
+                    nearest = d;
+            }
+            if (sh2::has(Id::SegmentQuery))
+            {
+                SegmentResult r{};
+                reinterpret_cast<FloorQueryFn>(sh2::get(Id::SegmentQuery))(&r, 0.0f, a, b);
+                const float d = hit_distance(r, from);
+                if (d >= 0.0f && d < nearest)
+                    nearest = d;
+            }
+            return std::fmin(1.0f, std::fmax(0.0f, nearest / length));
         }
 
         // Auto-aim. The game's first pick (0x542910 on v1.0) walks a candidate
@@ -572,7 +595,7 @@ namespace ots
             // query. Collision = 0 (or no query found) lets the camera pass
             // through walls.
             SegmentFree freeFraction;
-            if (settings.collision && sh2::has(Id::SegmentQuery))
+            if (settings.collision && (sh2::has(Id::LineQuery) || sh2::has(Id::SegmentQuery)))
                 freeFraction = segment_free;
 
             const View v = camera.update(f, s, in.look, dt, !shoulderSwapped, freeFraction);
@@ -618,8 +641,10 @@ namespace ots
 
         void log_degraded()
         {
-            if (!sh2::has(Id::SegmentQuery))
+            if (!sh2::has(Id::LineQuery) && !sh2::has(Id::SegmentQuery))
                 logfile::line("Note: no collision query found, so the camera can pass through walls");
+            else if (!sh2::has(Id::LineQuery))
+                logfile::line("Note: only the floor query was found, so the camera can pass through walls");
             else if (!settings.collision)
                 logfile::line("Note: Collision = 0, so the camera can pass through walls");
             if (!sh2::has(Id::AimState))

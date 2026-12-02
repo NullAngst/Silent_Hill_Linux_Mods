@@ -40,7 +40,8 @@ namespace sh2
         JamesHealth,            // float, James actor + 0x13C; <= 0 when dead (max health at + 0x140)
         CameraMode,             // int32, 0 = normal follow, 1 to 3 = scripted paths
         AimState,               // int32, James's action state; 0x1A to 0x1C = weapon raised
-        SegmentQuery,           // function(result*, scratch, from*, to*): line against level collision
+        SegmentQuery,           // function(result*, scratch, from*, to*): line against floors only
+        LineQuery,              // function(result*, from*, to*): line against walls and other level collision
         TargetSelect,           // function(player*) -> actor*: first auto-aim target pick
         AimTarget,              // actor*, James's locked auto-aim target, null when none
         ProjectionUpdate,       // function, rebuilds the projection after the FOV value changes
@@ -90,6 +91,8 @@ namespace sh2
     constexpr int32_t InputEnabled = -1;
     constexpr uint32_t FadeNone = 0;
     constexpr uint32_t FadeFromBlack = 3;
+    // 0x1A is weapon raised, confirmed in game. 0x1B and 0x1C belong to the
+    // same combat block in the code but were not seen in the first test.
     constexpr int32_t AimStateFirst = 0x1A;
     constexpr int32_t AimStateLast = 0x1C;
 }

@@ -173,7 +173,7 @@ namespace sh2
               { 0x00547070, 0, 0 },
               "83 3D ? ? ? ? 1C 74 0A A1 ? ? ? ? A3 ? ? ? ? 0F B6 05", 0, nullptr, 2, Kind::Pointer, 0 },
 
-            // Line against level collision (cl_main.c), 0x526910 on v1.0. Found
+            // Line against floors (cl_main.c), 0x526910 on v1.0. Found
             // after the jump that ends the function before it, since the function
             // after it (0x5269D0) starts with the same bytes. Result: + 0 hit flag,
             // + 4 hit point, + 0x14 surface plane, + 0x24 face. James's floor probe
@@ -181,6 +181,15 @@ namespace sh2
             { Id::SegmentQuery, "SegmentQuery", "new RE", "static: 1.0",
               { 0x00526903, 0, 0 },
               "E9 ? ? ? ? 90 90 90 90 90 90 90 90 53 55 8B 6C 24 14 D9 45 00 56 57 8B 7C 24 20 D8 27 8B 5C 24 14", 0xD, nullptr, 0, Kind::Code, 0 },
+
+            // The full line query (0x526A90 on v1.0), the one enemies use for line
+            // of sight (0x4A74DC). Three face lists per collision group: + 0x60
+            // tested by 0x523860, + 0xA0 by 0x524B60, + 0x120 by 0x524C90. Same
+            // result layout as SegmentQuery. SegmentQuery only tests + 0x20, the
+            // floors, which is why walls did not stop the camera with it alone.
+            { Id::LineQuery, "LineQuery", "new RE", "static: 1.0",
+              { 0x00526A90, 0, 0 },
+              "53 55 8B 6C 24 10 D9 45 00 56 8B 74 24 18 D8 26 57 D9 45 04 8B 7C 24 14", 0, nullptr, 0, Kind::Code, 0 },
 
             // First auto-aim pick (0x542910 on v1.0), through its call at 0x534068:
             // if James may target and has no target, target = pick(player).
