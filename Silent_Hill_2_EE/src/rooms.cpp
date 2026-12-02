@@ -1,0 +1,265 @@
+// Room names from Silent Hill 2 Enhancements (Patches/Patches.h, ROOMID enum,
+// Copyright (C) 2024 Elisha Riedlinger, zlib license). Altered: turned into a
+// lookup table for log lines.
+
+#include "rooms.hpp"
+
+namespace ots
+{
+    namespace
+    {
+        struct RoomName
+        {
+            uint32_t id;
+            const char* name;
+        };
+
+        // clang-format off
+        const RoomName rooms[] =
+        {
+            { 0x00, "R_NONE" },
+            { 0x01, "R_BEGIN_BATHROOM" },
+            { 0x02, "R_OBSV_DECK" },
+            { 0x03, "R_FOREST_CEMETERY" },
+            { 0x04, "R_TOWN_EAST" },
+            { 0x05, "R_MOTORHOME" },
+            { 0x06, "R_BAR_NEELYS" },
+            { 0x07, "R_APT_E_COURTYARD" },
+            { 0x08, "R_TOWN_WEST" },
+            { 0x09, "R_BOWL_ENTRANCE" },
+            { 0x0A, "R_BOWL_BACKROOM" },
+            { 0x0B, "R_BOWL_MAIN" },
+            { 0x0C, "R_HEAVENS_NIGHT_BACK" },
+            { 0x0D, "R_HEAVENS_NIGHT_FRONT" },
+            { 0x0E, "R_TOWN_LAKE" },
+            { 0x0F, "R_APT_E_STAIRCASE_N" },
+            { 0x10, "R_APT_E_STAIRCASE_SW" },
+            { 0x11, "R_APT_E_STAIRCASE_SE" },
+            { 0x12, "R_APT_E_HALLWAY_1F" },
+            { 0x13, "R_APT_E_RM_307" },
+            { 0x14, "R_APT_E_RM_104" },
+            { 0x15, "R_APT_E_HALLWAY_2F" },
+            { 0x16, "R_APT_E_RM_202" },
+            { 0x17, "R_APT_E_RM_205" },
+            { 0x18, "R_APT_E_RM_208" },
+            { 0x19, "R_APT_E_RM_209" },
+            { 0x1A, "R_APT_E_RM_210" },
+            { 0x1B, "R_APT_E_RM_301" },
+            { 0x1C, "R_APT_E_RM_303" },
+            { 0x1D, "R_APT_E_RM_101_1" },
+            { 0x1E, "R_APT_E_RM_101_2" },
+            { 0x1F, "R_APT_E_HALLWAY_3F" },
+            { 0x20, "R_APT_W_STAIRCASE_S" },
+            { 0x21, "R_APT_W_STAIRCASE_N" },
+            { 0x22, "R_APT_W_RM_105" },
+            { 0x23, "R_APT_W_RM_109_1" },
+            { 0x24, "R_APT_W_RM_109_2" },
+            { 0x25, "R_APT_W_HALLWAY_1F" },
+            { 0x26, "R_APT_W_HALLWAY_2F" },
+            { 0x27, "R_APT_W_RM_203" },
+            { 0x28, "R_APT_W_RM_208_209" },
+            { 0x29, "R_HSP_E_STAIRCASE" },
+            { 0x2A, "R_HSP_ELEVATOR" },
+            { 0x2B, "R_HSP_ROOF" },
+            { 0x2C, "R_HSP_RECEPTION_RM" },
+            { 0x2D, "R_HSP_DOC_RM" },
+            { 0x2E, "R_HSP_DR_LOUNGE" },
+            { 0x2F, "R_HSP_EXAMINING_1_RM" },
+            { 0x30, "R_HSP_EXAMINING_2_RM" },
+            { 0x31, "R_HSP_RM_C2" },
+            { 0x32, "R_HSP_RM_C3" },
+            { 0x33, "R_HSP_LOBBY" },
+            { 0x34, "R_HSP_W_HALL_1F" },
+            { 0x35, "R_HSP_LOCKER_WOMENS" },
+            { 0x36, "R_HSP_LOCKER_MENS" },
+            { 0x37, "R_HSP_EXAMINING_3_RM" },
+            { 0x38, "R_HSP_RM_M2" },
+            { 0x39, "R_HSP_RM_M3" },
+            { 0x3A, "R_HSP_RM_MA" },
+            { 0x3B, "R_HSP_E_HALL_2F" },
+            { 0x3C, "R_HSP_W_HALL_2F" },
+            { 0x3E, "R_HSP_SPC_TREAT_ROOM" },
+            { 0x3F, "R_HSP_PADDED_ROOM" },
+            { 0x40, "R_HSP_SHOWER" },
+            { 0x41, "R_HSP_RM_S3" },
+            { 0x42, "R_HSP_RM_S11" },
+            { 0x43, "R_HSP_RM_S14" },
+            { 0x44, "R_HSP_E_HALL_3F" },
+            { 0x45, "R_HSP_W_HALL_3F" },
+            { 0x46, "R_HSP_ALT_ELEVATOR" },
+            { 0x47, "R_HSP_ALT_E_STAIRCASE" },
+            { 0x48, "R_HSP_ALT_W_STAIRCASE" },
+            { 0x49, "R_HSP_ALT_GARDEN" },
+            { 0x4A, "R_HSP_ALT_DIR_ROOM" },
+            { 0x4B, "R_HSP_ALT_RM_C1" },
+            { 0x4C, "R_HSP_ALT_RM_C2" },
+            { 0x4D, "R_HSP_ALT_LOBBY" },
+            { 0x4E, "R_HSP_ALT_W_HALL_1F" },
+            { 0x4F, "R_HSP_ALT_GARDEN_HALL" },
+            { 0x50, "R_HSP_ALT_W_HALL_2F" },
+            { 0x51, "R_HSP_ALT_RM_M4" },
+            { 0x52, "R_HSP_ALT_RM_M6" },
+            { 0x53, "R_HSP_ALT_DAY_ROOM" },
+            { 0x54, "R_HSP_ALT_STORE_ROOM" },
+            { 0x55, "R_HSP_ALT_RM_S3" },
+            { 0x56, "R_HSP_ALT_RM_S11" },
+            { 0x57, "R_HSP_ALT_W_HALL_3F" },
+            { 0x58, "R_HSP_ALT_E_HALL_3F" },
+            { 0x59, "R_HSP_ALT_BASEMENT" },
+            { 0x5A, "R_HSP_ALT_BASEMENT_BASEMENT" },
+            { 0x5B, "R_HSP_ALT_RPT_HALLWAY" },
+            { 0x5C, "R_HIST_SOC_LOBBY" },
+            { 0x5D, "R_HIST_SOC_BACKROOM" },
+            { 0x5E, "R_STRANGE_AREA_1_A" },
+            { 0x5F, "R_STRANGE_AREA_1_B" },
+            { 0x60, "R_STRANGE_AREA_1_C" },
+            { 0x61, "R_HOLE_RM_1" },
+            { 0x62, "R_STRANGE_AREA_2_A" },
+            { 0x63, "R_STRANGE_AREA_2_B" },
+            { 0x64, "R_HOLE_RM_2" },
+            { 0x65, "R_BUG_RM" },
+            { 0x66, "R_PS_VISITATION_HALL" },
+            { 0x67, "R_PS_W_HALLWAY" },
+            { 0x68, "R_PS_S_CELLS" },
+            { 0x69, "R_PS_N_CELLS" },
+            { 0x6A, "R_PS_SHOWERS" },
+            { 0x6B, "R_PS_E_HALLWAY" },
+            { 0x6C, "R_PS_CAFETERIA" },
+            { 0x6D, "R_PS_GUARD_RM" },
+            { 0x6E, "R_PS_ARMORY" },
+            { 0x6F, "R_PS_VISITATION_S" },
+            { 0x70, "R_PS_VISITATION_N" },
+            { 0x71, "R_PS_STOREROOM" },
+            { 0x72, "R_PS_YARD" },
+            { 0x73, "R_PS_VISITATION_RESTROOMS" },
+            { 0x74, "R_PS_HALLWAY_BF" },
+            { 0x75, "R_PS_MORGUE" },
+            { 0x76, "R_PS_MORGUE_HOLE" },
+            { 0x77, "R_HOLE_RM_5" },
+            { 0x78, "R_PS_ELEVATOR" },
+            { 0x79, "R_LAB_TOP_G" },
+            { 0x7A, "R_LAB_BOTTOM_H" },
+            { 0x7B, "R_LAB_TOP_F" },
+            { 0x7C, "R_LAB_BOTTOM_G" },
+            { 0x7D, "R_LAB_TOP_E" },
+            { 0x7E, "R_LAB_BOTTOM_F" },
+            { 0x7F, "R_LAB_TOP_D" },
+            { 0x80, "R_LAB_BOTTOM_E" },
+            { 0x81, "R_LAB_TOP_C" },
+            { 0x82, "R_LAB_BOTTOM_C" },
+            { 0x83, "R_LAB_BOTTOM_A" },
+            { 0x84, "R_LAB_TOP_A" },
+            { 0x85, "R_LAB_BOTTOM_I" },
+            { 0x86, "R_LAB_TOP_I" },
+            { 0x87, "R_LAB_TOP_B" },
+            { 0x88, "R_LAB_BOTTOM_B" },
+            { 0x89, "R_LAB_BOTTOM_D" },
+            { 0x8A, "R_LAB_TOP_H" },
+            { 0x8B, "R_LAB_TOP_J" },
+            { 0x8C, "R_LAB_TOP_K" },
+            { 0x8D, "R_LAB_CATACOMBS" },
+            { 0x8E, "R_EDI_BOSS_HALL" },
+            { 0x8F, "R_EDI_BOSS_RM_1" },
+            { 0x90, "R_EDI_BOSS_RM_2" },
+            { 0x91, "R_HTL_EMPLOYEE_STAIRS" },
+            { 0x92, "R_HTL_LOBBY" },
+            { 0x93, "R_HTL_RECEPTION_RM" },
+            { 0x94, "R_HTL_STORE_RM_1F" },
+            { 0x95, "R_HTL_EMPLOYEE_LOUNGE" },
+            { 0x96, "R_HTL_PANTRY" },
+            { 0x97, "R_HTL_OFFICE" },
+            { 0x98, "R_HTL_RESTAURANT" },
+            { 0x99, "R_HTL_MAIN_HALL_1F" },
+            { 0x9A, "R_HTL_EMPLOYEE_HALL_1F" },
+            { 0x9B, "R_HTL_READING_RM" },
+            { 0x9C, "R_HTL_CLOAK_RM" },
+            { 0x9D, "R_HTL_EMPLOYEE_ELEV_RM" },
+            { 0x9E, "R_HTL_RM_202_204" },
+            { 0x9F, "R_HTL_W_ROOM_HALL_2F" },
+            { 0xA0, "R_HTL_W_HALL_2F" },
+            { 0xA1, "R_HTL_E_HALL_2F" },
+            { 0xA2, "R_HTL_RM_312" },
+            { 0xA3, "R_HTL_MAIN_HALL_3F" },
+            { 0xA5, "R_HTL_BAR" },
+            { 0xA6, "R_HTL_BAR_KITCHEN" },
+            { 0xA7, "R_HTL_BOILER_RM" },
+            { 0xA8, "R_HTL_HALL_BF" },
+            { 0xA9, "R_HTL_EMPLOYEE_HALL_BF" },
+            { 0xAA, "R_HTL_FIRE_STAIRCASE" },
+            { 0xAB, "R_HTL_ALT_EMPLOYEE_STAIRS" },
+            { 0xAC, "R_HTL_ALT_RPT_BOSS_RM" },
+            { 0xAD, "R_HTL_ALT_MAIN_HALL_1F" },
+            { 0xAE, "R_HTL_ALT_EMPLOYEE_HALL_1F" },
+            { 0xAF, "R_HTL_ALT_NINE_SAVE_RM" },
+            { 0xB0, "R_HTL_ALT_READING_RM" },
+            { 0xB1, "R_HTL_ALT_W_ROOM_HALL_2F" },
+            { 0xB2, "R_HTL_ALT_W_HALL_2F" },
+            { 0xB3, "R_HTL_ALT_E_HALL_2F" },
+            { 0xB4, "R_HTL_ALT_E_ROOM_HALL_2F" },
+            { 0xB5, "R_HTL_ALT_MAIN_HALL_3F" },
+            { 0xB6, "R_HTL_ALT_BAR" },
+            { 0xB7, "R_HTL_ALT_BAR_KITCHEN" },
+            { 0xB8, "R_HTL_ALT_ELEVATOR" },
+            { 0xB9, "R_HTL_ALT_EMPLOYEE_HALL_BF" },
+            { 0xBA, "R_HTL_ALT_FINAL_HALL" },
+            { 0xBB, "R_FINAL_BOSS_RM" },
+            { 0xBC, "R_END_BEDROOM_WATER" },
+            { 0xBD, "R_END_DOG_RM" },
+            { 0xBE, "R_ALT_BAR_NEELYS" },
+            { 0xBF, "R_END_BEDROOM_LEAVE" },
+            { 0xC0, "R_MAN_GRAND_ENTRANCE" },
+            { 0xC1, "R_MAN_LIVING_ROOM_1F" },
+            { 0xC2, "R_MAN_LOUNGE_2F" },
+            { 0xC3, "R_MAN_GRAVE_ROOM" },
+            { 0xC4, "R_MAN_SERV_RM" },
+            { 0xC5, "R_MAN_KIDS_RM" },
+            { 0xC6, "R_MAN_STUDY_RM" },
+            { 0xC7, "R_MAN_ATTIC" },
+            { 0xC8, "R_MAN_S_HALL_1F" },
+            { 0xC9, "R_MAN_S_HALL_STAIRCASE" },
+            { 0xCA, "R_MAN_LONG_HALLWAY" },
+            { 0xCB, "R_MAN_N_STAIRCASE" },
+            { 0xCC, "R_MAN_GUEST_HOUSE" },
+            { 0xCD, "R_MAN_CENTER_STAIRS" },
+            { 0xCE, "R_MAN_N_HALL_2F" },
+            { 0xCF, "R_MAN_GRAND_HALL_2F" },
+            { 0xD0, "R_MAN_S_HALL_2F" },
+            { 0xD1, "R_MAN_BF_TUNNEL" },
+            { 0xD2, "R_MAN_S_STAIRCASE" },
+            { 0xD3, "R_MAN_OUTSIDE_ENTRANCE" },
+            { 0xD4, "R_MAN_BLUE_CREEK_ENTRANCE" },
+            { 0xD5, "R_BFAW_MARIA_ROOM" },
+        };
+        // clang-format on
+    }
+
+    const char* room_name(uint32_t id)
+    {
+        for (const auto& r : rooms)
+        {
+            if (r.id == id)
+                return r.name;
+        }
+        return "unknown";
+    }
+
+    void RoomList::set(const std::vector<int>& ids)
+    {
+        for (auto& e : excluded_)
+            e = false;
+        count_ = 0;
+        for (int id : ids)
+        {
+            if (id >= 0 && id < 256 && !excluded_[id])
+            {
+                excluded_[id] = true;
+                ++count_;
+            }
+        }
+    }
+
+    bool RoomList::contains(uint32_t id) const
+    {
+        return id < 256 && excluded_[id];
+    }
+}

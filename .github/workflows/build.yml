@@ -1,0 +1,81 @@
+# Pushes to main and pull requests only run checks.
+# Releases: create the release and its tag on the Releases page first, then
+# run this workflow from Actions on that tag. It builds from the tag and
+# attaches the zips to the existing release. Nothing builds on a tag push.
+
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y mingw-w64 cmake ninja-build shellcheck zip g++
+
+      - name: Shellcheck every script
+        run: find . -name '*.sh' -not -path './build/*' -exec shellcheck {} +
+
+      - name: Camera math test (runs on Linux, no game needed)
+        run: |
+          g++ -std=c++20 -O2 -Wall -Wextra -I Silent_Hill_2_EE/src \
+            Silent_Hill_2_EE/tests/camera_test.cpp Silent_Hill_2_EE/src/camera.cpp -o camera_test
+          ./camera_test
+
+      - name: Build plugins
+        run: |
+          cmake -B build -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-i686.cmake
+          cmake --build build
+
+      - name: Check exports and imports
+        run: bash tools/check_exports.sh build
+
+      - name: Check packaging
+        run: bash tools/package.sh build dist
+
+  release:
+    if: github.event_name == 'workflow_dispatch'
+    needs: check
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Refuse branches and missing releases
+        run: |
+          if [ "$GITHUB_REF_TYPE" != "tag" ]; then
+            printf 'Run this workflow on a tag, not the branch %s. Pick the tag under "Use workflow from".\n' "$GITHUB_REF_NAME" >&2
+            exit 1
+          fi
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || {
+            printf 'No release exists for tag %s. Create it on the Releases page first.\n' "$GITHUB_REF_NAME" >&2
+            exit 1
+          }
+
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y mingw-w64 cmake ninja-build zip
+
+      - name: Build plugins
+        run: |
+          cmake -B build -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-i686.cmake -DMODS_VERSION="$GITHUB_REF_NAME"
+          cmake --build build
+
+      - name: Check exports and imports
+        run: bash tools/check_exports.sh build
+
+      - name: Package
+        run: bash tools/package.sh build dist
+
+      - name: Attach to the release
+        run: gh release upload "$GITHUB_REF_NAME" dist/*.zip --clobber --repo "$GITHUB_REPOSITORY"
