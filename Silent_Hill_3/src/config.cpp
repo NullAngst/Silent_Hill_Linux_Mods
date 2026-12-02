@@ -77,6 +77,12 @@ namespace sh3
         key(L"Toggle", s.toggleKey);
         key(L"SwapShoulder", s.swapShoulderKey);
 
+        s.shadowResolution = ini.integer(L"Quality", L"ShadowResolution", s.shadowResolution, 0, 8192);
+        s.blurResolution = ini.integer(L"Quality", L"BlurResolution", s.blurResolution, 0, 4096);
+        s.pauseScreenResolution = ini.integer(L"Quality", L"PauseScreenResolution", s.pauseScreenResolution, 0, 2048);
+        s.fogDetail = ini.integer(L"Quality", L"FogDetail", s.fogDetail, 0, 100);
+        s.anisotropy = ini.integer(L"Quality", L"AnisotropicFiltering", s.anisotropy, 0, 16);
+
         s.fpsLimit = ini.integer(L"Fixes", L"FPSLimit", s.fpsLimit, -1, 1000);
         if (s.fpsLimit > 0 && s.fpsLimit < 30)
         {

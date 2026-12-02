@@ -45,6 +45,13 @@ namespace sh3
         int toggleKey = 0x71;           // F2
         int swapShoulderKey = 0x72;     // F3
 
+        // [Quality] 0 = the game's own
+        int shadowResolution = 2048;
+        int blurResolution = 2048;
+        int pauseScreenResolution = 1024;
+        int fogDetail = 75;             // finer fog with higher values, 0 = the game's
+        int anisotropy = 16;            // 0, 2, 4, 8, 16
+
         // [Fixes]
         int fpsLimit = 60;          // frames per second; 0 unlimited, -1 the monitor's rate
         bool mirrorRoomCap = true;  // 30 FPS in the Nightmare Hospital storeroom

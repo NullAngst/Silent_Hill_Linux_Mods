@@ -37,6 +37,7 @@
 #include "logic.hpp"
 #include "pad.hpp"
 #include "pattern.hpp"
+#include "quality.hpp"
 
 namespace sh3
 {
@@ -448,7 +449,7 @@ namespace sh3
         }
 
         // The right stick is the camera's: the game's search view sees it centred
-        void __cdecl sticks(hook::Regs*)
+        void sticks()
         {
             if (active && stickRX && stickRY)
                 *stickRX = *stickRY = 0.5f;
@@ -606,7 +607,7 @@ namespace sh3
         if (facing)
             check(hook::create(facing, &face_target, &realFace), "Facing");
         if (stickSite)
-            check(hook::Stub(stickSite + 0x3C, 6).call(&sticks).original().finish(), "Sticks");
+            set_after_sticks(&sticks);     // quality.cpp owns the hook at that place
         if (sampler && playerInput)
             check(hook::Stub(sampler + 5, 6).call(&input_record).original().finish(), "InputRecord");
 

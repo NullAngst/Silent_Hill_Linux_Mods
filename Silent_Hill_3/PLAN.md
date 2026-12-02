@@ -56,14 +56,17 @@ Status: **done** means built and in the zip, not yet checked in game. **Confirme
 
 | Feature | Was in | Ours from | Status |
 |---|---|---|---|
-| Shadow resolution | Both | FusionFix port | phase 3 |
-| DOF and blur resolution | Both | FusionFix port | phase 3 |
-| Status (pause) screen resolution | Both | FusionFix port | phase 3 |
-| Fog complexity | Both | FusionFix port | phase 3 |
-| Anisotropic filtering | Both | FusionFix port | phase 3 |
+| Shadow resolution | Both | FusionFix port | done |
+| DOF and blur resolution | Both | FusionFix port | done |
+| Status (pause) screen resolution | Both | FusionFix port | done |
+| Fog complexity | Both | FusionFix port | done |
+| Anisotropic filtering | Both | FusionFix port | done |
 | Inventory, flame effect and "unknown" resolutions | Steam006 | Own RE | phase 3 |
-| Stick dead zones | FusionFix | FusionFix port | phase 3 |
-| Pad button names and icons | FusionFix | FusionFix port, our own icon art | phase 3 |
+| Stick dead zones | FusionFix | FusionFix port | done |
+| Pad button names | FusionFix | FusionFix port | done |
+| Pad button icons | FusionFix | Our own icon art needed (FusionFix's atlas is its own) | later |
+| Rumble small motor strength | FusionFix | Needs Xidi's vibration API | later |
+| Father Vincent's glasses texture flaw | FusionFix | FusionFix port | done |
 | Cutscene FOV | Steam006 | Own RE | phase 3 |
 
 ## Phase 4: Steam006's extras, from our own RE

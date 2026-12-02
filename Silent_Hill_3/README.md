@@ -2,7 +2,7 @@
 
 sh3_linux is one patch of our own for the PC version of Silent Hill 3, built to run well under Wine in Bottles and still fine on Windows. It replaces both Steam006's PC Fix and SilentHill3.FusionFix.
 
-It lands in phases. Phase 1 makes the game start, pace and sound right, and install with one script. Phase 1b adds the display: any resolution, widescreen, window modes, HUD, movies and cutscene borders. Both are confirmed in game. Phase 2, in this build and not yet tested in game, adds the over-the-shoulder camera. Quality settings and Steam006's extras follow. [PLAN.md](PLAN.md) lists every feature of both old patches and where each one stands.
+It lands in phases. Phase 1 makes the game start, pace and sound right, and install with one script. Phase 1b adds the display: any resolution, widescreen, window modes, HUD, movies and cutscene borders. Both are confirmed in game. Phase 2 adds the over-the-shoulder camera, also confirmed. Phase 3, in this build and not yet tested in game, adds quality settings and the stick fix. Steam006's extras follow. [PLAN.md](PLAN.md) lists every feature of both old patches and where each one stands.
 
 Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which does everything below for you.
 
@@ -26,6 +26,8 @@ Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which 
 - **Movies and cutscenes.** Movies keep their intended shape, fitted to the screen or to the 4:3 area. Cutscenes keep their original framing with borders, or fill the screen.
 - **Other frame limits.** Besides the game's own 60 and 30: any number, unlimited, or the monitor's rate. The game then runs on real time instead of fixed ticks. In-engine cutscenes keep the native pacing.
 - **Over-the-shoulder camera.** The same camera as `sh2_ots` for Silent Hill 2: right stick or mouse to look, movement relative to the camera, the camera steering Heather while she walks, collision with walls, a closer framing while aiming, and auto-aim that picks the enemy nearest the centre of the screen. Standing still the camera orbits Heather freely; moving, she goes where it faces. `GlueToCamera = 1` also turns her while standing. Right stick click or the middle mouse button swings it back behind her. Cutscenes, scripted camera moves, item and death cameras and menus keep the game's own camera. F2 switches to the game's camera and back, F3 swaps shoulders.
+- **Sharper effects.** Soft shadows, blur and depth of field, and the picture behind the pause screens render at modern sizes; the fog is finer; textures get anisotropic filtering. The green and purple specks on Father Vincent's glasses are painted over.
+- **Sticks that respond.** The game stacked two square dead zones and then jumped to 43 %. One round dead zone with smooth response replaces them. The button configuration screen names pad buttons instead of "btn02".
 - **Gamma in a window**, which Direct3D ignores otherwise, **pause in the background** and **the cursor kept inside the window**.
 
 `SH3Config.exe` is not needed any more: the screen size comes from `sh3_linux.ini`, and the game's own options screen lists every mode the monitor offers.
@@ -58,8 +60,13 @@ Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which 
 | Camera | GlueToCamera | 0 | 0: standing still the camera orbits Heather, moving she goes where it faces. 1: standing still she also turns to face where it looks |
 | Input | MouseSensitivity, StickSensitivity | 1.0 | 0.05 to 10 |
 | Input | InvertX, InvertY | 0 | Invert the look axes |
-| Input | StickDeadzone | 0.18 | Right stick dead zone, 0 to 0.9 |
+| Input | StickDeadzone | 0.18 | Dead zone of both sticks, 0 to 0.9 |
 | Keys | Toggle, SwapShoulder | F2, F3 | F1-F24, A-Z, 0-9, Insert, Delete, Home, End, PageUp, PageDown, Numpad0-9, Mouse4, Mouse5 |
+| Quality | ShadowResolution | 2048 | Soft shadows in pixels; 0 = the game's 256 |
+| Quality | BlurResolution | 2048 | Blur and depth of field; 0 = the game's |
+| Quality | PauseScreenResolution | 1024 | The picture behind the pause screens; 0 = the game's |
+| Quality | FogDetail | 75 | Finer fog with higher values, up to 100; 0 = the game's |
+| Quality | AnisotropicFiltering | 16 | 0 off, 2, 4, 8 or 16 |
 | Fixes | FPSLimit | 60 | 60 or 30 keep the game's own pacing; any other number, 0 unlimited or -1 the monitor's rate run on real time |
 | Fixes | MirrorRoomCap | 1 | Hold 30 FPS in the Nightmare Hospital storeroom |
 | Fixes | SkipIntro | 1 | Start at the title menu, no logos or opening movie |

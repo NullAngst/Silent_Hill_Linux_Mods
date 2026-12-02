@@ -19,6 +19,7 @@
 #include "ini.hpp"
 #include "log.hpp"
 #include "ots.hpp"
+#include "quality.hpp"
 #include "widescreen.hpp"
 
 namespace
@@ -65,6 +66,7 @@ extern "C" __declspec(dllexport) void WINAPI InitializeASI()
     sh3::install_fixes(settings, addresses);
     sh3::display::install(static_cast<sh3::display::Mode>(settings.windowMode), settings.confineCursor, settings.pauseOnFocusLoss, settings.vsync);
     sh3::install_widescreen(settings, addresses);
+    sh3::install_quality(settings);
     sh3::install_camera(settings, addresses);
     logfile::line(hook::apply() ? "Hooks applied" : "FAILED to apply hooks");
 }

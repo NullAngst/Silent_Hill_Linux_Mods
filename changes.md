@@ -1,5 +1,15 @@
 # Changes
 
+2026.12.02 - SH3 phase 3: quality and sticks
+
+* New Quality settings: shadow, blur and pause screen resolution, fog detail, anisotropic filtering, ported from SilentHill3.FusionFix's Quality module (GPL-3.0)
+* The texture flaw on Father Vincent's glasses is painted over when the game loads it
+* Sticks: the game's two square dead zones go; one round dead zone with smooth response (StickDeadzone, now for both sticks) replaces them
+* The button configuration screen names pad buttons and stick axes instead of btn02 and the like
+* The stick hook lives in one place now, shared by the dead zone and the camera
+
+Reasons for changes: phase 3 of the plan.
+
 2026.12.02 - SH2 2D controls by default
 
 * New setting Force2DControls, on by default: while the OTS camera runs, SH2's controls are 2D (camera-relative). Standing still the camera orbits James, walking he goes where it faces. The player's own option comes back whenever the game's camera takes over (cutscenes, menus, F2, unloading), so the options screen and saves keep it
