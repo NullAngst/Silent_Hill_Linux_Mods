@@ -189,6 +189,35 @@ namespace ots
         }
 
         // Hand the zoom back to the game: the value it was easing towards.
+        // 2D (camera-relative) controls while the camera runs: standing
+        // still the camera orbits James, walking he goes where it faces. The
+        // player's own option comes back whenever the game camera takes over,
+        // so the options screen and saves keep it.
+        bool controlsForced = false;
+        uint8_t savedControls = sh2::ControlRotational;
+
+        void force_2d_controls(bool on)
+        {
+            if (!settings.force2D || !sh2::has(Id::ControlType))
+                return;
+            uint8_t* controls = sh2::ptr<uint8_t>(Id::ControlType);
+            if (on)
+            {
+                if (*controls != sh2::ControlDirectional)
+                {
+                    if (!controlsForced)
+                        savedControls = *controls;
+                    controlsForced = true;
+                    *controls = sh2::ControlDirectional;
+                }
+            }
+            else if (controlsForced)
+            {
+                *controls = savedControls;
+                controlsForced = false;
+            }
+        }
+
         void restore_game_camera()
         {
             if (fovHeld && can_hold_fov())
@@ -563,6 +592,7 @@ namespace ots
             {
                 if (active)
                     restore_game_camera();
+                force_2d_controls(false);
                 active = false;
                 haveLastJamesPos = false;
                 steering = false;
@@ -633,8 +663,9 @@ namespace ots
             steer_with_camera(s, in.look, v, dt);   // lets go of steering while aiming
             log_aim_change(s.aiming);
             // With a target locked the game turns James to it; leave that alone
-            if (s.aiming && !target_locked() && !settings.glueToCamera)
+            if (s.aiming && !target_locked() && (!settings.glueToCamera || settings.force2D))
                 face_camera(v, dt);
+            force_2d_controls(true);
             active = true;
         }
 
@@ -679,7 +710,11 @@ namespace ots
                 logfile::line("Note: auto-aim keeps the game's nearest-enemy pick");
             if (!sh2::has(Id::CameraMode))
                 logfile::line("Note: camera mode not found, so scripted camera moves are not detected");
-            logfile::line("Controls: %s", read<uint8_t>(Id::ControlType) == sh2::ControlRotational
+            if (settings.force2D && sh2::has(Id::ControlType))
+                logfile::line("Controls: 2D while the camera runs (Force2DControls = 1): standing still the camera orbits James, "
+                              "walking he goes where it faces. The game's own option returns with the game camera");
+            else
+                logfile::line("Controls: %s", read<uint8_t>(Id::ControlType) == sh2::ControlRotational
                 ? (settings.glueToCamera ? "3D, glued: James faces where the camera looks"
                                          : "3D, free orbit. Forward walks where the camera faces when TurnWithCamera = 1")
                 : "2D. Movement is relative to this camera; the game holds that direction while you keep walking");
@@ -740,5 +775,6 @@ namespace ots
     void shutdown()
     {
         restore_game_camera();
+        force_2d_controls(false);
     }
 }

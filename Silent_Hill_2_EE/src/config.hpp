@@ -21,6 +21,7 @@ namespace ots
         bool smoothing = true;
         float smoothingSpeed = 12.0f;
         bool collision = true;
+        bool force2D = true;          // camera-relative 2D controls while the camera runs
         bool glueToCamera = true;     // James always faces the camera's direction (3D controls)
         bool turnWithCamera = true;   // steer James with the camera while he moves and it is behind him
         float turnWithCameraAngle = 30.0f;   // degrees either side of his back that count as "behind"

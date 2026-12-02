@@ -1,5 +1,13 @@
 # Changes
 
+2026.12.02 - SH2 2D controls by default
+
+* New setting Force2DControls, on by default: while the OTS camera runs, SH2's controls are 2D (camera-relative). Standing still the camera orbits James, walking he goes where it faces. The player's own option comes back whenever the game's camera takes over (cutscenes, menus, F2, unloading), so the options screen and saves keep it
+* With Force2DControls on and no target locked, James turns to the camera's direction while aiming
+* README and sh2_ots.ini explain it; GlueToCamera and TurnWithCamera now apply only with Force2DControls = 0 and 3D controls
+
+Reasons for changes: in-game test. 2D controls with this camera play better than the glued 3D setup, and they should not need a trip to the options screen.
+
 2026.12.02 - SH3 vsync, glue off by default
 
 * New Display setting VSync (off by default): the copy-with-vsync swap effect in a window or borderless, presentation interval one in full screen
