@@ -70,6 +70,7 @@ namespace ots
         s.smoothingSpeed = ini.number(L"Camera", L"SmoothingSpeed", s.smoothingSpeed, 1.0f, 60.0f);
         s.collision = ini.flag(L"Camera", L"Collision", s.collision);
         s.turnWithCamera = ini.flag(L"Camera", L"TurnWithCamera", s.turnWithCamera);
+        s.turnWithCameraAngle = ini.number(L"Camera", L"TurnWithCameraAngle", s.turnWithCameraAngle, 5.0f, 90.0f);
 
         s.mouseSensitivity = ini.number(L"Input", L"MouseSensitivity", s.mouseSensitivity, 0.05f, 10.0f);
         s.stickSensitivity = ini.number(L"Input", L"StickSensitivity", s.stickSensitivity, 0.05f, 10.0f);

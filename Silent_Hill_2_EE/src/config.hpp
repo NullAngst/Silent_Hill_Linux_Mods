@@ -22,6 +22,7 @@ namespace ots
         float smoothingSpeed = 12.0f;
         bool collision = true;
         bool turnWithCamera = true;   // steer James with the camera while he moves and it is behind him
+        float turnWithCameraAngle = 30.0f;   // degrees either side of his back that count as "behind"
 
         // [Input]
         float mouseSensitivity = 1.0f;

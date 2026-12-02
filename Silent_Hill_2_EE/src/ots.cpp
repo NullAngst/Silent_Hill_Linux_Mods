@@ -41,8 +41,10 @@ namespace ots
         // For TurnWithCamera: where James was last frame, to tell if he moves
         Vec3 lastJamesPos;
         bool haveLastJamesPos = false;
-        constexpr float SteerConeRadians = 1.0472f;      // 60 degrees either side of his back
         constexpr float MovingMetresPerSecond = 0.3f;    // slower than this counts as standing
+        bool steering = false;        // latched: camera turns are steering James
+        bool wasMoving = false;
+        bool steerArmed = false;      // recentre pressed while walking: latch once behind him
         std::string lastReason;
         rawmouse::Mode lastMouseMode = rawmouse::Mode::Off;
         LARGE_INTEGER frequency{}, lastTick{};
@@ -217,10 +219,14 @@ namespace ots
             *yaw = wrap_angle(std::fabs(delta) < 0.01f ? v.yaw : *yaw + step);
         }
 
-        // While James moves with the camera behind him, the camera's turn this
-        // frame turns him too. Standing still or with the camera at his side,
-        // the camera orbits freely. Writes his heading the same way the
-        // game's own turning does (actor + 0x30, wrapped to -pi..pi).
+        // Steering latches instead of switching on by angle alone, so the
+        // camera can sweep past James's back while he walks without grabbing
+        // him. It latches when he starts moving with the camera behind him,
+        // or once the camera is behind him after a recentre while he moves.
+        // It lets go when he stops, when aiming, or when he turns out of the
+        // cone on his own. While latched, the camera's turn each frame is added
+        // to his heading (actor + 0x30, wrapped to -pi..pi like the game's own
+        // turning).
         void steer_with_camera(const Subject& s, const Look& look, const View& v, float dt)
         {
             const bool moving = [&] {
@@ -234,12 +240,32 @@ namespace ots
             lastJamesPos = s.position;
             haveLastJamesPos = true;
 
-            if (!settings.turnWithCamera || !moving || s.aiming || look.yaw == 0.0f || !sh2::has(Id::JamesYaw))
-                return;
+            constexpr float Pi = 3.14159265f;
+            const float cone = settings.turnWithCameraAngle * Pi / 180.0f;
             const float before = v.yaw - look.yaw;   // where the camera was before this frame's turn
-            if (std::fabs(wrap_angle(before - s.yaw)) > SteerConeRadians)
-                return;
-            *sh2::ptr<float>(Id::JamesYaw) = wrap_angle(s.yaw + look.yaw);
+            const bool behind = std::fabs(wrap_angle(before - s.yaw)) <= cone;
+
+            if (!settings.turnWithCamera || !moving || s.aiming || !sh2::has(Id::JamesYaw))
+            {
+                steering = false;
+                steerArmed = false;
+            }
+            else
+            {
+                if (look.recentre)
+                    steerArmed = true;
+                if (!steering && behind && (!wasMoving || steerArmed))
+                {
+                    steering = true;
+                    steerArmed = false;
+                }
+                else if (steering && !behind)
+                    steering = false;
+            }
+            wasMoving = moving;
+
+            if (steering && look.yaw != 0.0f)
+                *sh2::ptr<float>(Id::JamesYaw) = wrap_angle(s.yaw + look.yaw);
         }
 
         void tick()
@@ -282,6 +308,9 @@ namespace ots
                     restore_game_camera();
                 active = false;
                 haveLastJamesPos = false;
+                steering = false;
+                steerArmed = false;
+                wasMoving = false;
                 reorbitPending = reorbitPending || reason.reorbit;
                 camera.idle();
                 return;
@@ -323,10 +352,9 @@ namespace ots
 
             const View v = camera.update(f, s, in.look, dt, !shoulderSwapped, freeFraction);
             apply(v);
+            steer_with_camera(s, in.look, v, dt);   // lets go of steering while aiming
             if (s.aiming)
                 face_camera(v, dt);
-            else
-                steer_with_camera(s, in.look, v, dt);
             active = true;
         }
 
