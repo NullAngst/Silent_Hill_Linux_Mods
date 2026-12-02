@@ -140,6 +140,20 @@ int main()
     View again = aim.update(framing(), s, none, 1.0f / 60, true, nullptr);
     check(near(again.yaw, pi / 2, 0.01f), "after a cutscene it starts from the game camera again");
 
+    // With the game camera's target known, the start yaw is where it looks,
+    // not where James stands
+    OtsCamera looking;
+    Subject st = s;
+    st.gameEye = { 0, -1500, -3000 };
+    st.gameTarget = { 3000, -1500, -3000 };   // looking along +X, James off to the side
+    st.haveGameTarget = true;
+    View lk = looking.update(framing(), st, none, 1.0f / 60, true, nullptr);
+    check(near(lk.yaw, pi / 2, 0.01f), "start yaw follows the game camera's target");
+    looking.reset();
+    st.haveGameTarget = false;
+    View rs = looking.update(framing(), st, none, 1.0f / 60, true, nullptr);
+    check(near(rs.yaw, 0.0f, 0.01f), "reset re-reads the game camera");
+
     // dt spikes are clamped
     View spike = OtsCamera().update(framing(), s, none, 5.0f, true, nullptr);
     check(std::isfinite(spike.eye.x) && std::isfinite(spike.view[12]), "huge dt stays finite");

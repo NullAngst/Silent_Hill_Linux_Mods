@@ -6,10 +6,10 @@
 // source/SilentHill3.FusionFix/Camera.ixx, GPL-3.0), adapted for SH2 and to
 // take its numbers from sh2_ots.ini.
 //
-// World convention, until RE says otherwise (see RE_NOTES.md, "World units
-// and axes"): Y points down, yaw 0 looks along +Z, yaw grows towards +X,
-// pitch is positive looking up. These are SH3's conventions; SH2 shares the
-// engine lineage but this has not been measured yet.
+// World convention, confirmed from sh2pc.exe v1.0 (see RE_NOTES.md): Y points
+// down, yaw 0 looks along +Z, yaw grows towards +X, pitch is positive looking
+// up, all in radians. The game's camera matrix is row-major with rows right,
+// down, forward and eye, which is exactly View::world.
 #pragma once
 
 #include <functional>
@@ -47,6 +47,8 @@ namespace ots
         bool aiming = false;
         Vec3 gameEye;             // where the game's own camera is
         bool haveGameEye = false;
+        Vec3 gameTarget;          // what the game's own camera looks at
+        bool haveGameTarget = false;
     };
 
     struct View
@@ -66,6 +68,10 @@ namespace ots
     public:
         // Call every frame the camera is not driving the view.
         void idle();
+
+        // Forget the orbit, so the next update starts from the game camera
+        // again. For when frames were skipped (menus, loading).
+        void reset();
 
         // Call every frame the camera drives the view. dt in seconds.
         View update(const Framing& f, const Subject& s, const Look& look, float dt, bool rightShoulder,

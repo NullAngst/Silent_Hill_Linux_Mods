@@ -8,7 +8,7 @@ Every mod here loads through a path Wine already handles well: no Direct3D 12 la
 
 | Mod | Game | Folder | What it does | Status |
 |---|---|---|---|---|
-| SH2EE OTS Camera | Silent Hill 2 Enhanced Edition | [Silent_Hill_2_EE](Silent_Hill_2_EE/) | Over-the-shoulder camera, loaded by SH2EE's own plugin loader | In development. Loads, logs and stays off: the camera waits on reverse engineering of `sh2pc.exe`, listed in [RE_NOTES.md](Silent_Hill_2_EE/src/RE_NOTES.md) |
+| SH2EE OTS Camera | Silent Hill 2 Enhanced Edition | [Silent_Hill_2_EE](Silent_Hill_2_EE/) | Over-the-shoulder camera, loaded by SH2EE's own plugin loader | First testable build. Runs on `sh2pc.exe` v1.0, not yet confirmed in game. No collision or aim framing yet, see [RE_NOTES.md](Silent_Hill_2_EE/src/RE_NOTES.md) |
 | SH3 Linux Modernization | Silent Hill 3 | Silent_Hill_3 | One-command Bottles setup with ThirteenAG's SilentHill3.FusionFix plus a small companion plugin | Planned |
 
 ## Prerequisites

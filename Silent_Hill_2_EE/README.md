@@ -2,11 +2,11 @@
 
 An over-the-shoulder camera for Silent Hill 2 Enhanced Edition, made to run under Wine in Bottles first and on Windows too. It is for people who want to play SH2 with a third-person camera behind James instead of the fixed angles, without the crashes sh2cammod has under Wine.
 
-## Status: in development
+## Status: first testable build
 
-The plugin builds, loads through SH2EE and logs what it finds, but THE CAMERA DOES NOT TURN ON YET. A handful of addresses in `sh2pc.exe` still have to be found by reverse engineering: the per-frame hook, the camera's look-at point, James's heading and the world scale. Until they are, the plugin logs which ones are missing and leaves the game completely stock. [src/RE_NOTES.md](src/RE_NOTES.md) lists each one, what it is for and how to find it.
+On v1.0 of `sh2pc.exe` the camera now turns on. The hooks it needs were found by static analysis of v1.0 and have not been confirmed in game yet, so expect rough edges. v1.1 and the Director's Cut fall back to searching for the same code, which may or may not find it; the log says which.
 
-Everything below describes how it works once those are in.
+Not in yet: collision (the camera can pass through walls), aim framing, James turning to face the camera while aiming, and the auto-aim re-ranking. The world scale (how many game units make a metre) is a best guess until measured. [src/RE_NOTES.md](src/RE_NOTES.md) has the full list and what to check in the first test.
 
 ## What it does
 
@@ -81,7 +81,7 @@ The distances are starting points to tune in testing. The first rooms to check f
 
 ## Controls advice
 
-- Use 3D controls in the game's options for now. Camera-relative 2D movement needs one more address (ControlTypeRead). Until it is found, 2D movement stays relative to the game's fixed camera, which feels wrong with this camera. 3D movement is relative to James, so it works as it is. The plugin never changes this option for you, since the game saves it.
+- 3D controls work with this camera as they are, since 3D movement is relative to James. 2D controls may already follow this camera: that is one of the first things to test. If pushing up does not walk James away from the camera, use 3D controls for now. The plugin never changes this option for you, since the game saves it.
 - SH2EE's "Enhance mouse input" lets the mouse turn James in 3D controls. With this camera on, the mouse then turns both James and the camera. If that bothers you, turn "Enhance mouse input" off in `SH2EEconfig.exe` and turn James with the keyboard or the pad.
 - Set SH2EE's "Controller type for search cam movement" to Disable. Otherwise the right stick also opens the game's search view, which hands the view back to the game's camera.
 - If you launch through Steam, turn Steam Input off for the game, or set the right stick to act as a joystick. Steam Input can turn the right stick into mouse movement, which then reaches the game twice.
