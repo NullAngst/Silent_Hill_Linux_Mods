@@ -82,4 +82,4 @@ jobs:
         run: bash tools/package.sh build dist
 
       - name: Attach to the release
-        run: gh release upload "$GITHUB_REF_NAME" dist/*.zip --clobber --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$GITHUB_REF_NAME" dist/* --clobber --repo "$GITHUB_REPOSITORY"
