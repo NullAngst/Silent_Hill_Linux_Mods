@@ -9,7 +9,7 @@ Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which 
 ## What phase 1 does
 
 - **Its own loader.** `dinput8.dll` loads `scripts\*.asi` just before the game starts, and hands the pad to Xidi.
-- **Pads through Xidi.** An Xbox pad, or anything Steam Input presents as one, works with the game's default layout. See `Xidi.ini` for the buttons. The installer uses ThirteenAG's Xidi fork, since upstream Xidi lacks force-feedback effects SH3 asks for and closes the game on the first pad input.
+- **Pads through Xidi.** An Xbox pad, or anything Steam Input presents as one, works with the game's default layout. See `Xidi.ini` for the buttons. The installer uses ThirteenAG's Xidi fork, since with upstream Xidi the game closes on the first pad input. The fork adds force-feedback effects and action mapping that upstream lacks, the likely reason.
 - **No registry needed.** The game finds its folders, saves and movies from where `sh3.exe` sits.
 - **No safe mode.** A crash or Alt+F4 no longer wipes your display settings and shows a warning next start.
 - **Steady 60 FPS.** The game's pacing counted a frame late and kept dropping to 30. Fixed.

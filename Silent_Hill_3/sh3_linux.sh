@@ -18,8 +18,8 @@ export LC_ALL=C
 
 REPO_URL=https://github.com/NullAngst/Silent_Hill_Linux_Mods
 PATCH_URL=$REPO_URL/releases/latest/download/SH3_Linux_Modernization.zip
-# ThirteenAG's Xidi fork: upstream Xidi plus the force-feedback effects and
-# action mapping SH3 uses. Upstream Xidi exits the game on the first pad input.
+# ThirteenAG's Xidi fork: upstream Xidi plus force-feedback effects and action
+# mapping. With upstream Xidi the game closes on the first pad input.
 # The fork's "latest" release always holds its newest build under this name.
 XIDI_URL=https://github.com/ThirteenAG/Xidi/releases/download/latest/Xidi.zip
 FLATPAK_ID=com.usebottles.bottles
