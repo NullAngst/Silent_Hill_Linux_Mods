@@ -16,7 +16,8 @@
 //   2. If it moved, search 0x1000 bytes either side and take the closest hit.
 //   3. at = hit + delta. If verify is set, those bytes must be at "at".
 //   4. Code entries return "at". Pointer entries read a DWORD at
-//      at + readOffset and add post.
+//      at + readOffset and add post. CallTarget entries expect an E8 call
+//      at at + readOffset and return where it goes.
 
 #include "addresses.hpp"
 
@@ -29,7 +30,7 @@ namespace sh2
 {
     namespace
     {
-        enum class Kind { Code, Pointer };
+        enum class Kind { Code, Pointer, CallTarget };
 
         struct Entry
         {
@@ -179,6 +180,17 @@ namespace sh2
             { Id::FovTarget, "FovTarget", "new RE", "static: 1.0",
               { 0x0051D2B0, 0, 0 },
               "D9 44 24 04 D8 1D ? ? ? ? DF E0 F6 C4 44 7A 0C C7 05 ? ? ? ? 00 00 E0 43", 0, nullptr, 0x13, Kind::Pointer, 0 },
+
+            // 2D movement (0x547FA0 on v1.0) asks the camera for its eye
+            // (0x519B60) and for a point along its view (0x519AA0), and walks
+            // relative to the line between them. Both are found through those
+            // two calls, so the small getters never need their own pattern.
+            { Id::CameraEyeGetter, "CameraEyeGetter", "new RE", "static: 1.0",
+              { 0x00547FDA, 0, 0 },
+              "8D 44 24 18 50 E8 ? ? ? ? 8D 4C 24 0C 51 E8 ? ? ? ? 83 C4 08 E8 ? ? ? ? 85 C0", 0, nullptr, 5, Kind::CallTarget, 0 },
+            { Id::CameraPointGetter, "CameraPointGetter", "new RE", "static: 1.0",
+              { 0x00547FDA, 0, 0 },
+              "8D 44 24 18 50 E8 ? ? ? ? 8D 4C 24 0C 51 E8 ? ? ? ? 83 C4 08 E8 ? ? ? ? 85 C0", 0, nullptr, 0xF, Kind::CallTarget, 0 },
         };
         // clang-format on
 
@@ -212,6 +224,15 @@ namespace sh2
                 return 0;
             if (e.kind == Kind::Code)
                 return reinterpret_cast<uintptr_t>(at);
+            if (e.kind == Kind::CallTarget)
+            {
+                const uint8_t* call = at + e.readOffset;
+                if (!pattern::readable(call, 5) || call[0] != 0xE8)
+                    return 0;
+                int32_t rel = 0;
+                std::memcpy(&rel, call + 1, sizeof(rel));
+                return reinterpret_cast<uintptr_t>(call + 5 + rel);
+            }
 
             const uint8_t* source = at + e.readOffset;
             if (!pattern::readable(source, sizeof(uint32_t)))

@@ -12,7 +12,8 @@ Not in yet: collision (the camera can pass through walls), aim framing, James tu
 
 - The camera sits over James's right shoulder. The mouse or the right stick turns it.
 - Right-stick click or middle mouse swings it back behind James.
-- Start walking with the camera behind James, or recentre while he walks, and turning the camera steers him. It lets go when he stops, when you aim, or when he turns away from the camera on his own. Standing still, the camera orbits freely.
+- With 3D controls, forward walks where the camera faces: James turns to the camera's direction as he starts walking, and turning the camera steers him. It lets go when he stops, when you aim, or when he turns away from the camera on his own. Standing still, the camera orbits freely.
+- With 2D controls, the stick moves James relative to this camera. SH2's 2D mode keeps the direction you started walking in until you change the stick, so turning the camera mid-walk does not steer him there.
 - Readying a weapon pulls the camera in to aim distance and turns James to face where the camera looks.
 - The game's own camera takes over for cutscenes, FMVs, menus, inventory, map, memos, save screens, item pickups, death, scripted camera moves, the boat, the game's search view and any room on your exclusion list.
 - Camera collision against walls, with an off switch.
@@ -69,7 +70,7 @@ All in `sh2_ots.ini`, read once when the game starts. Values outside the range g
 | `Smoothing` | 1 | 0, 1 | Ease distance, side and height changes |
 | `SmoothingSpeed` | 12 | 1 to 60 | How quickly the easing settles |
 | `Collision` | 1 | 0, 1 | Pull in front of walls. Turn off if it ever crashes |
-| `TurnWithCamera` | 1 | 0, 1 | While James walks or runs with the camera behind him, turning the camera turns him too. It locks on when he starts walking with the camera behind him, or when you recentre while he walks. Swinging the camera behind him mid-walk does not lock it on, so you can look around freely |
+| `TurnWithCamera` | 1 | 0, 1 | 3D controls. Forward walks where the camera faces: when James starts walking forward he turns quickly to the camera's direction, then turning the camera steers him. Also locks on when you recentre while he walks. Swinging the camera behind him mid-walk does not lock it on, so you can look around freely. Backing up and turning in place work as usual |
 | `TurnWithCameraAngle` | 30 | 5 to 90 | Degrees either side of his back that count as behind |
 | `[Input] MouseSensitivity` | 1.0 | 0.05 to 10 | |
 | `StickSensitivity` | 1.0 | 0.05 to 10 | |
@@ -84,7 +85,7 @@ The distances are starting points to tune in testing. The first rooms to check f
 
 ## Controls advice
 
-- 3D controls work with this camera as they are, since 3D movement is relative to James. 2D controls may already follow this camera: that is one of the first things to test. If pushing up does not walk James away from the camera, use 3D controls for now. The plugin never changes this option for you, since the game saves it.
+- 3D controls with `TurnWithCamera = 1` play like a modern third-person game: forward goes where the camera looks and the camera steers. 2D controls also follow this camera, with SH2's own rules. Try both. The plugin never changes this option for you, since the game saves it.
 - SH2EE's "Enhance mouse input" lets the mouse turn James in 3D controls. With this camera on, the mouse then turns both James and the camera. If that bothers you, turn "Enhance mouse input" off in `SH2EEconfig.exe` and turn James with the keyboard or the pad.
 - Set SH2EE's "Controller type for search cam movement" to Disable. Otherwise the right stick also opens the game's search view, which hands the view back to the game's camera.
 - If you launch through Steam, turn Steam Input off for the game, or set the right stick to act as a joystick. Steam Input can turn the right stick into mouse movement, which then reaches the game twice.

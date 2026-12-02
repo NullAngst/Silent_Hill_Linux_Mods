@@ -15,6 +15,7 @@ What the OTS camera needs from `sh2pc.exe`, what is already known, and how to fi
 | UnitsPerMetre | 500 | static evidence + first test | first test | | |
 | ProjectionUpdate | Rebuilds projection after an FOV change, 0x5202B0 | static RE | static | search | search |
 | FovTarget | Per-zone FOV target, 01F8DAB0 | static RE | static | search | search |
+| CameraEyeGetter, CameraPointGetter | Camera getters 2D movement uses, 0x519B60 and 0x519AA0 | static RE | static | search | search |
 | CullView | Only if culling ignores ViewMatrix | new RE | | | |
 | JamesHealth | Dead check | new RE | | | |
 | AimState | Weapon readied | new RE | | | |
@@ -161,15 +162,17 @@ How: James's own movement has to stop at walls, so the player update calls it. F
 
 ### ControlTypeRead
 
-Probably not needed: see live check 6. On v1.0 the control type byte (`01DBC008`) is read directly at about 30 sites in five instruction forms (`mov al`, `movzx`, `cmp byte`, `cmp reg`, `mov cl/dl`), most of them in James's input state machine around `0x556B00`-`0x559C00`. There is no single getter to hook. If 2D movement turns out to follow the matrix, 2D controls simply work and this entry goes away.
-
-Shape: the code that reads the control type (ControlType, 0 = 3D, 1 = 2D) for movement.
-
-Until it exists: 3D (rotational) controls work with the OTS camera as they are, since 3D movement is relative to James. 2D controls stay relative to the game's fixed camera. The plugin logs a note when the option is 2D. Do NOT work around this by writing 2D into ControlType: the game saves that byte with the options, and the spec says the saved option is never rewritten.
+Not needed. On v1.0 the control type byte (`01DBC008`) is read directly at about 30 sites in five instruction forms, with no single getter. 2D movement turned out to take its camera reference from two getters instead (see MovementHeading), so redirecting those is enough.
 
 ### MovementHeading
 
-Only needed for strategy B. The point where 2D movement turns the stick into a world direction using the game camera's yaw. Rotate by our camera yaw instead while active.
+Found on v1.0. 2D movement (`0x547FA0`, called from `0x549305`) calls `0x519B60` for the camera eye and `0x519AA0` for a point along the camera's view, then takes `atan2` of the line between them as its forward direction. It stores that in `01FB8060` (two slots, index `01FB8068`). The getters read the solver's own state (eye `01F8123C`, pitch and yaw `01F81290`/`01F81294`), not the matrix, so 2D movement followed the fixed camera. The plugin hooks both getters and returns its own eye and look-at point while it drives the view.
+
+SH2 holds that reference while James keeps moving and only refreshes it when the stick direction changes past a threshold (`0x54807A` onward). It also latches the old one across camera cuts (`0x5190D0`). So with 2D controls, turning the camera mid-walk does not steer James. Patching that hold is possible but changes how 2D feels everywhere, so it is left as is.
+
+Other callers of the getters, which also see our camera while it is active: `0x4EE173`, `0x4EE550` and `0x5AAD72` (eye), `0x48974A` (point). They look like effects placed relative to the camera. Watch for anything odd near the camera in the next test.
+
+3D controls do not use a camera at all: movement is along James's heading (actor + 0x30). `TurnWithCamera` writes that heading: James turns to the camera's direction when he starts walking forward, and camera turns steer him while latched.
 
 ### TargetSelect
 
