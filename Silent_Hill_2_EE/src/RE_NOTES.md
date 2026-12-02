@@ -17,9 +17,10 @@ What the OTS camera needs from `sh2pc.exe`, what is already known, and how to fi
 | FovTarget | Per-zone FOV target, 01F8DAB0 | static RE | static | search | search |
 | CameraEyeGetter, CameraPointGetter | Camera getters 2D movement uses, 0x519B60 and 0x519AA0 | static RE | static | search | search |
 | CullView | Only if culling ignores ViewMatrix | new RE | | | |
-| JamesHealth | James actor + 0x13C, 01FB113C | static RE | static | same struct | same struct |
-| AimState | James action state 01FB7CE4, 0x1A to 0x1C | static RE | static | search | search |
-| SegmentQuery | Line query against level collision, 0x526910 | static RE | static | search | search |
+| JamesHealth | James actor + 0x13C, 01FB113C | static RE | 200 of 200 and 100 of 100 logged, 2026.12.02 | same struct | same struct |
+| AimState | James action state 01FB7CE4, 0x1A = weapon raised | static RE | 0x1A confirmed, 2026.12.02 | search | search |
+| SegmentQuery | Line query against floors, 0x526910 | static RE | floors stop the camera, 2026.12.02 | search | search |
+| LineQuery | Full line query (walls), 0x526A90 | static RE | static | search | search |
 | TargetSelect, AimTarget | First auto-aim pick 0x542910, locked target 01FB80C4 | static RE | static | search | search |
 
 "static" means found and pattern-checked (exactly one match) in sh2pc.exe v1.0, sha256 `f31a221779fadca4dae8fe758546ecde8b88a88fa6e80fad7dee115d2ef620e8`, but not yet confirmed in game. "search" means there is no known address for that build, so the resolver looks for a unique match in the whole `.text`. Put your name or handle and the date in a cell when you confirm an entry in game.
@@ -144,7 +145,7 @@ Found on v1.0: `01F8DB60`, 0 = gameplay solver, 1 to 3 = scripted. `inactive_rea
 
 ### AimState
 
-Found on v1.0: James's action state at `01FB7CE4` (read from `cmp dword ptr [state], 0x1C` at `0x547070`). It is the most checked state value in the player code (0x1C at 29 sites, 0x1A at 8); `0x535E64` treats 0x1A to 0x1C as one block together with the equipped weapon id at `01FB810C`. The plugin reads 0x1A to 0x1C as "weapon raised" and logs "Aim on/off (James state 0x..)" on every change. Confirm in the first test: ready a weapon, lower it, swing a melee weapon, fire a gun, and check which states show up. If firing or swinging shows a state outside 0x1A to 0x1C, widen `AimStateFirst`/`AimStateLast` in `addresses.hpp`.
+Found on v1.0: James's action state at `01FB7CE4` (read from `cmp dword ptr [state], 0x1C` at `0x547070`). It is the most checked state value in the player code (0x1C at 29 sites, 0x1A at 8); `0x535E64` treats 0x1A to 0x1C as one block together with the equipped weapon id at `01FB810C`. The plugin reads 0x1A to 0x1C as "weapon raised" and logs "Aim on/off (James state 0x..)" on every change. First in-game test: raising a weapon is 0x1A every time; lowering goes to 0x00 (idle) or movement states such as 0x06 and 0x0C; 0xFF is the reset during cutscenes and prompts. 0x1B and 0x1C were not seen.
 
 ### SegmentQuery
 
@@ -154,7 +155,7 @@ Proof of use: James's floor probe at `0x52EF60` casts from 0.5 m above his feet 
 
 The function right after it, `0x5269D0`, starts with the same bytes and tests with `0x524B60` instead, so the pattern anchors on the jump that ends the function before `0x526910`.
 
-`segment_free()` in `ots.cpp` turns a hit into the free fraction of the line for the camera. Collision was sh2cammod's main crash source; `Collision = 0` turns this off completely.
+First in-game test: floors stopped the camera, walls did not. `0x526910` only tests each collision group's face list at + 0x20, which holds floors (James's floor probe is its main user). The full query is `0x526A90(result*, from*, to*)`, three arguments, used by enemies for line of sight (`0x4A74DC`). It tests the lists at + 0x60 (`0x523860`), + 0xA0 (`0x524B60`) and + 0x120 (`0x524C90`) with the same result layout. `segment_free()` in `ots.cpp` runs both and keeps the nearer hit. Collision was sh2cammod's main crash source; `Collision = 0` turns this off completely.
 
 ### MovementHeading
 

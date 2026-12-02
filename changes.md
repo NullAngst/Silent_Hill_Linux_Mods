@@ -1,5 +1,12 @@
 # Changes
 
+2026.12.02 - Wall collision
+
+* Camera collision now also uses the game's full line query (0x526A90 on v1.0), the one enemies use for line of sight, so building and room walls stop the camera. The floor query stays for floors; the nearer hit wins
+* Recorded the in-game confirmations: aim state 0x1A is weapon raised, health at actor + 0x13C read 200 of 200 and 100 of 100
+
+Reasons for changes: in-game test of the collision build. Floors stopped the camera but walls did not, because the first query only tests floor faces.
+
 2026.12.02 - Collision, aiming, auto-aim and health
 
 * Camera collision through the game's own line query (0x526910 on v1.0): the camera pulls in front of walls instead of passing into the void. Collision = 0 still turns it off
