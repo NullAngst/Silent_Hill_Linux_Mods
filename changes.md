@@ -4,6 +4,7 @@
 
 * sh3_linux.sh now installs Xidi from ThirteenAG's fork (releases/download/latest/Xidi.zip on github.com/ThirteenAG/Xidi) instead of upstream Xidi. No GitHub API call is needed any more
 * Docs, PLAN.md and maintenance.md say why, and when to switch back to upstream
+* PLAN.md marks what the phase 1 test confirmed: loader, install paths, saving and loading, sound, steady 60 FPS, pad and keyboard, installer
 
 Reasons for changes: in-game test. With upstream Xidi any pad input closed the game, with nothing logged; the keyboard was fine. The fork's build (byte for byte the one FusionFix ships) worked. The fork adds force-feedback condition effects and action mapping; the missing effects are the likely cause.
 

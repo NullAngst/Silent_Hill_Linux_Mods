@@ -8,28 +8,28 @@ Where the code comes from:
 - **Own RE.** Steam006's PC Fix is closed source. Anything only it does, we work out from sh3.exe ourselves. Nothing of it is copied.
 - **Tool.** A generic program we use as is: Xidi for the pad, in ThirteenAG's fork, since with upstream Xidi the game closes on the first pad input (confirmed in game). The fork's added force-feedback effects are the likely reason. The loader is ours (`loader/dinput8.cpp`).
 
-Status: **done** means built and in the zip, untested in game until a test pass says so.
+Status: **done** means built and in the zip, not yet checked in game. **Confirmed in game** means a test pass on Kubuntu, Flatpak Bottles, Wine 9.0 and DXVK showed it working: saving and loading, keyboard and pad switching, sound, steady frame rate.
 
 ## Phase 1: the game runs right
 
 | Feature | Was in | Ours from | Status |
 |---|---|---|---|
-| Plugin loader (dinput8.dll) | FusionFix (Ultimate ASI Loader) | Own | done |
+| Plugin loader (dinput8.dll) | FusionFix (Ultimate ASI Loader) | Own | confirmed in game |
 | Pad bridge (Xidi) and layout | FusionFix | Tool (ThirteenAG's Xidi fork), our Xidi.ini | done, pad confirmed in game |
-| Install paths without registry | FusionFix | FusionFix port | done |
+| Install paths without registry | FusionFix | FusionFix port | confirmed in game |
 | Safe mode reset after a crash | Both | FusionFix port | done |
 | White window edge | FusionFix | FusionFix port | done |
-| Steady 60 FPS pacing | Both | FusionFix port | done |
+| Steady 60 FPS pacing | Both | FusionFix port | confirmed in game |
 | 30 FPS option | Both | FusionFix port | done |
 | Mirror room 30 FPS | Steam006 | Own RE (the game's mirror-room check) | done |
 | Skip intro | FusionFix | FusionFix port | done |
 | SH2 references in new games | Both | FusionFix port | done |
-| Sounds missing without DirectSound effects (Wine) | FusionFix | FusionFix port | done |
+| Sounds missing without DirectSound effects (Wine) | FusionFix | FusionFix port | confirmed in game |
 | Startup sound waits, audio thread affinity | Both | FusionFix port | done |
 | Options menu freeze | Both | FusionFix port (its system fixes, all ported) | done, confirm in game |
-| Diagnostics log | New | Own | done |
-| Conflict check | New | Own | done |
-| Bottles installer | New | Own | done |
+| Diagnostics log | New | Own | confirmed in game |
+| Conflict check | New | Own | confirmed in game |
+| Bottles installer | New | Own | confirmed in game |
 | Resolution, render resolution | Both | FusionFix port | phase 1b |
 | Window, borderless, full screen | Both | FusionFix port | phase 1b |
 | Widescreen, FOV, FOV multiplier | Both | FusionFix port | phase 1b |
