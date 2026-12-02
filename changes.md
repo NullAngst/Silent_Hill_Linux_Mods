@@ -1,5 +1,13 @@
 # Changes
 
+2026.12.02 - Turn with camera: latch and narrower cone
+
+* Steering now latches: it starts when James starts walking with the camera behind him, or after a recentre while he walks, and lets go when he stops, aims, or turns out of the cone on his own
+* Swinging the camera behind James mid-walk no longer grabs him, so looking around while walking works
+* Cone narrowed from 60 to 30 degrees and made a setting, TurnWithCameraAngle (5 to 90)
+
+Reasons for changes: third in-game test. The cone was too wide, and sweeping the camera into it mid-walk started turning James.
+
 2026.12.02 - Turn with camera
 
 * New setting TurnWithCamera, on by default: while James walks or runs with the camera within 60 degrees of his back, turning the camera turns him by the same amount
