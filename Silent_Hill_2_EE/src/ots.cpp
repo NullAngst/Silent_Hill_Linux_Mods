@@ -579,7 +579,9 @@ namespace ots
             if (reorbitPending || room != lastActiveRoom)
             {
                 camera.reset();
-                logfile::line("Camera starts from the game camera's view%s", room != lastActiveRoom ? " (new room)" : "");
+                const bool behind = settings.glueToCamera && read<uint8_t>(Id::ControlType) == sh2::ControlRotational;
+                logfile::line("Camera starts %s%s", behind ? "behind James" : "from the game camera's view",
+                    room != lastActiveRoom ? " (new room)" : "");
             }
             reorbitPending = false;
             lastActiveRoom = room;
