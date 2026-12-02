@@ -22,10 +22,12 @@ A checklist for every couple of months, so the mods keep working as SH2EE, Xidi,
 9. Update Bottles, its default runner and DXVK, then run the full test pass in each game's README "Tested on" section, on WineD3D and DXVK.
 10. Check the GitHub Actions check job is green on main. It runs on the current `ubuntu-latest` image and builds MinHook from its default branch, so a break in either shows up there first.
 11. Review open issues.
+11.5. If the art changes, rerun `python3 art/make_banners.py` and `python3 Silent_Hill_3/art/make_button_icons.py` (Pillow and numpy, plus the fonts they name) and commit the PNG and `.a8` files they write; the build embeds `button_icons.a8` as it is.
 12. Add a changes.md entry for anything you changed, then cut a release with the README's Making a release steps if users should get it.
 
 ## Tradeoffs to know about
 
+- minimp3 is not pinned either: the build fetches its default branch for the SH3 restored audio. It has been stable for years; an upstream break would fail the build and show in step 10.
 - MinHook is not pinned. It always builds from its default branch, so fixes arrive without anyone bumping a version. The cost: an upstream break fails the check job until fixed. Step 10 catches it.
 - Xidi is not pinned either: `sh3_linux.sh` always downloads the newest build of ThirteenAG's fork, which rebuilds on every push to its master. A bad push reaches users on their next run. A layout change in its zip stops the script with a clear error. Step 7 catches both.
 - The text fixes only touch files whose size and hash match the original English release, so a different release or another mod's edited text is left alone, with no fixes. That is on purpose: rewriting text we have not read could break it.

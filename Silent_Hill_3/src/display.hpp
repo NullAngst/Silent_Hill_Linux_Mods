@@ -38,6 +38,9 @@ namespace sh3::display
     std::vector<std::function<void(IDirect3DDevice8*)>>& on_device_ready();
     std::vector<std::function<void()>>& on_present();
 
+    // Drawn over the finished frame, inside a scene, before the gamma pass
+    std::vector<std::function<void(IDirect3DDevice8*)>>& on_overlay();
+
     // Hooks Direct3DCreate8 and the window calls in sh3.exe's imports. Call
     // before the game creates its window.
     void install(Mode mode, bool confineCursor, bool pauseOnFocusLoss, bool vsync);

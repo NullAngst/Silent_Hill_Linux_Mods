@@ -637,6 +637,12 @@ namespace sh3::display
         {
             change_window_mode(device);
             update_cursor_clip();
+            if (!on_overlay().empty() && SUCCEEDED(device->BeginScene()))
+            {
+                for (auto& handler : on_overlay())
+                    handler(device);
+                realEndScene(device);
+            }
             apply_gamma(device);
             for (auto& handler : on_present())
                 handler();
@@ -751,6 +757,12 @@ namespace sh3::display
     std::vector<std::function<void()>>& on_present()
     {
         static std::vector<std::function<void()>> handlers;
+        return handlers;
+    }
+
+    std::vector<std::function<void(IDirect3DDevice8*)>>& on_overlay()
+    {
+        static std::vector<std::function<void(IDirect3DDevice8*)>> handlers;
         return handlers;
     }
 

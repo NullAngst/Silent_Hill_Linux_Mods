@@ -9,7 +9,7 @@ Every mod here loads through a path Wine already handles well: no Direct3D 12 la
 | Mod | Game | Folder | What it does | Status |
 |---|---|---|---|---|
 | SH2EE OTS Camera | Silent Hill 2 Enhanced Edition | [Silent_Hill_2_EE](Silent_Hill_2_EE/) | Over-the-shoulder camera, loaded by SH2EE's own plugin loader | Working on `sh2pc.exe` v1.0, confirmed in game: framing, collision, aim framing, auto-aim, glue. v1.1 and the Director's Cut untested |
-| sh3_linux | Silent Hill 3 | [Silent_Hill_3](Silent_Hill_3/) | Our own SH3 patch, replacing Steam006's PC Fix and FusionFix, set up in Bottles by one script | Phase 1 of 4: loader, pacing, mirror room, sound, installer. Not yet tested in game. See [PLAN.md](Silent_Hill_3/PLAN.md) |
+| sh3_linux | Silent Hill 3 | [Silent_Hill_3](Silent_Hill_3/) | Our own SH3 patch, replacing Steam006's PC Fix and FusionFix, set up in Bottles by one script | Phases 1 to 3 confirmed in game: loader, pacing, sound, installer, widescreen, camera, quality, sticks. Phase 4 (Steam006's extras: text fixes, cheats, restored audio, save backups, rumble, button icons) built, in testing. See [PLAN.md](Silent_Hill_3/PLAN.md) |
 
 ## Prerequisites
 

@@ -17,6 +17,7 @@
 
 #include "hook.hpp"
 #include "log.hpp"
+#include "restored_audio.hpp"
 #include "display.hpp"
 #include "logic.hpp"
 #include "pattern.hpp"
@@ -213,21 +214,28 @@ namespace sh3
 
         HRESULT STDMETHODCALLTYPE create_buffer(IDirectSound8* ds, LPCDSBUFFERDESC desc, LPDIRECTSOUNDBUFFER* buffer, LPUNKNOWN outer)
         {
-            HRESULT result = realCreateBuffer(ds, desc, buffer, outer);
-            if (FAILED(result) && desc && (desc->dwFlags & DSBCAPS_CTRLFX))
+            if (!desc)
+                return realCreateBuffer(ds, desc, buffer, outer);
+            DSBUFFERDESC mine = *desc;
+            restored::prepare_buffer(mine);
+            HRESULT result = realCreateBuffer(ds, &mine, buffer, outer);
+            if (FAILED(result) && settings.soundFixes && (mine.dwFlags & DSBCAPS_CTRLFX))
             {
-                DSBUFFERDESC dry = *desc;
-                dry.dwFlags &= ~DSBCAPS_CTRLFX;
-                result = realCreateBuffer(ds, &dry, buffer, outer);
+                mine.dwFlags &= ~DSBCAPS_CTRLFX;
+                result = realCreateBuffer(ds, &mine, buffer, outer);
                 if (SUCCEEDED(result) && dryBuffers++ == 0)
                     logfile::line("Sound: DirectSound effects unavailable, playing sounds without reverb");
             }
+            if (SUCCEEDED(result) && buffer && !(mine.dwFlags & DSBCAPS_PRIMARYBUFFER))
+                restored::buffer_created(*buffer);
             return result;
         }
 
         HRESULT WINAPI sound_create(LPCGUID device, LPDIRECTSOUND8* out, LPUNKNOWN outer)
         {
             HRESULT result = realSoundCreate(device, out, outer);
+            if (SUCCEEDED(result) && out && *out)
+                restored::device_created(*out);
             if (SUCCEEDED(result) && out && *out && !realCreateBuffer)
             {
                 auto vtable = *reinterpret_cast<void***>(*out);
@@ -360,6 +368,12 @@ namespace sh3
         if (settings.soundFixes)
             sound_fixes();
         else
+        {
             logfile::line("Sound: fixes off (SoundFixes = 0)");
+            // the restored audio still needs the DirectSound hooks
+            if (restored::wants_sound_hooks())
+                hook::patch_slot(hook::iat_slot(nullptr, "dsound.dll", nullptr, 11), reinterpret_cast<void*>(&sound_create),
+                    reinterpret_cast<void**>(&realSoundCreate));
+        }
     }
 }

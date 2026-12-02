@@ -1,6 +1,8 @@
 #include "pad.hpp"
 
 #include <cmath>
+#include <cstdlib>
+#include <initializer_list>
 
 namespace pad
 {
@@ -45,6 +47,26 @@ namespace pad
     bool available()
     {
         return load();
+    }
+
+    bool activity(float threshold)
+    {
+        if (!load())
+            return false;
+        const float limit = threshold * 32767.0f;
+        for (DWORD i = 0; i < 4; ++i)
+        {
+            XState state{};
+            if (getState(i, &state) != ERROR_SUCCESS)
+                continue;
+            const XGamepad& g = state.Gamepad;
+            if (g.wButtons || g.bLeftTrigger > threshold * 255 || g.bRightTrigger > threshold * 255)
+                return true;
+            for (SHORT v : { g.sThumbLX, g.sThumbLY, g.sThumbRX, g.sThumbRY })
+                if (std::abs(static_cast<float>(v)) > limit)
+                    return true;
+        }
+        return false;
     }
 
     RightStick poll(float deadzone)

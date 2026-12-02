@@ -10,10 +10,21 @@ add_asi_plugin(sh3_linux
     src/widescreen.cpp
     src/logic.cpp
     src/ots.cpp
+    src/pad_extras.cpp
     src/quality.cpp
+    src/restored_audio.cpp
+    src/saves.cpp
     src/text.cpp
 )
 target_include_directories(sh3_linux PRIVATE src)
+target_include_directories(sh3_linux SYSTEM PRIVATE ${minimp3_SOURCE_DIR})
+
+# The pad button icons (art/make_button_icons.py draws them) go into the plugin
+# itself with .incbin, so there is no extra file to install
+set(SH3_BUTTON_ICONS ${CMAKE_CURRENT_SOURCE_DIR}/art/button_icons.a8)
+set_source_files_properties(src/pad_extras.cpp PROPERTIES
+    COMPILE_DEFINITIONS "BUTTON_ICONS_FILE=\"${SH3_BUTTON_ICONS}\""
+    OBJECT_DEPENDS ${SH3_BUTTON_ICONS})
 
 # dinput8.dll: loads scripts\*.asi and hands DirectInput to Xidi
 add_library(sh3_loader SHARED loader/dinput8.cpp loader/dinput8.def)

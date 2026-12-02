@@ -1,5 +1,21 @@
 # Changes
 
+2026.12.02 - SH3 phase 4: cheats, restored audio, saves, rumble, button icons; README banners
+
+* Infinite (off): items and ammo are never used up. AnyCostumePassword (off): any password on the Extra Costume screen gives the next costume
+* RestoredDialogue (on): Lisa.mp3 and TV.mp3 from sh3_linux_sounds play in their scenes while only the game's own sound buffers are muted. EndingBetaSound (off): SH3_20016.mp3 95 seconds into the ending. Decoded with minimp3 (CC0, fetched at build, unpinned). The mp3 files are never shipped
+* sh3_linux.sh copies those mp3 files from Steam006's SH3FixData/Sounds, in the game folder or a backup, into sh3_linux_sounds
+* UnmuteAtStart (on): puts the game's volume back if a crash during Steam006's muted scenes left it at 0
+* SaveBackups (10): every save the game writes is copied to sh3_linux_backup in the save folder, newest 10 of each kept. Save format unchanged
+* CrashDump (on): sh3_linux_crash.dmp when the game crashes
+* MenuPhoto (off): the Harry and Heather photo as the main menu background
+* SmallMotor (0.45): the rumble's small motor at a strength you can feel, through the Xidi fork, ported from FusionFix
+* ButtonIcons (1): where the text says L1 or R1, shoulder icons after pad input, Page Up/Page Down after keyboard input. Ported from FusionFix with our own icon art (Silent_Hill_3/art/make_button_icons.py), built into the plugin
+* README banners for both mods, our own art (art/make_banners.py); SH3 README sections on cheats, costumes, restored audio and saves
+* PLAN.md and RE_NOTES.md: every Steam006 feature marked done, covered or left out with the reason; where each extra acts in sh3.exe
+
+Reasons for changes: the rest of phase 4. Unencrypted saves, the extra options unlock, the inventory resolution, audio sync and the Hilltop and result beta sounds stay out: the first two would replace the save format, the third could not be done safely without testing, and the last are off by default in Steam006 and unneeded so far.
+
 2026.12.02 - SH3 phase 4: English text fixes
 
 * New setting TextFixes (on): typo fixes in the English text, from our own read of all 46 English message files:

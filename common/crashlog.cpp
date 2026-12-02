@@ -1,6 +1,7 @@
 #include "crashlog.hpp"
 
 #include <windows.h>
+#include <dbghelp.h>
 
 #include <atomic>
 #include <cstdint>
@@ -97,8 +98,44 @@ namespace crashlog
         }
     }
 
+    namespace
+    {
+        std::wstring dumpPath;
+        LPTOP_LEVEL_EXCEPTION_FILTER previousFilter = nullptr;
+
+        // Called only for a crash nothing else handled, once the game is going down
+        LONG WINAPI write_dump(EXCEPTION_POINTERS* info)
+        {
+            using DumpFn = BOOL(WINAPI*)(HANDLE, DWORD, HANDLE, MINIDUMP_TYPE, PMINIDUMP_EXCEPTION_INFORMATION,
+                PMINIDUMP_USER_STREAM_INFORMATION, PMINIDUMP_CALLBACK_INFORMATION);
+            static bool written = false;
+            if (!written && !dumpPath.empty())
+            {
+                written = true;
+                HMODULE dbghelp = LoadLibraryW(L"dbghelp.dll");
+                auto dump = dbghelp ? reinterpret_cast<DumpFn>(reinterpret_cast<void*>(GetProcAddress(dbghelp, "MiniDumpWriteDump"))) : nullptr;
+                HANDLE file = CreateFileW(dumpPath.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+                if (dump && file != INVALID_HANDLE_VALUE)
+                {
+                    MINIDUMP_EXCEPTION_INFORMATION exception{ GetCurrentThreadId(), info, FALSE };
+                    const BOOL ok = dump(GetCurrentProcess(), GetCurrentProcessId(), file, MiniDumpWithIndirectlyReferencedMemory, &exception, nullptr, nullptr);
+                    logfile::line("Crash dump %s", ok ? "written" : "FAILED");
+                }
+                if (file != INVALID_HANDLE_VALUE)
+                    CloseHandle(file);
+            }
+            return previousFilter ? previousFilter(info) : EXCEPTION_CONTINUE_SEARCH;
+        }
+    }
+
     void install()
     {
         AddVectoredExceptionHandler(0, &handler);
+    }
+
+    void enable_dump(const std::wstring& path)
+    {
+        dumpPath = path;
+        previousFilter = SetUnhandledExceptionFilter(&write_dump);
     }
 }

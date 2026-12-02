@@ -30,6 +30,17 @@ set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(minhook)
 target_compile_options(minhook PRIVATE -O2 -w)
 
+# minimp3 (CC0), header only, also unpinned: SH3's restored audio decodes the
+# player's own mp3 files with it. Only fetched, never built (no CMakeLists used).
+FetchContent_Declare(
+    minimp3
+    GIT_REPOSITORY https://github.com/lieff/minimp3.git
+    GIT_TAG master
+    GIT_SHALLOW TRUE
+    SOURCE_SUBDIR none
+)
+FetchContent_MakeAvailable(minimp3)
+
 # Shared code for every plugin in this repo
 add_library(mods_common STATIC
     common/camera.cpp

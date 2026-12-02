@@ -1,8 +1,10 @@
+<p align="center"><img src="art/banner.png" alt="Silent Hill 3, Linux Friendly" width="800"></p>
+
 # sh3_linux: Silent Hill 3 patched for Linux
 
 sh3_linux is one patch of our own for the PC version of Silent Hill 3, built to run well under Wine in Bottles and still fine on Windows. It replaces both Steam006's PC Fix and SilentHill3.FusionFix.
 
-It lands in phases. Phase 1 makes the game start, pace and sound right, and install with one script. Phase 1b adds the display: any resolution, widescreen, window modes, HUD, movies and cutscene borders. Both are confirmed in game. Phase 2 adds the over-the-shoulder camera, also confirmed. Phase 3, in this build and not yet tested in game, adds quality settings and the stick fix. Steam006's extras follow. [PLAN.md](PLAN.md) lists every feature of both old patches and where each one stands.
+It was built in phases. Phase 1 makes the game start, pace and sound right, and install with one script. Phase 1b adds the display: any resolution, widescreen, window modes, HUD, movies and cutscene borders. Phase 2 adds the over-the-shoulder camera, phase 3 quality settings and the stick fix. All of those are confirmed in game. Phase 4, Steam006's extras, is built and still being tested. [PLAN.md](PLAN.md) lists every feature of both old patches, where each one stands, and the few left out on purpose.
 
 Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which does everything below for you.
 
@@ -28,7 +30,10 @@ Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which 
 - **Over-the-shoulder camera.** The same camera as `sh2_ots` for Silent Hill 2: right stick or mouse to look, movement relative to the camera, the camera steering Heather while she walks, collision with walls, a closer framing while aiming, and auto-aim that picks the enemy nearest the centre of the screen. Standing still the camera orbits Heather freely; moving, she goes where it faces. `GlueToCamera = 1` also turns her while standing. Right stick click or the middle mouse button swings it back behind her. Cutscenes, scripted camera moves, item and death cameras and menus keep the game's own camera. F2 switches to the game's camera and back, F3 swaps shoulders.
 - **Sharper effects.** Soft shadows, blur and depth of field, and the picture behind the pause screens render at modern sizes; the fog is finer; textures get anisotropic filtering. The green and purple specks on Father Vincent's glasses are painted over.
 - **Sticks that respond.** The game stacked two square dead zones and then jumped to 43 %. One round dead zone with smooth response replaces them. The button configuration screen names pad buttons instead of "btn02".
-- **Extras.** Steam006's PC Fix had these; ours come from our own reading of the game. A fix for the sound worker missing wake-ups, English text fixes (typos, a sewer line the English release left out, Wish House), god mode, and setting the action and riddle levels of a loaded game (saves made after keep them). The log names the game's current levels whenever they change.
+- **Extras.** Steam006's PC Fix had these. Ours are our own code, worked out from `sh3.exe` and, for a few, from looking at what Steam006's DLL changes in it. A fix for the sound worker missing wake-ups, English text fixes (typos, a sewer line the English release left out, Wish House), setting the action and riddle levels of a loaded game (saves made after keep them), save backups, crash dumps, and the Harry and Heather photo as the menu background. The log names the game's current levels whenever they change.
+- **Cheats.** God mode, items and ammo that never run out, and any password working on the Extra Costume screen. All off by default; see [Cheats and costumes](#cheats-and-costumes).
+- **Restored audio.** The dialogue the PC release cut from Lisa's scene and the TV scene, and a sound cut from the ending, played from mp3 files you supply. See [Restored audio](#restored-audio).
+- **Pad touches.** The small rumble motor gets a strength you can feel. Where the text says L1 or R1, you see the shoulder button icon after using a pad, or Page Up and Page Down after using the keyboard.
 - **Gamma in a window**, which Direct3D ignores otherwise, **pause in the background** and **the cursor kept inside the window**.
 
 `SH3Config.exe` is not needed any more: the screen size comes from `sh3_linux.ini`, and the game's own options screen lists every mode the monitor offers.
@@ -63,6 +68,8 @@ Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which 
 | Input | MouseSensitivity, StickSensitivity | 1.0 | 0.05 to 10 |
 | Input | InvertX, InvertY | 0 | Invert the look axes |
 | Input | StickDeadzone | 0.18 | Dead zone of both sticks, 0 to 0.9 |
+| Input | ButtonIcons | 1 | Where the text says L1 or R1: 1 Xbox-style icons, 2 PlayStation-style, 0 leave the text |
+| Input | SmallMotor | 0.45 | Rumble strength of the small motor, 0 to 1; 0 keeps the game's own, too weak to feel |
 | Keys | Toggle, SwapShoulder | F2, F3 | F1-F24, A-Z, 0-9, Insert, Delete, Home, End, PageUp, PageDown, Numpad0-9, Mouse4, Mouse5 |
 | Quality | ShadowResolution | 2048 | Soft shadows in pixels; 0 = the game's 256 |
 | Quality | BlurResolution | 2048 | Blur and depth of field; 0 = the game's |
@@ -72,7 +79,14 @@ Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which 
 | Extras | AudioWakeFix | 1 | The sound worker never misses a wake-up (replaces the game's PulseEvent) |
 | Extras | TextFixes | 1 | English text: typo fixes, and the sewer line the English release left out |
 | Extras | WishHouse | 1 | English text: the orphanage is Wish House, as in the rest of the series |
+| Extras | RestoredDialogue | 1 | Play Lisa.mp3 and TV.mp3 from `sh3_linux_sounds` in their scenes, if they are there |
+| Extras | EndingBetaSound | 0 | Play SH3_20016.mp3 from `sh3_linux_sounds` during the ending, if it is there |
+| Extras | UnmuteAtStart | 1 | If the game's volume is 0 at start (a crash during another patch's muted scene), set it back to full |
+| Extras | SaveBackups | 10 | Copies kept of each save file, in `sh3_linux_backup` inside the save folder; 0 = no backups |
+| Extras | MenuPhoto | 0 | 1: the main menu background is the photo of Harry and Heather from the apartment |
 | Extras | GodMode | 0 | Heather's health never goes down |
+| Extras | Infinite | 0 | Items and ammo are never used up (no reloading either); key items still get used |
+| Extras | AnyCostumePassword | 0 | Any password works on the Extra Costume screen, giving the next costume each time |
 | Extras | ActionLevel | 0 | 0 keeps the save's; 1 Easy, 2 Normal, 3 Hard, 4 to 13 Extreme 1 to X |
 | Extras | RiddleLevel | 3 | 3 keeps the save's; 0 Easy, 1 Normal, 2 Hard |
 | Fixes | FPSLimit | 60 | 60 or 30 keep the game's own pacing; any other number, 0 unlimited or -1 the monitor's rate run on real time |
@@ -82,8 +96,51 @@ Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which 
 | Fixes | SoundFixes | 1 | Play sounds without reverb when DirectSound effects are missing, and let the sound worker run during startup waits |
 | Checks | WarnConflicts | 1 | One message box when other patches' files are in the game folder |
 | Log | Enabled | 1 | Write `sh3_linux.log` beside `sh3.exe` |
+| Log | CrashDump | 1 | Write `sh3_linux_crash.dmp` beside `sh3.exe` if the game crashes, for bug reports |
 
 Restart the game after changing anything.
+
+## Cheats and costumes
+
+Everything here is in `scripts/sh3_linux.ini`, under `[Extras]`. Set a value, save, and restart the game.
+
+- **God mode:** `GodMode = 1`. Heather's health never goes down.
+- **Infinite items and ammo:** `Infinite = 1`. Bullets, health drinks and the rest are never used up, so you never reload. Key items still get used where the story needs them.
+- **Difficulty of a save:** `ActionLevel` (1 Easy, 2 Normal, 3 Hard, 4 to 13 Extreme 1 to X) and `RiddleLevel` (0 Easy, 1 Normal, 2 Hard). Load a save and it switches to those levels; saves you make afterwards keep them. Set them back to `ActionLevel = 0` and `RiddleLevel = 3` to stop changing saves.
+
+**Costumes.** This is the game's own feature, the same as on PS2:
+
+1. Finish the game once. The title screen then shows **Extra Costume**.
+2. Pick **Extra Costume** and type a password. Some passwords are in the game, given out at the end-of-game results; the rest were printed in magazines and on Konami's sites back in 2003, so you look those up. With `AnyCostumePassword = 1` you don't need them: whatever you type gives you the next costume in turn, and one you already have just says so, so type again for the next one.
+3. Start a new game. Costumes you have unlocked are items in the inventory: use one to change into it.
+
+**Extra options.** On the game's Options screen, Page Up and Page Down (or the pad's shoulder buttons) switch to the extra options page once you have finished the game: bullet adjustment, beginner difficulty once you have earned it, the life display and so on.
+
+## Restored audio
+
+The PC release cut the dialogue from two movies, Lisa's scene and the TV scene, and a sound from the ending. sh3_linux can play them back from mp3 files, but it does not ship them: they are Konami's audio. You need these, from wherever you got them (Steam006's PC Fix keeps them in `SH3FixData/Sounds`):
+
+- `Lisa.mp3`: Lisa's scene
+- `TV.mp3`: the TV scene
+- `SH3_20016.mp3`: the ending sound (also set `EndingBetaSound = 1`)
+
+They go in a folder named `sh3_linux_sounds` beside `sh3.exe`. `sh3_linux.sh` copies them there by itself if Steam006's files are in the game folder or in a backup it made. To do it by hand, I use Flatpak Bottles with a bottle named Silent-Hill-3, so in my case:
+
+```
+cd ~/.var/app/com.usebottles.bottles/data/bottles/bottles/Silent-Hill-3/drive_c/Program\ Files/Silent\ Hill\ 3
+mkdir -p sh3_linux_sounds
+cp _sh3_linux_backup/*/SH3FixData/Sounds/{Lisa,TV,SH3_20016}.mp3 sh3_linux_sounds/
+```
+
+It depends on your setup: a non-Flatpak Bottles keeps bottles in `~/.local/share/bottles/bottles/`, your bottle may have another name, and your mp3 files may be somewhere else. Point `cp` at wherever they are.
+
+How it plays them: while one of the two movies runs, the game's own sound is muted and the mp3 plays in its place; when the movie ends or you skip it, the game's sound comes back. Steam006 muted the whole game from a separate program instead, so a crash in that scene could leave the game silent afterwards. `UnmuteAtStart = 1` repairs that if it happened to you. The `Restored audio:` lines in `sh3_linux.log` say what was found and played.
+
+## Saves
+
+Every time the game writes a save, a copy goes to `sh3_linux_backup` inside the save folder, named after the save with the date and time added. The newest 10 copies of each file stay (`SaveBackups`). To restore one, copy it back into the save folder and remove the date and time from its name. The log's `Saves:` line says where the save folder is.
+
+The saves themselves stay in the game's own format, so they keep working with the plain game. Steam006's unencrypted saves and its extra options unlock are not here: both need the save format changed, which stops old saves from loading.
 
 ## Uninstall
 
@@ -100,15 +157,18 @@ It removes every file it placed, drops the `dinput8` override, and puts back the
 - **The camera does not take over.** Look for the `Camera:` lines in `sh3_linux.log`: anything NOT FOUND or NOT SET, and whether it says "driving the view". F2 may have turned it off.
 - **No pad.** Check `sh3_loader.log` says `DirectInput: Xidi.32.dll`. If it says the system dinput8, `Xidi.32.dll` is missing from the game folder; rerun the script.
 - **Silent footsteps or doors.** Check `SoundFixes = 1` and look for the `Sound:` lines in the log.
+- **No restored dialogue, or the scene's own audio plays as well.** Read the `Restored audio:` lines in `sh3_linux.log`. "not found" means the mp3 is not in `sh3_linux_sounds`. If both play at once, send the log: the mute did not reach the movie's sound.
 
 ## Reporting a bug
 
-Open an issue at [github.com/NullAngst/Silent_Hill_Linux_Mods/issues](https://github.com/NullAngst/Silent_Hill_Linux_Mods/issues) with `sh3_linux.log` and `sh3_loader.log` attached, what you did, and what happened. Both logs sit beside `sh3.exe`.
+Open an issue at [github.com/NullAngst/Silent_Hill_Linux_Mods/issues](https://github.com/NullAngst/Silent_Hill_Linux_Mods/issues) with `sh3_linux.log` and `sh3_loader.log` attached, what you did, and what happened. Both logs sit beside `sh3.exe`. If the game crashed, attach `sh3_linux_crash.dmp` too.
 
 ## Credits
 
 - ThirteenAG and the WidescreenFixesPack contributors: SilentHill3.FusionFix (GPL-3.0) mapped most of the game code this patch changes. Its system, display and widescreen code is ported here, and its modern camera showed where the camera hooks in, with credit in each source file.
-- Steam006, whose PC Fix showed which problems needed fixing. None of its code is used.
+- Steam006, whose PC Fix showed which problems needed fixing, and where in `sh3.exe` some of its extras act. None of its code is used.
+- minimp3 (CC0) decodes the restored audio.
+- The banner and button icons are ours, drawn with the Anton, Cardo and DejaVu Sans fonts (all free licenses); `art/` has the scripts that draw them.
 - Samuel Grossman's Xidi (BSD 3-Clause) for the pad, in ThirteenAG's fork (github.com/ThirteenAG/Xidi), which adds the effects and action mapping SH3 uses.
 - MinHook (BSD 2-Clause) for the hooks.
 - Polymega's SilentHillDatabase for the SH3 memory notes that pointed at the room number.

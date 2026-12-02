@@ -143,6 +143,47 @@ namespace sh3
             }
         }
 
+        // ---- Cheats ----
+        //
+        // Items: the game's consume function (0x496A20) takes an item number;
+        // numbers 9 to 21 are counted items (loaded rounds, spare ammo, health
+        // drinks and the like), kept as 16-bit counts at 0x712CA8E. It
+        // decrements the count and reports whether any are left. Infinite
+        // skips the decrement, so firing, reloading and healing never use
+        // anything up. Key items, which are not counted, are used up as usual.
+        //
+        // Costumes: the Extra Costume screen's check (0x5D7F90) encodes the
+        // typed password and compares it with a table of 12, returning the
+        // costume's number or -1. With the bypass, any password gives the next
+        // costume in turn (0 to 11, then round again); one you already have
+        // just says so, and the next try gives the one after.
+
+        int __cdecl any_password()
+        {
+            static int next = 0;
+            const int costume = next;
+            next = (next + 1) % 12;
+            logfile::line("Costume password: any password accepted, costume %d", costume);
+            return costume;
+        }
+
+        // ---- Main menu background ----
+        //
+        // The game loads its pictures by number from a table of paths
+        // (0x6D0A48) through one function (0x4DC560). The title screen is 0x6E
+        // (sys_title.tex) or 0x6F (sys_title_tv.tex); 4 is am11_phh.tex, the
+        // photo of Harry and Heather from the apartment, which Steam006 also
+        // offered as the menu background.
+
+        int(__cdecl* realLoadPicture)(int, int) = nullptr;
+
+        int __cdecl load_picture(int index, int arg)
+        {
+            if (index == 0x6E || index == 0x6F)
+                index = 4;
+            return realLoadPicture(index, arg);
+        }
+
         uint8_t* find(const char* name, const char* bytes)
         {
             uint8_t* hit = pattern::find_unique(pattern::section(nullptr, ".text"), pattern::parse(bytes));
@@ -187,6 +228,30 @@ namespace sh3
             actionLevel = pointer_at<uint8_t>(newGame + 0x1C);
         }
 
+        bool infinite = false;
+        if (s.infinite)
+        {
+            if (uint8_t* consume = find("ItemConsume", "8B 4C 24 04 83 F9 09 7C ? 83 F9 15 7F ? 66 FF 0C 4D ? ? ? ? 66 83 3C 4D"))
+            {
+                const uint8_t nops[8] = { 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90 };
+                infinite = hook::write(consume + 0x0E, nops, sizeof(nops));
+            }
+        }
+
+        bool bypass = false;
+        if (s.bypassPassword)
+        {
+            if (uint8_t* check = find("CostumePassword", "83 EC 10 53 55 0F B6 2D ? ? ? ? 56 57 33 DB"))
+                bypass = hook::write_jump(check, reinterpret_cast<void*>(&any_password));
+        }
+
+        bool menuPhoto = false;
+        if (s.menuPhoto)
+        {
+            if (uint8_t* loadPicture = find("LoadPicture", "51 8B 44 24 08 8B 0C 85 ? ? ? ? 53 55 56 57 51 E8"))
+                menuPhoto = hook::create(loadPicture, &load_picture, &realLoadPicture);
+        }
+
         textGroups = (s.textFixes ? text::Typos : 0u) | (s.wishHouse ? text::WishHouse : 0u);
         if (textGroups)
         {
@@ -199,9 +264,12 @@ namespace sh3
         display::on_present().push_back(&every_frame);
 
         const bool buffers = messageBuffers[0] && messageBuffers[1];
-        logfile::line("Extras: audio wake-up fix %s, text fixes %s, Wish House %s, god mode %s, action level %s, riddle level %s",
+        logfile::line("Extras: audio wake-up fix %s, text fixes %s, Wish House %s, god mode %s, infinite items %s, any costume password %s, "
+            "menu photo %s, action level %s, riddle level %s",
             s.audioPulseFix ? (pulse ? "on" : "NOT SET") : "off", s.textFixes ? (buffers ? "on" : "NOT SET") : "off",
             s.wishHouse ? (buffers ? "on" : "NOT SET") : "off", s.godMode ? "on" : "off",
+            s.infinite ? (infinite ? "on" : "NOT SET") : "off", s.bypassPassword ? (bypass ? "on" : "NOT SET") : "off",
+            s.menuPhoto ? (menuPhoto ? "on" : "NOT SET") : "off",
             s.actionLevel ? action_name(s.actionLevel) : "the save's", s.riddleLevel <= 2 ? riddle_name(s.riddleLevel) : "the save's");
     }
 }

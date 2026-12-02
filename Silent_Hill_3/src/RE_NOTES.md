@@ -54,3 +54,16 @@ The same as SH2: 500 units = 1 m, Y points down, yaw 0 looks along +Z, radians, 
 - English text says "Hope House" 23 times, in two files (`hospital_face_3f` and `memo`).
 - `sewer_upper` message 51 repeats message 50 (the crushed body) in English; in Japanese it is Heather declining to take the full wine bottles. `TextFixes` puts our translation in.
 - Steam006's DLL names these English files for its text fixes: `hospital_face_3f`, `subway_station`, `sewer_upper`, `apart`, `city`, `hospital_back_1f`. Our fixes come from our own reading of the text, so they need not match its list.
+
+## Where Steam006's extras act
+
+Steam006's PC Fix DLL is closed source. For the extras below we looked at what it changes in `sh3.exe` (its log strings name each patch, and its pattern searches point at the code), then read that code in `sh3.exe` ourselves and wrote our own. None of its code is used.
+
+- **Items:** `0x496A20(item)` consumes one of an item. Items 9 to 21 are counted, as 16-bit counts at `0x0712CA8E + 2 * item` (9 to 13 loaded rounds, 14 to 18 spare ammo, the rest consumables); the possession bits are at `0x0712CA80`. The decrement is the 8 bytes at `+0x0E`; `Infinite` turns them into NOPs, as Steam006 does. `0x497883` reloads: spare ammo moves into the weapon up to the capacity table at `0x6BDD17`.
+- **Costume password:** `0x5D7F90()` encodes the typed password (length at `0x00BCBFD9`, text at `0x00BCC00C`) with `0x5D79D0` and compares it with 12 entries of 16 bytes at `0x0071E1E8`. It returns the costume's number or -1. Steam006 replaced it with a counter; ours returns 0 to 11 in turn.
+- **Pictures:** `0x4DC560(index, arg)` loads picture `index` from the path table at `0x006D0A48`. `0x6E` is `data/pic/sy/sys_title.tex` (the title screen), `0x6F` its `_tv` twin, `4` is `data/pic/am/am11_phh.tex` (the Harry and Heather photo).
+- **Inventory background:** the sprite setup at `0x5DAFE5` draws it 256 units wide (`mov eax, 0x100` / `mov edx, -0x100`). Steam006 raises both. Not ported: the render target it samples was not found.
+- **Restored audio:** Steam006 watches the game's debug log for the movie names `huxx.000` (Lisa's scene) and `muxx.000` (the TV scene), mutes the process with `waveOutSetVolume`, and has a 64-bit helper play `Lisa.mp3` or `TV.mp3` with MCI until the log shows `SD:PLAY SEQ(50102)`. For `ed_n.000` (the ending) it waits 95 s, then plays `SH3_20016.mp3` over the movie. The three `.000` files are encrypted movies, not sound files. Ours watches `CreateFileA` and `CreateFileW` for the same names, mutes only the game's DirectSound buffers, and plays the mp3 through a buffer of its own until the movie's file closes.
+- **Extra options unlock:** Steam006 sets bytes `0x44` (to `0xFE`), `0x45` (to `0x3F`) and `0x48` (to 1) of `data.sys` when they are 0, but only with its own unencrypted save format. The game's encrypted `data.sys` would need its encryption reimplemented, so this is not ported.
+- **Saves:** the game opens `data.sys` and the save files through `CreateFileA` (CRT and game code share the import), so the backups work from the import table without knowing the save code.
+- **Rumble and button icons:** from FusionFix (GPL-3.0), ported: the pad array pointer from `0x412C00`, the input poll at `0x412D50`; text drawing at `0x5FE450` (glyphs), `0x5F9DA0` (measure) and `0x5F9CB0` (line).

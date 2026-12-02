@@ -20,7 +20,10 @@
 #include "ini.hpp"
 #include "log.hpp"
 #include "ots.hpp"
+#include "pad_extras.hpp"
 #include "quality.hpp"
+#include "restored_audio.hpp"
+#include "saves.hpp"
 #include "widescreen.hpp"
 
 namespace
@@ -43,6 +46,8 @@ extern "C" __declspec(dllexport) void WINAPI InitializeASI()
     logfile::line("sh3_linux %s, Silent_Hill_Linux_Mods", MODS_VERSION);
     if (settings.log)
         crashlog::install();
+    if (settings.crashDump)
+        crashlog::enable_dump(logfile::game_folder() + L"sh3_linux_crash.dmp");
     sh3::log_diagnostics(__builtin_return_address(0));
     for (const auto& p : problems)
         logfile::line("Config: %s", narrow(p).c_str());
@@ -64,12 +69,15 @@ extern "C" __declspec(dllexport) void WINAPI InitializeASI()
         return;
     }
 
+    sh3::restored::install(settings);
     sh3::install_fixes(settings, addresses);
     sh3::display::install(static_cast<sh3::display::Mode>(settings.windowMode), settings.confineCursor, settings.pauseOnFocusLoss, settings.vsync);
     sh3::install_widescreen(settings, addresses);
     sh3::install_quality(settings);
     sh3::install_camera(settings, addresses);
     sh3::install_extras(settings, addresses);
+    sh3::install_pad(settings);
+    sh3::install_saves(settings);
     logfile::line(hook::apply() ? "Hooks applied" : "FAILED to apply hooks");
 }
 

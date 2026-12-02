@@ -561,6 +561,32 @@ if [ "${#bottles_cli[@]}" -gt 0 ]; then
     fi
 fi
 
+# ---- 12.5. Restored audio ----
+
+# The patch plays Lisa.mp3, TV.mp3 and SH3_20016.mp3 from sh3_linux_sounds if
+# they are there. We never ship them; if Steam006's PC Fix was installed, its
+# SH3FixData/Sounds has them, either still in the game folder or in one of our
+# backups. Copy them over (the game folder first, then the backups), never
+# overwriting a file already in sh3_linux_sounds.
+sounds=$game/sh3_linux_sounds
+copied=()
+for clip in Lisa.mp3 TV.mp3 SH3_20016.mp3; do
+    [ -f "$sounds/$clip" ] && continue
+    for source in "$game"/SH3FixData/Sounds "$game/$BACKUP_NAME"/*/SH3FixData/Sounds; do
+        if [ -f "$source/$clip" ]; then
+            mkdir -p -- "$sounds"
+            cp -- "$source/$clip" "$sounds/$clip"
+            copied+=("$clip")
+            break
+        fi
+    done
+done
+if [ "${#copied[@]}" -gt 0 ]; then
+    step "Restored audio: copied ${copied[*]} into sh3_linux_sounds"
+elif [ ! -d "$sounds" ]; then
+    say "  restored audio: no Lisa.mp3, TV.mp3 or SH3_20016.mp3 found; see the README's Restored audio section to add your own"
+fi
+
 # ---- 13. Manifest ----
 
 {

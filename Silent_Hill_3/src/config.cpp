@@ -77,6 +77,8 @@ namespace sh3
         s.invertX = ini.flag(L"Input", L"InvertX", s.invertX);
         s.invertY = ini.flag(L"Input", L"InvertY", s.invertY);
         s.stickDeadzone = ini.number(L"Input", L"StickDeadzone", s.stickDeadzone, 0.0f, 0.9f);
+        s.buttonIcons = ini.integer(L"Input", L"ButtonIcons", s.buttonIcons, 0, 2);
+        s.smallMotor = ini.number(L"Input", L"SmallMotor", s.smallMotor, 0.0f, 1.0f);
 
         auto key = [&](const wchar_t* name, int& out)
         {
@@ -111,10 +113,18 @@ namespace sh3
         s.textFixes = ini.flag(L"Extras", L"TextFixes", s.textFixes);
         s.wishHouse = ini.flag(L"Extras", L"WishHouse", s.wishHouse);
         s.godMode = ini.flag(L"Extras", L"GodMode", s.godMode);
+        s.restoredDialogue = ini.flag(L"Extras", L"RestoredDialogue", s.restoredDialogue);
+        s.endingBetaSound = ini.flag(L"Extras", L"EndingBetaSound", s.endingBetaSound);
+        s.unmuteAtStart = ini.flag(L"Extras", L"UnmuteAtStart", s.unmuteAtStart);
+        s.saveBackups = ini.integer(L"Extras", L"SaveBackups", s.saveBackups, 0, 100);
+        s.menuPhoto = ini.flag(L"Extras", L"MenuPhoto", s.menuPhoto);
+        s.infinite = ini.flag(L"Extras", L"Infinite", s.infinite);
+        s.bypassPassword = ini.flag(L"Extras", L"AnyCostumePassword", s.bypassPassword);
         s.actionLevel = ini.integer(L"Extras", L"ActionLevel", s.actionLevel, 0, 13);
         s.riddleLevel = ini.integer(L"Extras", L"RiddleLevel", s.riddleLevel, 0, 3);
         s.warnConflicts = ini.flag(L"Checks", L"WarnConflicts", s.warnConflicts);
         s.log = ini.flag(L"Log", L"Enabled", s.log);
+        s.crashDump = ini.flag(L"Log", L"CrashDump", s.crashDump);
 
         for (const auto& p : ini.problems())
             problems.push_back(p);

@@ -1,3 +1,5 @@
+<p align="center"><img src="art/banner.png" alt="Silent Hill 2, Linux Friendly" width="800"></p>
+
 # SH2EE OTS Camera
 
 An over-the-shoulder camera for Silent Hill 2 Enhanced Edition, made to run under Wine in Bottles first and on Windows too. It is for people who want to play SH2 with a third-person camera behind James instead of the fixed angles, without the crashes sh2cammod has under Wine.
@@ -122,3 +124,5 @@ Not tested yet: DXVK, Windows 10 or 11, v1.1, the Director's Cut, Steam Deck, Nv
 ## Credits and license
 
 Address patterns and version detection come from Silent Hill 2 Enhancements (zlib). The camera's design follows ThirteenAG's SilentHill3.FusionFix modern camera (GPL-3.0). Hooks use MinHook (BSD-2-Clause, license in the zip). This mod is GPL-3.0.
+
+The banner is ours, drawn by `art/make_banners.py` in the repo root with the Anton and Cardo fonts (SIL Open Font License).

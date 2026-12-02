@@ -40,6 +40,8 @@ namespace sh3
         float stickSensitivity = 1.0f;
         bool invertX = false;
         bool invertY = false;
+        int buttonIcons = 1;            // 0 off, 1 Xbox style, 2 PlayStation style
+        float smallMotor = 0.45f;       // rumble small motor strength, 0 = the game's own (too weak to feel)
         float stickDeadzone = 0.18f;
 
         // [Keys]
@@ -65,6 +67,13 @@ namespace sh3
         bool textFixes = true;          // English text: typos and the missing sewer line
         bool wishHouse = true;          // English text: Hope House becomes Wish House
         bool godMode = false;
+        bool restoredDialogue = true;   // Lisa.mp3 and TV.mp3 from sh3_linux_sounds, if there
+        bool endingBetaSound = false;   // SH3_20016.mp3 during the ending, if there
+        bool unmuteAtStart = true;      // put the game's volume back if a crash left it at 0
+        int saveBackups = 10;           // copies kept of each save file, 0 = no backups
+        bool menuPhoto = false;         // main menu background: the photo of Harry and Heather
+        bool infinite = false;          // items and ammo are never used up
+        bool bypassPassword = false;    // any Extra Costume password works
         int actionLevel = 0;            // 1 Easy, 2 Normal, 3 Hard, 4 to 13 Extreme 1 to X; 0 = the save's
         int riddleLevel = 3;            // 0 Easy, 1 Normal, 2 Hard; 3 = the save's
 
@@ -73,6 +82,7 @@ namespace sh3
 
         // [Log]
         bool log = true;
+        bool crashDump = true;      // sh3_linux_crash.dmp when the game crashes
     };
 
     // Missing file or keys keep the defaults. problems lists what was wrong.

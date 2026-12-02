@@ -36,7 +36,7 @@ Status: **done** means built and in the zip, not yet checked in game. **Confirme
 | HUD and 2D at 4:3, HUD aspect constraint | Both | FusionFix port | confirmed in game |
 | FMV framing, cutscene borders, full-screen images | Both | FusionFix port | movies and borders confirmed in game |
 | Gamma in a window, Alt+Enter, all display modes in the options screen | FusionFix | FusionFix port | confirmed in game |
-| Black bars, full-screen pause menu | Steam006 | Check in game whether the widescreen port already covers them; own RE if not | phase 1b, check |
+| Black bars, full-screen pause menu | Steam006 | Widescreen port; `Menus = Fill` for the full-screen pause menu | confirmed in game (menus stay 4:3 by choice) |
 | Other frame limits (unlimited, monitor rate, any number) | FusionFix | FusionFix port | done |
 | Pause in background, confine cursor | FusionFix | FusionFix port | done |
 | VSync | New | Own | done |
@@ -61,32 +61,38 @@ Status: **done** means built and in the zip, not yet checked in game. **Confirme
 | Status (pause) screen resolution | Both | FusionFix port | done |
 | Fog complexity | Both | FusionFix port | confirmed in game |
 | Anisotropic filtering | Both | FusionFix port | confirmed in game |
-| Inventory, flame effect and "unknown" resolutions | Steam006 | Own RE | phase 3 |
+| Inventory, flame effect and "unknown" resolutions | Steam006 | Own RE | left out: only the inventory background's draw size was found, not its render target, and changing one without the other risks a broken inventory screen. Revisit with in-game testing |
 | Stick dead zones | FusionFix | FusionFix port | confirmed in game |
 | Pad button names | FusionFix | FusionFix port | done |
-| Pad button icons | FusionFix | Our own icon art needed (FusionFix's atlas is its own) | later |
-| Rumble small motor strength | FusionFix | Needs Xidi's vibration API | later |
+| Pad button icons | FusionFix | FusionFix port, our own icon art (`art/make_button_icons.py`) | done |
+| Rumble small motor strength | FusionFix | FusionFix port, through the Xidi fork's XidiSendVibration | done |
 | Father Vincent's glasses texture flaw | FusionFix | FusionFix port | done |
-| Cutscene FOV | Steam006 | Own RE | phase 3 |
+| Cutscene FOV | Steam006 | Covered by the widescreen port: cutscenes keep their framing | confirmed in game |
 
-## Phase 4: Steam006's extras, from our own RE
+## Phase 4: Steam006's extras, our own code
+
+Where each one acts in `sh3.exe` comes from our own reading of it and, for some, from looking at what Steam006's DLL changes there (RE_NOTES.md says which). None of its code is used.
 
 | Feature | Status |
 |---|---|
 | Wish House (English) | done |
-| The typo fixes, the missing sewer text (English) | done (our own review of the text; the apartment sign typo is in a texture, later) |
+| The typo fixes, the missing sewer text (English) | done (our own review of the text) |
+| Apartment entrance sign typo ("DaisyVilla", a texture) | waiting on the archive that holds the sign |
 | PulseEvent replacement | done |
-| Audio sync to frame rate, muted audio after a crash | phase 4 |
-| Reverb type and depth per map | phase 4 |
-| Credits and logo pictures at their real size, in 4:3 | phase 4 |
-| Process affinity | phase 4 |
-| Crash dumps | phase 4 |
+| Muted audio after a crash | done (`UnmuteAtStart`); our restored audio never mutes the whole game, so it cannot cause it |
+| Audio sync to frame rate | left out: Steam006 calls it unnecessary on most PCs and it replaces the game's timing for the sound worker; revisit if audio drift shows up |
+| Reverb type and depth per map | dropped: not in Steam006's current version |
+| Credits and logo pictures at their real size, in 4:3 | covered: full-screen pictures stay 4:3 (`FullscreenImages = Normal`), and the logos are skipped with `SkipIntro` |
+| Process affinity | covered by the FusionFix port: game threads free, sound workers on one core (`SoundFixes`) |
+| Crash dumps | done (`CrashDump`) |
 | God mode | done |
-| Cheats: infinite items and ammo, costume password | phase 4 |
+| Cheats: infinite items and ammo, costume password | done |
 | Action and riddle level | confirmed in game (set on a loaded game, kept by later saves) |
-| Save tools: unencrypted saves with backups, extra options unlock | phase 4 |
-| Restored dialogue and beta sounds, from files the player supplies | phase 4 |
-| New main menu background (unused Harry and Heather photo) | phase 4 |
+| Save backups | done (`SaveBackups`), in the game's own save format |
+| Unencrypted saves, extra options unlock | left out: both need the save format replaced, which stops old saves loading |
+| Restored dialogue and ending sound, from files the player supplies | done (in-process, mutes only the game's sound buffers) |
+| Hilltop beta sound, beta result music | left out: off by default in Steam006, and not found yet |
+| New main menu background (unused Harry and Heather photo) | done (`MenuPhoto`) |
 
 ## Not planned
 
