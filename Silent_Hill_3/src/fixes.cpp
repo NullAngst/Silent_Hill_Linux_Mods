@@ -11,12 +11,15 @@
 #include <mmsystem.h>
 #include <dsound.h>
 
+#include <algorithm>
 #include <cstring>
 #include <string>
 
 #include "hook.hpp"
 #include "log.hpp"
+#include "display.hpp"
 #include "logic.hpp"
+#include "pattern.hpp"
 
 namespace sh3
 {
@@ -108,6 +111,13 @@ namespace sh3
 
         void(__cdecl* realFrameWait)() = nullptr;
         bool wasInMirrorRoom = false;
+        int currentLimit = 60;
+        bool currentNative = true;
+
+        bool in_cutscene()
+        {
+            return addr.renderMode && *addr.renderMode == 2;
+        }
 
         void __cdecl frame_wait()
         {
@@ -115,11 +125,80 @@ namespace sh3
             if (inMirror != wasInMirrorRoom)
             {
                 wasInMirrorRoom = inMirror;
-                if (settings.mirrorRoomCap && settings.fpsLimit != 30)
-                    logfile::line(inMirror ? "Mirror room: holding 30 FPS" : "Left the mirror room: back to %d FPS", settings.fpsLimit);
+                if (settings.mirrorRoomCap && effective_limit(settings.fpsLimit, true, true) != settings.fpsLimit)
+                    logfile::line(inMirror ? "Mirror room: holding 30 FPS" : "Left the mirror room: back to the normal frame limit");
             }
-            *addr.frameTicks = frame_ticks(*addr.frameTicks, settings.fpsLimit, settings.mirrorRoomCap, inMirror);
+            currentLimit = effective_limit(settings.fpsLimit, settings.mirrorRoomCap, inMirror);
+            currentNative = native_pacing(currentLimit, in_cutscene());
+            *addr.frameTicks = frame_ticks(*addr.frameTicks, currentLimit, currentNative);
             realFrameWait();
+        }
+
+        // The tick setter: integer ticks of the frame in; the frame's tick
+        // count, tick float, seconds and rate out. Outside native pacing each
+        // frame advances the game by the time that really passed, in
+        // fractions of a tick, which nearly all of the game reads as a float.
+        void(__cdecl* realTicks)(int) = nullptr;
+        int32_t* nTicks = nullptr;
+        int32_t* nTicksCopy = nullptr;
+        float* fTicks = nullptr;
+        float* fTicksCopy = nullptr;
+        float* fSeconds = nullptr;
+        float* fRate = nullptr;
+
+        void __cdecl ticks(int count)
+        {
+            static LARGE_INTEGER frequency{}, previous{};
+            static double remainder = 0.0;
+            LARGE_INTEGER now;
+            QueryPerformanceCounter(&now);
+            if (!frequency.QuadPart)
+                QueryPerformanceFrequency(&frequency);
+            const double elapsed = previous.QuadPart ? double(now.QuadPart - previous.QuadPart) / double(frequency.QuadPart) : 0.0;
+            previous = now;
+
+            if (currentNative)
+            {
+                remainder = 0.0;
+                realTicks(count);
+                return;
+            }
+            realTicks(1);       // the debug pause and the 50 Hz mode decide as before
+            if (*fTicks <= 0.0f)
+                return;         // paused
+            const double tick = *fSeconds;      // one tick in seconds: 1/60, or 1/50 in the 50 Hz mode
+            // A frame advances at most three ticks, as the game allows; a long stall does not jump ahead
+            const double frameTicks = std::clamp(elapsed / tick, 0.01, 3.0);
+            remainder += frameTicks;
+            const int whole = int(remainder);
+            remainder -= whole;
+            *nTicks = whole;
+            *nTicksCopy = whole;
+            *fTicks = float(frameTicks);
+            *fTicksCopy = float(frameTicks);
+            *fSeconds = float(frameTicks * tick);
+            *fRate = float(1.0 / (frameTicks * tick));
+        }
+
+        bool hook_ticks()
+        {
+            const auto text = pattern::section(nullptr, ".text");
+            uint8_t* at = pattern::find_unique(text, pattern::parse("56 8B 74 24 08 83 FE 01 7F 09 BE 01 00 00 00 89 74 24 08 A1"));
+            if (!at)
+                return false;
+            auto field = [&](int offset)
+            {
+                uint32_t value = 0;
+                std::memcpy(&value, at + offset, sizeof(value));
+                return reinterpret_cast<void*>(static_cast<uintptr_t>(value));
+            };
+            nTicks = static_cast<int32_t*>(field(0x7C));
+            nTicksCopy = static_cast<int32_t*>(field(0x82));
+            fTicks = static_cast<float*>(field(0x88));
+            fTicksCopy = static_cast<float*>(field(0x92));
+            fSeconds = static_cast<float*>(field(0xAF));
+            fRate = static_cast<float*>(field(0xBF));
+            return hook::create(at, &ticks, &realTicks);
         }
 
         // ---- Sound ----
@@ -246,6 +325,12 @@ namespace sh3
         }
 
         const bool wait = hook::create(addr.frameWait, &frame_wait, &realFrameWait);
+        const bool tickHook = hook_ticks();
+        // 30 also caps the presentation rate in case the native timer has a late frame to catch up
+        display::on_present().push_back([]()
+        {
+            display::set_frame_limit(present_limit(currentLimit, currentNative));
+        });
 
         bool intro = !settings.skipIntro;
         if (settings.skipIntro && addr.firstBoot)
@@ -258,9 +343,17 @@ namespace sh3
         if (addr.sh2Reference)
             reference = hook::write_jump(addr.sh2Reference, reinterpret_cast<void*>(&sh2_references));
 
-        logfile::line("Fixes: safe mode %s, window edge %s, steady pacing %s, frame limit %s (%d FPS, mirror room cap %s), "
+        char limitText[32];
+        if (settings.fpsLimit == 0)
+            std::strcpy(limitText, "unlimited");
+        else if (settings.fpsLimit < 0)
+            std::strcpy(limitText, "the monitor's rate");
+        else
+            wsprintfA(limitText, "%d FPS", settings.fpsLimit);
+        logfile::line("Fixes: safe mode %s, window edge %s, steady pacing %s, frame limit %s and %s (%s, mirror room cap %s), "
                       "intro %s, SH2 references %s (%s)",
-            yes(safe), yes(edge), yes(pacing), yes(wait), settings.fpsLimit, settings.mirrorRoomCap ? "on" : "off",
+            yes(safe), yes(edge), yes(pacing), yes(wait), tickHook ? "variable ticks on" : "variable ticks NOT SET", limitText,
+            settings.mirrorRoomCap ? "on" : "off",
             settings.skipIntro ? (intro ? "skipped" : "NOT SKIPPED") : "shown", yes(reference),
             settings.sh2References ? "kept" : "off");
 

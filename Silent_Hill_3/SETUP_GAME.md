@@ -21,8 +21,8 @@ The Silent Hill on Linux guide covers where to get the PC files and more backgro
 4. Run it, pointing `-g` at your game folder, since that copies the game into a new bottle: `./sh3_linux.sh -g ~/Games/Silent\ Hill\ 3`. I keep mine in `~/Games`, so in my case that is the path. Use whichever folder yours is in.
 4.5. Already have the game in a bottle? Leave out `-g` and name the bottle instead: `./sh3_linux.sh -b "Silent-Hill-3"` or whatever it is called in Bottles. The script finds `sh3.exe` inside it.
 5. Answer the questions it asks, or add `-y` to take the defaults. It finds or creates the bottle, moves other SH3 patches into a backup folder, downloads the patch and Xidi, sets the one DLL override, and adds shortcuts.
-6. Open Bottles, pick the bottle, and run the "Silent Hill 3 Config" shortcut once. Set your resolution and click OK. Phase 1 of the patch does not set the resolution yet, so the game's own launcher still does.
-7. Run the "Silent Hill 3" shortcut.
+6. Open Bottles, pick the bottle, and run the "Silent Hill 3" shortcut. The game starts borderless at your desktop's resolution.
+6.5. Want a window or a set size instead? Edit `scripts/sh3_linux.ini` in the game folder, `[Display]` section. The README lists every setting.
 
 Now Silent Hill 3 runs in its own bottle with sh3_linux loaded, a pad works through Xidi, and `sh3_linux.log` beside `sh3.exe` says what the patch found.
 

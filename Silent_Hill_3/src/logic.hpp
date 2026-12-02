@@ -51,9 +51,20 @@ namespace sh3
     };
 
     // Frame pacing. The game counts time in 1/60 s ticks and waits for a
-    // frame interval of whole ticks: 1 is 60 FPS, 2 is 30 FPS. Returns the
-    // interval to wait for this frame. 30 FPS holds when the player picked
-    // it, or inside the mirror room, whose effects and audio were timed for
-    // 30 (Steam006's fix caps it there for the same reason).
-    int frame_ticks(int ticks, int fpsLimit, bool mirrorCap, bool inMirrorRoom);
+    // frame interval of whole ticks: 1 is 60 FPS, 2 is 30 FPS. 60 and 30 keep
+    // that native pacing; any other limit skips the native wait and paces at
+    // Present, and each frame then advances the game by the time that really
+    // passed. In-engine cutscenes always keep the native pacing, since their
+    // animation, camera and voice timing were made for it.
+
+    // The limit in force: the mirror room holds 30 when it is on and the
+    // player's limit is faster (its effects and audio were timed for 30;
+    // Steam006's fix caps it there for the same reason).
+    int effective_limit(int fpsLimit, bool mirrorCap, bool inMirrorRoom);
+    bool native_pacing(int limit, bool cutscene);
+    // The interval the game should wait for this frame, in ticks
+    int frame_ticks(int ticks, int limit, bool native);
+    // The limit for the Present limiter: 0 off, -1 the monitor's rate
+    double present_limit(int limit, bool native);
+
 }

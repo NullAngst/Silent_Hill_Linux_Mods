@@ -112,11 +112,31 @@ namespace sh3
         return true;
     }
 
-    int frame_ticks(int ticks, int fpsLimit, bool mirrorCap, bool inMirrorRoom)
+    int effective_limit(int fpsLimit, bool mirrorCap, bool inMirrorRoom)
     {
-        const bool thirty = fpsLimit == 30 || (mirrorCap && inMirrorRoom);
-        if (thirty && ticks > 0 && ticks < 2)
-            return 2;
+        if (mirrorCap && inMirrorRoom && (fpsLimit <= 0 || fpsLimit > 30))
+            return 30;
+        return fpsLimit;
+    }
+
+    bool native_pacing(int limit, bool cutscene)
+    {
+        return limit == 60 || limit == 30 || cutscene;
+    }
+
+    int frame_ticks(int ticks, int limit, bool native)
+    {
+        if (!native)
+            return 0;   // no native wait; the game sets the interval again every frame
+        if (limit == 30 && ticks > 0 && ticks < 2)
+            return 2;   // 30 keeps the interval at two ticks at least
         return ticks;
+    }
+
+    double present_limit(int limit, bool native)
+    {
+        if (limit == 60 || (limit != 30 && native))
+            return 0.0;
+        return limit < 0 ? -1.0 : double(limit);
     }
 }

@@ -129,12 +129,22 @@ int main()
     }
 
     // Frame pacing and the mirror room
-    check(frame_ticks(1, 60, true, false) == 1, "60 FPS outside the mirror room stays 60");
-    check(frame_ticks(1, 60, true, true) == 2, "the mirror room holds 30");
-    check(frame_ticks(1, 60, false, true) == 1, "unless MirrorRoomCap is off");
-    check(frame_ticks(1, 30, false, false) == 2, "FPSLimit 30 holds 30 everywhere");
-    check(frame_ticks(3, 60, true, true) == 3, "a longer wait the game asked for is kept");
-    check(frame_ticks(0, 60, true, true) == 0, "no wait (0) is left alone");
+    check(effective_limit(60, true, false) == 60, "60 FPS outside the mirror room stays 60");
+    check(effective_limit(60, true, true) == 30, "the mirror room holds 30");
+    check(effective_limit(144, true, true) == 30 && effective_limit(0, true, true) == 30 && effective_limit(-1, true, true) == 30,
+        "and holds 30 from any faster limit");
+    check(effective_limit(60, false, true) == 60, "unless MirrorRoomCap is off");
+    check(native_pacing(60, false) && native_pacing(30, false) && !native_pacing(144, false), "60 and 30 pace natively, 144 does not");
+    check(native_pacing(144, true), "cutscenes always pace natively");
+    check(frame_ticks(1, 60, true) == 1, "60 waits one tick");
+    check(frame_ticks(1, 30, true) == 2, "30 waits two ticks");
+    check(frame_ticks(3, 30, true) == 3, "a longer wait the game asked for is kept");
+    check(frame_ticks(1, 144, false) == 0, "other limits skip the native wait");
+    check(present_limit(60, true) == 0.0, "60: no Present limiter");
+    check(present_limit(30, true) == 30.0, "30: the Present limiter backs up the native wait");
+    check(present_limit(144, false) == 144.0 && present_limit(-1, false) == -1.0 && present_limit(0, false) == 0.0,
+        "other limits pace at Present");
+    check(present_limit(144, true) == 0.0, "but not during a cutscene");
 
     std::printf("%d failure(s)\n", failures);
     return failures ? 1 : 0;

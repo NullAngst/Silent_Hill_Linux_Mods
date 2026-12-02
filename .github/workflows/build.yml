@@ -44,8 +44,18 @@ jobs:
       - name: Check exports and imports
         run: bash tools/check_exports.sh build
 
-      - name: Check packaging
+      - name: Package
         run: bash tools/package.sh build dist
+
+      # Every push and pull request leaves its zips and sh3_linux.sh as a
+      # download on the run's page (Actions, the run, Artifacts), for testing
+      # before a release
+      - name: Keep the test build
+        uses: actions/upload-artifact@v4
+        with:
+          name: test_build_${{ github.sha }}
+          path: dist/*
+          retention-days: 30
 
   release:
     if: github.event_name == 'workflow_dispatch'

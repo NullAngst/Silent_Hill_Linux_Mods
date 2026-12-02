@@ -75,6 +75,30 @@ namespace sh3
         if (uint8_t* p = find("MotionState", "0F B6 0D ? ? ? ? 83 C4 08 D9 1C 8D ? ? ? ? 8B 15 ? ? ? ? 8B 0D ? ? ? ? 8D 41 FE 83 F8 2A"))
             a.motionState = pointer_at<int32_t>(p + 25);
 
+        if (uint8_t* p = find("AimFlags", "A1 ? ? ? ? 83 EC 08 85 C0 0F 84 ? ? ? ? 8A 0D ? ? ? ? 84 C9 0F 84 ? ? ? ?"))
+        {
+            a.lockedTarget = pointer_at<int32_t>(p + 1);
+            a.aiming = pointer_at<uint8_t>(p + 18);
+        }
+        if (uint8_t* p = find("EventId", "E8 ? ? ? ? 8B 15 ? ? ? ? 53 52 57 E8 ? ? ? ? 83 C4 0C 83 F8 FF A3 ? ? ? ? 89 1D ? ? ? ?"))
+            a.eventId = pointer_at<int32_t>(p + 26);
+        if (uint8_t* p = find("CameraMode", "A1 ? ? ? ? 83 EC 2C 83 F8 01 0F 84 ? ? ? ? E8 ? ? ? ? A1 ? ? ? ? 83 F8 08"))
+            a.cameraMode = pointer_at<int32_t>(p + 1);
+        if (uint8_t* p = find("CameraFlags", "A1 ? ? ? ? 8B 4C 24 0C 83 E0 FB 83 C8 01 85 C9 A3 ? ? ? ? 74 08 83 C8 04 A3 ? ? ? ?"))
+            a.cameraFlags = pointer_at<uint32_t>(p + 1);
+        if (uint8_t* p = find("RenderMode", "A2 ? ? ? ? A2 ? ? ? ? 74 4D 49"))
+            a.renderMode = pointer_at<uint8_t>(p + 1);
+        if (uint8_t* p = find("Pause", "A0 ? ? ? ? 83 EC 24 84 C0 75 09 B8 01 00 00 00 83 C4 24 C3 C6 05"))
+            a.pauseActive = pointer_at<uint8_t>(p + 1);
+        if (uint8_t* p = find("Projection", "85 C0 74 ? E8 ? ? ? ? 51 D9 1C 24 E8 ? ? ? ?"))
+        {
+            uint8_t* target = p + 13;
+            int32_t rel = 0;
+            std::memcpy(&rel, target + 1, sizeof(rel));
+            a.setProjection = target + 5 + rel;
+            a.projectionDistance = pointer_at<float>(a.setProjection + 5);
+        }
+
         logfile::line("  %d not found", missing);
         return a.frameWait && a.frameTicks;
     }

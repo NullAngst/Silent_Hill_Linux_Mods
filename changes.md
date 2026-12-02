@@ -1,5 +1,20 @@
 # Changes
 
+2026.12.02 - SH3 phase 1b: display and widescreen
+
+* Any resolution with Hor+ widescreen, an optional gameplay FOV multiplier, and a separate 3D render size
+* Borderless (default), window or full screen, with Alt+Enter through the game's own reset; the game's own window moves and display mode changes are kept from fighting it
+* Menus, text and the HUD in a centred 4:3 area, with the side HUD at the screen edge or a chosen ratio; fades, particles, blood, lens flares, light haze and fog across the whole screen
+* Movies in their intended shape, in the 4:3 area or fitted to the screen; cutscene borders off, letterbox, pillarbox or both; full-screen notes and pictures as released or cropped to fill
+* The mouse cursor mapped to the 4:3 area, the low-health cross in its corner, logos and credits in 4:3, a wide inventory backdrop, half-pixel alignment of the final picture
+* Every frame limit: 60 and 30 keep the native pacing, any other number, unlimited and the monitor's rate run on real time with a Present limiter; cutscenes keep native pacing; the mirror room still holds 30
+* Gamma in a window, anisotropic filtering plumbing for phase 3, pause in the background, cursor kept in the window
+* The options screen lists every mode the monitor offers
+* hook: a stub builder for patches in the middle of game code, with register access
+* CI keeps each run's zips and sh3_linux.sh as a downloadable artifact for 30 days
+
+Reasons for changes: phase 1b of the plan, ported from SilentHill3.FusionFix's widescreen and shared display code (GPL-3.0). Builds from GitHub Actions on every push, so test builds no longer have to come from a chat.
+
 2026.12.02 - SH3 pad crash fix
 
 * sh3_linux.sh now installs Xidi from ThirteenAG's fork (releases/download/latest/Xidi.zip on github.com/ThirteenAG/Xidi) instead of upstream Xidi. No GitHub API call is needed any more

@@ -30,14 +30,15 @@ Status: **done** means built and in the zip, not yet checked in game. **Confirme
 | Diagnostics log | New | Own | confirmed in game |
 | Conflict check | New | Own | confirmed in game |
 | Bottles installer | New | Own | confirmed in game |
-| Resolution, render resolution | Both | FusionFix port | phase 1b |
-| Window, borderless, full screen | Both | FusionFix port | phase 1b |
-| Widescreen, FOV, FOV multiplier | Both | FusionFix port | phase 1b |
-| HUD and 2D at 4:3, HUD aspect constraint | Both | FusionFix port | phase 1b |
-| FMV framing, cutscene borders, full-screen images | Both | FusionFix port | phase 1b |
-| Black bars, full-screen pause menu | Steam006 | FusionFix port where it covers it, else own RE | phase 1b |
-| Other frame limits (unlimited, monitor rate, any number) | FusionFix | FusionFix port | phase 1b |
-| Pause in background, confine cursor | FusionFix | FusionFix port | phase 1b |
+| Resolution, render resolution | Both | FusionFix port | done |
+| Window, borderless, full screen | Both | FusionFix port | done |
+| Widescreen, FOV, FOV multiplier | Both | FusionFix port | done |
+| HUD and 2D at 4:3, HUD aspect constraint | Both | FusionFix port | done |
+| FMV framing, cutscene borders, full-screen images | Both | FusionFix port | done |
+| Gamma in a window, Alt+Enter, all display modes in the options screen | FusionFix | FusionFix port | done |
+| Black bars, full-screen pause menu | Steam006 | Check in game whether the widescreen port already covers them; own RE if not | phase 1b, check |
+| Other frame limits (unlimited, monitor rate, any number) | FusionFix | FusionFix port | done |
+| Pause in background, confine cursor | FusionFix | FusionFix port | done |
 
 ## Phase 2: camera
 

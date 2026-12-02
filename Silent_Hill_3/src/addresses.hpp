@@ -34,6 +34,17 @@ namespace sh3
         // Player
         uint8_t** player = nullptr;         // Heather's object: floats x, y, z at 0, yaw at 5
         int32_t* motionState = nullptr;     // what Heather is doing: walking, running, aiming...
+        uint8_t* aiming = nullptr;          // nonzero while a weapon is readied
+        int32_t* lockedTarget = nullptr;    // the auto-aim target, 0 when none
+
+        // Game state the display and camera check
+        int32_t* eventId = nullptr;         // -1 when no event script runs
+        int32_t* cameraMode = nullptr;      // 0 = the gameplay camera
+        uint32_t* cameraFlags = nullptr;    // bits 0 and 1: a script holds the camera's position or target
+        uint8_t* renderMode = nullptr;      // 2 = in-engine cutscene
+        uint8_t* pauseActive = nullptr;     // the pause screen is up
+        float* projectionDistance = nullptr; // the 3D view's projection distance on the 512x448 screen
+        uint8_t* setProjection = nullptr;   // function(float): sets it
     };
 
     // Finds everything and logs each line. Returns false only when something

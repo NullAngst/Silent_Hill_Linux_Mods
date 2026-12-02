@@ -4,7 +4,9 @@ add_asi_plugin(sh3_linux
     src/addresses.cpp
     src/checks.cpp
     src/config.cpp
+    src/display.cpp
     src/fixes.cpp
+    src/widescreen.cpp
     src/logic.cpp
 )
 target_include_directories(sh3_linux PRIVATE src)

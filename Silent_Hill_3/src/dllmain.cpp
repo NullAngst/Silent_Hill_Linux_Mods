@@ -13,10 +13,12 @@
 #include "checks.hpp"
 #include "config.hpp"
 #include "crashlog.hpp"
+#include "display.hpp"
 #include "fixes.hpp"
 #include "hook.hpp"
 #include "ini.hpp"
 #include "log.hpp"
+#include "widescreen.hpp"
 
 namespace
 {
@@ -60,6 +62,8 @@ extern "C" __declspec(dllexport) void WINAPI InitializeASI()
     }
 
     sh3::install_fixes(settings, addresses);
+    sh3::display::install(static_cast<sh3::display::Mode>(settings.windowMode), settings.confineCursor, settings.pauseOnFocusLoss);
+    sh3::install_widescreen(settings, addresses);
     logfile::line(hook::apply() ? "Hooks applied" : "FAILED to apply hooks");
 }
 

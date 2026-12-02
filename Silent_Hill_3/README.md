@@ -2,11 +2,11 @@
 
 sh3_linux is one patch of our own for the PC version of Silent Hill 3, built to run well under Wine in Bottles and still fine on Windows. It replaces both Steam006's PC Fix and SilentHill3.FusionFix.
 
-It lands in phases. This is phase 1: the game starts, paces and sounds right, and installs with one script. Display and widescreen, the over-the-shoulder camera, quality settings and Steam006's extras follow. [PLAN.md](PLAN.md) lists every feature of both old patches and where each one stands.
+It lands in phases. Phase 1 (confirmed in game) makes the game start, pace and sound right, and install with one script. Phase 1b, in this build and not yet tested in game, adds the display: any resolution, widescreen, window modes, HUD, movies and cutscene borders. The over-the-shoulder camera, quality settings and Steam006's extras follow. [PLAN.md](PLAN.md) lists every feature of both old patches and where each one stands.
 
 Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which does everything below for you.
 
-## What phase 1 does
+## What it does
 
 - **Its own loader.** `dinput8.dll` loads `scripts\*.asi` just before the game starts, and hands the pad to Xidi.
 - **Pads through Xidi.** An Xbox pad, or anything Steam Input presents as one, works with the game's default layout. See `Xidi.ini` for the buttons. The installer uses ThirteenAG's Xidi fork, since with upstream Xidi the game closes on the first pad input. The fork adds force-feedback effects and action mapping that upstream lacks, the likely reason.
@@ -20,7 +20,13 @@ Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which 
 - **A crash log.** If the game crashes, `sh3_linux.log` ends with an EXCEPTION line naming the DLL and offset, the registers, and the call chain.
 - **A conflict check.** Files left by other SH3 patches or DLL loaders are logged, with one message box. If FusionFix or Steam006's fix is still there, sh3_linux stays off, since two patches on the same code crash the game.
 
-Resolution still comes from the game's own launcher, `SH3Config.exe`, until phase 1b.
+- **Any resolution, widescreen.** The 3D view widens (Hor+) to fit the screen, with an optional FOV multiplier for gameplay. Menus, text and the HUD stay in a centred 4:3 area, while fades, particles, blood and lens flares cover the whole screen.
+- **Borderless, window or full screen.** Borderless by default, covering the monitor. Alt+Enter switches between full screen and the window mode. The 3D scene can render at its own size, smaller for speed or larger for sharpness.
+- **Movies and cutscenes.** Movies keep their intended shape, fitted to the screen or to the 4:3 area. Cutscenes keep their original framing with borders, or fill the screen.
+- **Other frame limits.** Besides the game's own 60 and 30: any number, unlimited, or the monitor's rate. The game then runs on real time instead of fixed ticks. In-engine cutscenes keep the native pacing.
+- **Gamma in a window**, which Direct3D ignores otherwise, **pause in the background** and **the cursor kept inside the window**.
+
+`SH3Config.exe` is not needed any more: the screen size comes from `sh3_linux.ini`, and the game's own options screen lists every mode the monitor offers.
 
 ## Settings
 
@@ -28,7 +34,17 @@ Resolution still comes from the game's own launcher, `SH3Config.exe`, until phas
 
 | Section | Key | Default | What it does |
 |---|---|---|---|
-| Fixes | FPSLimit | 60 | 60 or 30, the game's own rates. Other limits arrive with phase 1b |
+| Display | WindowMode | 2 | 0 full screen, 1 window, 2 borderless. Alt+Enter switches |
+| Display | Width, Height | 0 | Screen size in pixels, 0 = the desktop's. Borderless always uses the desktop's |
+| Display | RenderWidth, RenderHeight | 0 | Size the 3D scene is drawn at, 0 = the screen size |
+| Display | FOVFactor | 1.0 | Gameplay field of view multiplier, 0.5 to 2 |
+| Display | HudAspectRatio | Auto | Auto puts the side HUD at the screen edge; a ratio like `16:9` at the edge of a centred box that wide |
+| Display | CutsceneBorders | 3 | 0 off, 1 letterbox, 2 pillarbox, 3 both (original framing) |
+| Display | Movies | 1 | 0 inside the 4:3 area, 1 fit to the whole screen |
+| Display | FullscreenImages | 0 | 1 crops full-screen notes and pictures to fill the screen |
+| Display | PauseOnFocusLoss | 1 | Pause while another window is in front |
+| Display | ConfineCursor | 1 | Keep the cursor inside the window while it is in front |
+| Fixes | FPSLimit | 60 | 60 or 30 keep the game's own pacing; any other number, 0 unlimited or -1 the monitor's rate run on real time |
 | Fixes | MirrorRoomCap | 1 | Hold 30 FPS in the Nightmare Hospital storeroom |
 | Fixes | SkipIntro | 1 | Start at the title menu, no logos or opening movie |
 | Fixes | SH2References | 1 | Keep the Silent Hill 2 references in new games |
@@ -48,6 +64,7 @@ It removes every file it placed, drops the `dinput8` override, and puts back the
 
 - **Nothing changed in game.** Open `sh3_loader.log` beside `sh3.exe`. If it is missing, Wine did not load our `dinput8.dll`: check the bottle's DLL overrides list `dinput8` as native, then builtin. If it is there, it lists every plugin it loaded.
 - **sh3_linux.log says another SH3 patch is installed.** Rerun `sh3_linux.sh`, which moves it aside, or remove the files the log names.
+- **The picture is the wrong size or stretched.** Check the `Widescreen:` and `Display:` lines in `sh3_linux.log`. They give the size the device got and anything that did not go in. Try `WindowMode = 1` with a `Width` and `Height` to rule out the borderless window.
 - **A line in sh3_linux.log says NOT FOUND or NOT SET.** That patch did not go in, usually because the `sh3.exe` is a different build. Send the log.
 - **No pad.** Check `sh3_loader.log` says `DirectInput: Xidi.32.dll`. If it says the system dinput8, `Xidi.32.dll` is missing from the game folder; rerun the script.
 - **Silent footsteps or doors.** Check `SoundFixes = 1` and look for the `Sound:` lines in the log.
