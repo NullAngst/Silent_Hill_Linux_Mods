@@ -2,11 +2,9 @@
 
 An over-the-shoulder camera for Silent Hill 2 Enhanced Edition, made to run under Wine in Bottles first and on Windows too. It is for people who want to play SH2 with a third-person camera behind James instead of the fixed angles, without the crashes sh2cammod has under Wine.
 
-## Status: first testable build
+## Status: in testing
 
-On v1.0 of `sh2pc.exe` the camera now turns on. The hooks it needs were found by static analysis of v1.0 and have not been confirmed in game yet, so expect rough edges. v1.1 and the Director's Cut fall back to searching for the same code, which may or may not find it; the log says which.
-
-Not in yet: collision (the camera can pass through walls), aim framing, James turning to face the camera while aiming, and the auto-aim re-ranking.  [src/RE_NOTES.md](src/RE_NOTES.md) has the full list and what to check in the first test.
+On v1.0 of `sh2pc.exe` the camera, controls, collision, aim framing and auto-aim run. The hooks were found by static analysis of v1.0, and everything up to turn-with-camera has been tested in game under GE-Proton11-1. v1.1 and the Director's Cut fall back to searching for the same code, which may or may not find it; the log says which. [src/RE_NOTES.md](src/RE_NOTES.md) has the details.
 
 ## What it does
 
@@ -14,7 +12,8 @@ Not in yet: collision (the camera can pass through walls), aim framing, James tu
 - Right-stick click or middle mouse swings it back behind James.
 - With 3D controls, forward walks where the camera faces: James turns to the camera's direction as he starts walking, and turning the camera steers him. It lets go when he stops, when you aim, or when he turns away from the camera on his own. Standing still, the camera orbits freely.
 - With 2D controls, the stick moves James relative to this camera. SH2's 2D mode keeps the direction you started walking in until you change the stick, so turning the camera mid-walk does not steer him there.
-- Readying a weapon pulls the camera in to aim distance and turns James to face where the camera looks.
+- Readying a weapon pulls the camera in to aim distance. With no target locked, James turns to face where the camera looks.
+- Auto-aim picks the enemy nearest the middle of your view instead of the one nearest James. Switching targets works as before.
 - The game's own camera takes over for cutscenes, FMVs, menus, inventory, map, memos, save screens, item pickups, death, scripted camera moves, the boat, the game's search view and any room on your exclusion list.
 - Camera collision against walls, with an off switch.
 - Works at SH2EE's 30 and 60 FPS. Smoothing runs on real frame time.

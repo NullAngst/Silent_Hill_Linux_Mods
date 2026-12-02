@@ -1,5 +1,15 @@
 # Changes
 
+2026.12.02 - Collision, aiming, auto-aim and health
+
+* Camera collision through the game's own line query (0x526910 on v1.0): the camera pulls in front of walls instead of passing into the void. Collision = 0 still turns it off
+* Aim framing: James's action state (0x1A to 0x1C) counts as weapon raised; the camera eases to AimDistance and AimShoulder, and with no target locked James turns to the camera's direction. Aim on and off are logged with the state value
+* Auto-aim: the first pick prefers the enemy nearest the camera's centre, by reordering the game's candidate list for that one call
+* Health (actor + 0x13C) hands back to the game camera at death; health and maximum are logged once for checking
+* Removed ControlTypeRead and MovementHeading from the address table: the camera getters replaced both
+
+Reasons for changes: the remaining items after the first full play session on v1.0.
+
 2026.12.02 - Forward is where the camera faces
 
 * 3D controls: when James starts walking forward, he turns quickly to the camera's direction, then turning the camera steers him. Backing up and turning in place are unchanged

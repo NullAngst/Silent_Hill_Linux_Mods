@@ -9,6 +9,7 @@
 #include "hook.hpp"
 #include "input.hpp"
 #include "log.hpp"
+#include "pattern.hpp"
 #include "rawmouse.hpp"
 #include "rooms.hpp"
 
@@ -332,6 +333,155 @@ namespace ots
             return out;
         }
 
+        // ---- Aim, collision and auto-aim ------------------------------------
+
+        float lastYaw = 0.0f;
+        bool lastAiming = false;
+        bool healthLogged = false;
+
+        bool is_aiming()
+        {
+            if (!sh2::has(Id::AimState))
+                return false;
+            const int32_t state = read<int32_t>(Id::AimState);
+            return state >= sh2::AimStateFirst && state <= sh2::AimStateLast;
+        }
+
+        bool target_locked()
+        {
+            return sh2::has(Id::AimTarget) && read<uint32_t>(Id::AimTarget) != 0;
+        }
+
+        // Logged so the first test can confirm which states mean "weapon raised"
+        void log_aim_change(bool aiming)
+        {
+            if (aiming == lastAiming)
+                return;
+            lastAiming = aiming;
+            logfile::line("Aim %s (James state 0x%02X)", aiming ? "on" : "off", static_cast<unsigned>(read<int32_t>(Id::AimState)));
+        }
+
+        // The game's line query (cl_main.c). Result layout from 0x523860 on
+        // v1.0: + 0 hit flag, + 4 hit point, + 0x14 surface plane, + 0x24
+        // face. The second argument is scratch the query overwrites. The
+        // buffer is oversized in case a build writes more.
+        struct SegmentResult
+        {
+            int32_t hit;
+            float point[4];
+            float plane[4];
+            void* face;
+            uint8_t spare[0xD8];
+        };
+        using SegmentFn = void(__cdecl*)(SegmentResult*, float, const float*, const float*);
+
+        float segment_free(const Vec3& from, const Vec3& to)
+        {
+            const float dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z;
+            const float length = std::sqrt(dx * dx + dy * dy + dz * dz);
+            if (!(length > 1.0f))
+                return 1.0f;
+            SegmentResult result{};
+            const float a[4] = { from.x, from.y, from.z, 1.0f };
+            const float b[4] = { to.x, to.y, to.z, 1.0f };
+            reinterpret_cast<SegmentFn>(sh2::get(Id::SegmentQuery))(&result, 0.0f, a, b);
+            if (result.hit != 1)
+                return 1.0f;
+            const float hx = result.point[0] - from.x, hy = result.point[1] - from.y, hz = result.point[2] - from.z;
+            const float fraction = std::sqrt(hx * hx + hy * hy + hz * hz) / length;
+            if (!std::isfinite(fraction))
+                return 1.0f;
+            return std::fmin(1.0f, std::fmax(0.0f, fraction));
+        }
+
+        // Auto-aim. The game's first pick (0x542910 on v1.0) walks a candidate
+        // list of 12-byte records (actor pointer first) and takes the first
+        // enemy that passes its own checks. While the OTS camera drives the
+        // view, the list is put in order of angle from the camera's forward for
+        // the call and put back afterwards, so the game's own rules still
+        // decide who can be targeted. Same idea as FusionFix's SH3 camera.
+        struct TargetRecord
+        {
+            uint32_t actor;
+            uint32_t a;
+            uint32_t b;
+        };
+        constexpr int MaxTargets = 0x14;
+        TargetRecord* targetList = nullptr;
+        int32_t* targetFree = nullptr;
+        using PickFn = uint32_t(__cdecl*)(void*);
+        PickFn originalPick = nullptr;
+
+        uint32_t __cdecl pick_detour(void* player)
+        {
+            if (!overrideView || !targetList || !targetFree)
+                return originalPick(player);
+            const int count = MaxTargets - *targetFree;
+            if (count < 2 || count > MaxTargets)
+                return originalPick(player);
+
+            TargetRecord saved[MaxTargets];
+            std::memcpy(saved, targetList, sizeof(TargetRecord) * count);
+
+            const Vec3 james = read_vec3(Id::JamesPosX, 0);
+            float key[MaxTargets];
+            for (int i = 0; i < count; ++i)
+            {
+                key[i] = 10.0f;   // unreadable entries keep their place at the back
+                const auto actor = reinterpret_cast<const uint8_t*>(saved[i].actor);
+                if (!actor || !pattern::readable(actor + 0x1C, 12))
+                    continue;
+                float ex, ez;
+                std::memcpy(&ex, actor + 0x1C, sizeof(float));
+                std::memcpy(&ez, actor + 0x24, sizeof(float));
+                key[i] = std::fabs(wrap_angle(std::atan2(ex - james.x, ez - james.z) - lastYaw));
+            }
+            // Stable insertion sort of the records by key
+            TargetRecord sorted[MaxTargets];
+            float sortedKey[MaxTargets];
+            for (int i = 0; i < count; ++i)
+            {
+                int j = i;
+                while (j > 0 && sortedKey[j - 1] > key[i])
+                {
+                    sorted[j] = sorted[j - 1];
+                    sortedKey[j] = sortedKey[j - 1];
+                    --j;
+                }
+                sorted[j] = saved[i];
+                sortedKey[j] = key[i];
+            }
+            std::memcpy(targetList, sorted, sizeof(TargetRecord) * count);
+            const uint32_t picked = originalPick(player);
+            std::memcpy(targetList, saved, sizeof(TargetRecord) * count);
+            return picked;
+        }
+
+        // The pick function reads the free-slot count with mov eax, [count]
+        // as its first instruction and the list with mov edi, list at + 0x2B.
+        void install_target_pick()
+        {
+            if (!sh2::has(Id::TargetSelect))
+                return;
+            const auto fn = reinterpret_cast<const uint8_t*>(sh2::get(Id::TargetSelect));
+            if (!pattern::readable(fn, 0x30) || fn[0] != 0xA1 || fn[0x2B] != 0xBF)
+            {
+                logfile::line("Note: auto-aim pick does not look as expected, so it is left alone");
+                return;
+            }
+            uint32_t freeAddr = 0, listAddr = 0;
+            std::memcpy(&freeAddr, fn + 1, sizeof(freeAddr));
+            std::memcpy(&listAddr, fn + 0x2C, sizeof(listAddr));
+            if (!hook::create(const_cast<uint8_t*>(fn), &pick_detour, &originalPick))
+            {
+                logfile::line("Note: could not hook the auto-aim pick");
+                return;
+            }
+            targetFree = reinterpret_cast<int32_t*>(freeAddr);
+            targetList = reinterpret_cast<TargetRecord*>(listAddr);
+            logfile::line("Auto-aim: first pick prefers the enemy nearest the camera's centre (list %08X)", listAddr);
+        }
+
         void tick()
         {
             const float dt = seconds_since_last_tick();
@@ -390,6 +540,12 @@ namespace ots
             }
             reorbitPending = false;
             lastActiveRoom = room;
+            if (!healthLogged && sh2::has(Id::JamesHealth))
+            {
+                healthLogged = true;
+                const float* health = sh2::ptr<float>(Id::JamesHealth);
+                logfile::line("James health %.1f of %.1f (check: full health should match the second number)", health[0], health[1]);
+            }
 
             Framing f;
             f.distance = settings.distance;
@@ -406,23 +562,29 @@ namespace ots
             Subject s;
             s.position = read_vec3(Id::JamesPosX, 0);
             s.yaw = read<float>(Id::JamesYaw);
-            s.aiming = read<uint8_t>(Id::AimState) != 0;
+            s.aiming = is_aiming();
             s.gameEye = read_vec3(Id::CameraPosY, -4);
             s.haveGameEye = sh2::has(Id::CameraPosY);
             s.gameTarget = read_vec3(Id::CameraTarget, 0);
             s.haveGameTarget = sh2::has(Id::CameraTarget);
 
-            // No collision query found yet: the camera keeps its distance and
-            // can clip into walls. Collision = 0 behaves the same.
+            // Collision against level geometry through the game's own line
+            // query. Collision = 0 (or no query found) lets the camera pass
+            // through walls.
             SegmentFree freeFraction;
+            if (settings.collision && sh2::has(Id::SegmentQuery))
+                freeFraction = segment_free;
 
             const View v = camera.update(f, s, in.look, dt, !shoulderSwapped, freeFraction);
             apply(v);
             lastEye = v.eye;
             lastTarget = v.target;
             overrideView = true;
+            lastYaw = v.yaw;
             steer_with_camera(s, in.look, v, dt);   // lets go of steering while aiming
-            if (s.aiming)
+            log_aim_change(s.aiming);
+            // With a target locked the game turns James to it; leave that alone
+            if (s.aiming && !target_locked())
                 face_camera(v, dt);
             active = true;
         }
@@ -457,10 +619,12 @@ namespace ots
         void log_degraded()
         {
             if (!sh2::has(Id::SegmentQuery))
-                logfile::line("Note: no collision query yet, so the camera can pass through walls");
+                logfile::line("Note: no collision query found, so the camera can pass through walls");
+            else if (!settings.collision)
+                logfile::line("Note: Collision = 0, so the camera can pass through walls");
             if (!sh2::has(Id::AimState))
-                logfile::line("Note: aim state not found yet, so no aim framing and James does not turn to the camera");
-            if (!sh2::has(Id::TargetSelect))
+                logfile::line("Note: aim state not found, so no aim framing and James does not turn to the camera");
+            if (!targetList)
                 logfile::line("Note: auto-aim keeps the game's nearest-enemy pick");
             if (!sh2::has(Id::CameraMode))
                 logfile::line("Note: camera mode not found, so scripted camera moves are not detected");
@@ -473,7 +637,7 @@ namespace ots
             if (!sh2::has(Id::BoatFlag))
                 logfile::line("Note: boat flag not found, so add 0x0E (the lake) to Exclude to keep the boat on the game camera");
             if (!sh2::has(Id::JamesHealth))
-                logfile::line("Note: no health value yet; death is caught by the input lock and game over event only");
+                logfile::line("Note: no health value found; death is caught by the input lock and game over event only");
         }
     }
 
@@ -505,6 +669,8 @@ namespace ots
         }
         else
             logfile::line("Note: camera getters not found, so 2D movement stays relative to the game camera");
+
+        install_target_pick();
 
         const auto target = reinterpret_cast<void*>(sh2::get(Id::FrameHook));
         if (!hook::create(target, &frame_detour, &originalFrame) || !hook::apply())
