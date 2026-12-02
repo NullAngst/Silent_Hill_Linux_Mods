@@ -46,7 +46,4 @@ namespace ots
     // Reads the INI beside the plugin. Missing file or keys keep the defaults.
     // problems lists keys that were out of range or unreadable.
     Settings load(const std::wstring& path, std::vector<std::wstring>& problems);
-
-    // "F2", "Q", "5", "Insert" and so on to a virtual-key code. 0 if unknown.
-    int key_from_name(const std::wstring& name);
 }

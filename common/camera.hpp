@@ -3,13 +3,14 @@
 // runs on its own (tests/camera_test.cpp does that on Linux).
 //
 // Design follows ThirteenAG's SH3 modern camera (WidescreenFixesPack,
-// source/SilentHill3.FusionFix/Camera.ixx, GPL-3.0), adapted for SH2 and to
-// take its numbers from sh2_ots.ini.
+// source/SilentHill3.FusionFix/Camera.ixx, GPL-3.0), with its numbers taken
+// from each plugin's INI. sh2_ots drives the orbit itself; sh3_linux hands in
+// FusionFix's orbit each frame (Look::absolute) and only reframes it.
 //
-// World convention, confirmed from sh2pc.exe v1.0 (see RE_NOTES.md): Y points
-// down, yaw 0 looks along +Z, yaw grows towards +X, pitch is positive looking
-// up, all in radians. The game's camera matrix is row-major with rows right,
-// down, forward and eye, which is exactly View::world.
+// World convention, the same in SH2 and SH3 (see Silent_Hill_2_EE/src/RE_NOTES.md):
+// Y points down, yaw 0 looks along +Z, yaw grows towards +X, pitch is positive
+// looking up, all in radians. Both games' camera matrices are row-major with
+// rows right, down, forward and eye, which is exactly View::world.
 #pragma once
 
 #include <functional>
@@ -30,7 +31,7 @@ namespace ots
         float smoothingSpeed;
         bool collision;
         float unitsPerMetre;
-        float headHeight;   // metres from James's origin to the pivot, before Height is added
+        float headHeight;   // metres from the character's origin to the pivot, before Height is added
     };
 
     struct Look
@@ -38,12 +39,15 @@ namespace ots
         float yaw = 0;        // radians to add this frame
         float pitch = 0;      // radians to add this frame (positive looks up)
         bool recentre = false;
+        // true: yaw and pitch are the orbit itself, set as given, and
+        // recentre is ignored. For when another camera owns the orbit.
+        bool absolute = false;
     };
 
     struct Subject
     {
-        Vec3 position;            // James's origin
-        float yaw = 0;            // James's heading
+        Vec3 position;            // the character's origin (the feet)
+        float yaw = 0;            // the character's heading
         bool aiming = false;
         Vec3 gameEye;             // where the game's own camera is
         bool haveGameEye = false;

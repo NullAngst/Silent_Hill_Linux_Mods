@@ -32,12 +32,15 @@ target_compile_options(minhook PRIVATE -O2 -w)
 
 # Shared code for every plugin in this repo
 add_library(mods_common STATIC
+    common/camera.cpp
     common/hook.cpp
     common/ini.cpp
+    common/keys.cpp
     common/log.cpp
     common/pad.cpp
     common/pattern.cpp
     common/rawmouse.cpp
+    common/sha256.cpp
     common/wine.cpp
 )
 target_include_directories(mods_common PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/common)
@@ -60,3 +63,4 @@ function(add_asi_plugin name)
 endfunction()
 
 add_subdirectory(Silent_Hill_2_EE)
+add_subdirectory(Silent_Hill_3)
