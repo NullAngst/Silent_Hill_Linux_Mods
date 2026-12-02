@@ -62,6 +62,7 @@ namespace sh3
 
         // [Extras]
         bool audioPulseFix = true;      // the sound worker never misses a wake-up
+        bool textFixes = true;          // English text: typos and the missing sewer line
         bool wishHouse = true;          // English text: Hope House becomes Wish House
         bool godMode = false;
         int actionLevel = 0;            // 1 Easy, 2 Normal, 3 Hard, 4 to 13 Extreme 1 to X; 0 = the save's

@@ -45,8 +45,12 @@ The same as SH2: 500 units = 1 m, Y points down, yaw 0 looks along +Z, radians, 
 
 ## Message text
 
-- `data/msg.arc`: magic `0x20030507`, file count, then 16-byte entries (offset, name id, size, size again: stored uncompressed). The game asks for `data/msg/<area>_<language>_msg.mes` by name; `data/arc.arc` presumably maps names to entries.
-- A message file: a table of 16-bit offsets in 2-byte units (the first entry is the table's own length), then the strings.
+- `data/msg.arc`: magic `0x20030507`, file count, then 16-byte entries (offset, name id, size, size again: stored uncompressed).
+- `data/arc.arc`: gzip. Inside, records of `u16 type, u16 size, body`: type 2 names an archive (`tex`, `msg`, `pic`, `sdb`, `chr*`, `bg*`) with its file count, type 3 maps a path to `u16 index, u16 archive`. English message files are the even entries 0 to 84 plus 258, 266 and 270; Japanese ones follow each English one.
+- A message file: a table of 16-bit offsets in 2-byte units (the first entry is the message count, which is also the table's length), then the messages. A text page is the word `0x8000`, the text and `FF FF`, padded to an even length. After a page, `0x1000` means another page follows, `0x9000` (area text) or `0x8000` (system text) ends the message. Some messages start with one extra word, and some files keep more messages after the last one in the table.
+- Japanese text is 16-bit glyph numbers: hiragana from `0x1B0`, digits from `0x172`, kanji higher.
 - Encoding: space is 0x00, lowercase letters are ASCII capitals (0x41 to 0x5A), capitals are 0x20 lower (0x21 to 0x3A). `'` 0x07, `,` 0x0C, `-` 0x0D, `.` 0x0E, `?` 0x1F. 0xFF 0xFD is a line break, 0xFF 0xFF ends a string; 0x80 and 0x90 tokens mark message boxes.
 - `0x4967D2`: the loader keeps the current files in two buffers of 0xA000 bytes, system text at `0x00B577F0` and area text at `0x00B61800`, and builds the path at `0x00B6B808`.
-- English text says "Hope House" 23 times, in two files.
+- English text says "Hope House" 23 times, in two files (`hospital_face_3f` and `memo`).
+- `sewer_upper` message 51 repeats message 50 (the crushed body) in English; in Japanese it is Heather declining to take the full wine bottles. `TextFixes` puts our translation in.
+- Steam006's DLL names these English files for its text fixes: `hospital_face_3f`, `subway_station`, `sewer_upper`, `apart`, `city`, `hospital_back_1f`. Our fixes come from our own reading of the text, so they need not match its list.

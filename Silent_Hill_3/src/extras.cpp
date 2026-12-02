@@ -11,6 +11,7 @@
 #include "hook.hpp"
 #include "log.hpp"
 #include "pattern.hpp"
+#include "text.hpp"
 
 namespace sh3
 {
@@ -48,42 +49,34 @@ namespace sh3
             return result;
         }
 
-        // ---- Wish House ----
+        // ---- Message text ----
         //
-        // The English text calls the cult's orphanage "Hope House"; Silent
-        // Hill 4 and the rest of the series call it Wish House, and so did
-        // Steam006's fix. The game keeps the current message files in two
-        // fixed buffers (system and area text). Both are checked a few times a
-        // second and the name is rewritten in place: the same length, so
-        // nothing else in the file moves. Only English files hold these bytes.
+        // The game keeps the current message files in two fixed buffers
+        // (system and area text). Every frame each buffer is checked against
+        // the original English files (size and hash, see text.cpp); a match is
+        // rebuilt in place with the fixes. A fixed file no longer matches, so
+        // it is left alone until the game loads a file into that buffer again.
+        //
+        // Wish House: the English text calls the cult's orphanage "Hope
+        // House"; Silent Hill 4 and the rest of the series call it Wish House,
+        // and so did Steam006's fix. Typos: our own corrections, plus the sewer
+        // line the English release left out.
 
         uint8_t* messageBuffers[2] = {};
         constexpr size_t MessageBufferSize = 0xA000;
-
-        // The game's text encoding: space 0, lowercase as ASCII capitals,
-        // capitals 0x20 lower
-        constexpr uint8_t HopeHouse[] = { 0x28, 0x4F, 0x50, 0x45, 0x00, 0x28, 0x4F, 0x55, 0x53, 0x45 };
-        constexpr uint8_t WishHouse[] = { 0x37, 0x49, 0x53, 0x48, 0x00, 0x28, 0x4F, 0x55, 0x53, 0x45 };
-        int textFixes = 0;
-        int textFrame = 0;
+        unsigned textGroups = 0;
+        bool loggedFile[300] = {};
 
         void fix_text()
         {
-            if (++textFrame % 10)
-                return;
             for (uint8_t* buffer : messageBuffers)
             {
-                if (!buffer)
-                    continue;
-                uint8_t* end = buffer + MessageBufferSize - sizeof(HopeHouse);
-                for (uint8_t* p = buffer; p < end; ++p)
+                int hits = 0;
+                const text::Known* k = text::fix_buffer(buffer, MessageBufferSize, textGroups, hits);
+                if (k && k->index < sizeof(loggedFile) && !loggedFile[k->index])
                 {
-                    if (*p == HopeHouse[0] && std::memcmp(p, HopeHouse, sizeof(HopeHouse)) == 0)
-                    {
-                        std::memcpy(p, WishHouse, sizeof(WishHouse));
-                        if (textFixes++ == 0)
-                            logfile::line("Text: Hope House is Wish House");
-                    }
+                    loggedFile[k->index] = true;
+                    logfile::line("Text: %d fix%s in %s", hits, hits == 1 ? "" : "es", k->name);
                 }
             }
         }
@@ -114,7 +107,7 @@ namespace sh3
 
         void every_frame()
         {
-            if (settings.wishHouse)
+            if (textGroups)
                 fix_text();
 
             float* p = addr.player && *addr.player ? reinterpret_cast<float*>(*addr.player) : nullptr;
@@ -194,7 +187,8 @@ namespace sh3
             actionLevel = pointer_at<uint8_t>(newGame + 0x1C);
         }
 
-        if (s.wishHouse)
+        textGroups = (s.textFixes ? text::Typos : 0u) | (s.wishHouse ? text::WishHouse : 0u);
+        if (textGroups)
         {
             uint8_t* a = find("MessagesSystem", "89 35 ? ? ? ? 89 3D ? ? ? ? BB ? ? ? ? EB 25 3B 35");
             uint8_t* b = find("MessagesArea", "89 35 ? ? ? ? 89 3D ? ? ? ? BB ? ? ? ? 8B C7 83 E8 06");
@@ -204,9 +198,10 @@ namespace sh3
 
         display::on_present().push_back(&every_frame);
 
-        logfile::line("Extras: audio wake-up fix %s, Wish House %s, god mode %s, action level %s, riddle level %s",
-            s.audioPulseFix ? (pulse ? "on" : "NOT SET") : "off",
-            s.wishHouse ? (messageBuffers[0] && messageBuffers[1] ? "on" : "NOT SET") : "off", s.godMode ? "on" : "off",
+        const bool buffers = messageBuffers[0] && messageBuffers[1];
+        logfile::line("Extras: audio wake-up fix %s, text fixes %s, Wish House %s, god mode %s, action level %s, riddle level %s",
+            s.audioPulseFix ? (pulse ? "on" : "NOT SET") : "off", s.textFixes ? (buffers ? "on" : "NOT SET") : "off",
+            s.wishHouse ? (buffers ? "on" : "NOT SET") : "off", s.godMode ? "on" : "off",
             s.actionLevel ? action_name(s.actionLevel) : "the save's", s.riddleLevel <= 2 ? riddle_name(s.riddleLevel) : "the save's");
     }
 }

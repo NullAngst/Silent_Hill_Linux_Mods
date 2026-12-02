@@ -35,6 +35,8 @@ jobs:
           g++ -std=c++20 -O2 -Wall -Wextra -I common -I Silent_Hill_3/src \
             Silent_Hill_3/tests/logic_test.cpp Silent_Hill_3/src/logic.cpp common/camera.cpp -o sh3_logic_test
           ./sh3_logic_test
+          g++ -std=c++20 -O2 -Wall -Wextra -I Silent_Hill_3/src Silent_Hill_3/tests/text_test.cpp Silent_Hill_3/src/text.cpp -o sh3_text_test
+          ./sh3_text_test
 
       - name: Build plugins
         run: |

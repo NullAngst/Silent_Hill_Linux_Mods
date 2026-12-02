@@ -1,5 +1,20 @@
 # Changes
 
+2026.12.02 - SH3 phase 4: English text fixes
+
+* New setting TextFixes (on): typo fixes in the English text, from our own read of all 46 English message files:
+  * subway station: "to the other side of the turnstile", "stepladders and wheelbarrows"
+  * apartment: "whose stuff", "None of it can really help me out", "makes my head hurt" (at the mark by the save point)
+  * hospital, 2F: "a man's corpse laid out"
+  * item text: Seal of Metatron
+  * every area file: the double space in "You  cannot load"
+* The sewer line the English release left out: one message repeated the crushed-body line where the Japanese has Heather passing on the full wine bottles; our translation goes in its place
+* Wish House now goes through the same rewrite. Each message file is recognised by its size and hash, so only the original English files are ever changed, and the file is rebuilt with its offset table redone, which lets a fix change a line's length
+* New test, text_test, runs in CI on a made-up message file (no game data)
+* RE_NOTES.md: data/arc.arc, the message page format, which file holds what
+
+Reasons for changes: phase 4 of the plan. arc.arc names the message files, so the text fixes could be placed; the rewrite works by hash rather than by scanning, so other languages and other patches' text are never touched.
+
 2026.12.02 - SH3 phase 4 begins: audio wake-ups, god mode, difficulty; Menus option
 
 * AudioWakeFix (on): the game's sound worker sleeps on a manual-reset event the game wakes with PulseEvent, which loses wake-ups that come while the worker is busy. A pulse now sets the event and the worker's wait clears it

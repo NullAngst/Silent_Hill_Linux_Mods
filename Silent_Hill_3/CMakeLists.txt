@@ -11,6 +11,7 @@ add_asi_plugin(sh3_linux
     src/logic.cpp
     src/ots.cpp
     src/quality.cpp
+    src/text.cpp
 )
 target_include_directories(sh3_linux PRIVATE src)
 
