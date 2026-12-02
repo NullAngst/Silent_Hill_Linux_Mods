@@ -46,6 +46,8 @@ namespace sh2
         TargetSelect,           // function, auto-aim target pick
         ProjectionUpdate,       // function, rebuilds the projection after the FOV value changes
         FovTarget,              // float, the FOV value the game camera is easing towards
+        CameraEyeGetter,        // function(out vec4): the game camera's eye, used by 2D movement and effects
+        CameraPointGetter,      // function(out vec3): a point along the game camera's view, used by 2D movement
 
         Count
     };

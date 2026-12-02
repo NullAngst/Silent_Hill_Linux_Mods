@@ -45,6 +45,17 @@ namespace ots
         bool steering = false;        // latched: camera turns are steering James
         bool wasMoving = false;
         bool steerArmed = false;      // recentre pressed while walking: latch once behind him
+        bool turningToCamera = false; // started walking forward: turning him to face the camera's way
+        constexpr float TurnToCameraRate = 15.0f;         // per second, exponential
+        constexpr float HalfPi = 1.5708f;
+
+        // Last view we drove, handed to the game's camera getters so 2D
+        // movement and camera-relative effects use our camera too.
+        bool overrideView = false;
+        Vec3 lastEye, lastTarget;
+        using GetterFn = float*(__cdecl*)(float*);
+        GetterFn originalEyeGetter = nullptr;
+        GetterFn originalPointGetter = nullptr;
         std::string lastReason;
         rawmouse::Mode lastMouseMode = rawmouse::Mode::Off;
         LARGE_INTEGER frequency{}, lastTick{};
@@ -219,24 +230,27 @@ namespace ots
             *yaw = wrap_angle(std::fabs(delta) < 0.01f ? v.yaw : *yaw + step);
         }
 
-        // Steering latches instead of switching on by angle alone, so the
-        // camera can sweep past James's back while he walks without grabbing
-        // him. It latches when he starts moving with the camera behind him,
-        // or once the camera is behind him after a recentre while he moves.
-        // It lets go when he stops, when aiming, or when he turns out of the
-        // cone on his own. While latched, the camera's turn each frame is added
-        // to his heading (actor + 0x30, wrapped to -pi..pi like the game's own
-        // turning).
+        // 3D controls only; 2D controls get our camera through the getters.
+        //
+        // Forward is where the camera faces: when James starts walking forward,
+        // he turns quickly to the camera's direction, then steering latches.
+        // While latched, each frame's camera turn is added to his heading.
+        // Steering also latches if he starts walking (forward or back) with
+        // the camera already behind him, or once the camera is behind him
+        // after a recentre while he walks. It lets go when he stops, aims, or
+        // turns out of the cone on his own. Sweeping the camera behind him
+        // mid-walk does not latch, so the camera can look around freely.
+        // Heading is actor + 0x30, wrapped to -pi..pi like the game's own turns.
         void steer_with_camera(const Subject& s, const Look& look, const View& v, float dt)
         {
-            const bool moving = [&] {
-                if (!haveLastJamesPos || dt <= 0.0f)
-                    return false;
-                const float dx = s.position.x - lastJamesPos.x;
-                const float dz = s.position.z - lastJamesPos.z;
-                const float speed = std::sqrt(dx * dx + dz * dz) / dt;
-                return speed > MovingMetresPerSecond * sh2::UnitsPerMetre;
-            }();
+            float dx = 0.0f, dz = 0.0f;
+            bool moving = false;
+            if (haveLastJamesPos && dt > 0.0f)
+            {
+                dx = s.position.x - lastJamesPos.x;
+                dz = s.position.z - lastJamesPos.z;
+                moving = std::sqrt(dx * dx + dz * dz) / dt > MovingMetresPerSecond * sh2::UnitsPerMetre;
+            }
             lastJamesPos = s.position;
             haveLastJamesPos = true;
 
@@ -244,28 +258,78 @@ namespace ots
             const float cone = settings.turnWithCameraAngle * Pi / 180.0f;
             const float before = v.yaw - look.yaw;   // where the camera was before this frame's turn
             const bool behind = std::fabs(wrap_angle(before - s.yaw)) <= cone;
+            const bool tankControls = read<uint8_t>(Id::ControlType) == sh2::ControlRotational;
 
-            if (!settings.turnWithCamera || !moving || s.aiming || !sh2::has(Id::JamesYaw))
+            if (!settings.turnWithCamera || !tankControls || !moving || s.aiming || !sh2::has(Id::JamesYaw))
             {
                 steering = false;
                 steerArmed = false;
+                turningToCamera = false;
+                wasMoving = moving;
+                return;
             }
-            else
+
+            if (!wasMoving)
             {
-                if (look.recentre)
-                    steerArmed = true;
-                if (!steering && behind && (!wasMoving || steerArmed))
-                {
+                // Just started moving. Forward means his motion is within 90
+                // degrees of where he faces; backing up keeps his facing.
+                const float motionYaw = std::atan2(dx, dz);
+                const bool forward = std::fabs(wrap_angle(motionYaw - s.yaw)) < HalfPi;
+                if (forward && !behind)
+                    turningToCamera = true;
+                else if (behind)
                     steering = true;
-                    steerArmed = false;
-                }
-                else if (steering && !behind)
-                    steering = false;
             }
-            wasMoving = moving;
+            wasMoving = true;
+
+            auto yaw = sh2::ptr<float>(Id::JamesYaw);
+            if (turningToCamera)
+            {
+                const float delta = wrap_angle(v.yaw - *yaw);
+                if (std::fabs(delta) < 0.02f)
+                {
+                    *yaw = wrap_angle(v.yaw);
+                    turningToCamera = false;
+                    steering = true;
+                }
+                else
+                    *yaw = wrap_angle(*yaw + delta * std::fmin(1.0f, TurnToCameraRate * dt));
+                return;
+            }
+
+            if (look.recentre)
+                steerArmed = true;
+            if (!steering && behind && steerArmed)
+            {
+                steering = true;
+                steerArmed = false;
+            }
+            else if (steering && !behind)
+                steering = false;
 
             if (steering && look.yaw != 0.0f)
-                *sh2::ptr<float>(Id::JamesYaw) = wrap_angle(s.yaw + look.yaw);
+                *yaw = wrap_angle(s.yaw + look.yaw);
+        }
+
+        float* __cdecl eye_getter_detour(float* out)
+        {
+            if (!overrideView)
+                return originalEyeGetter(out);
+            out[0] = lastEye.x;
+            out[1] = lastEye.y;
+            out[2] = lastEye.z;
+            out[3] = 1.0f;
+            return out;
+        }
+
+        float* __cdecl point_getter_detour(float* out)
+        {
+            if (!overrideView)
+                return originalPointGetter(out);
+            out[0] = lastTarget.x;
+            out[1] = lastTarget.y;
+            out[2] = lastTarget.z;
+            return out;
         }
 
         void tick()
@@ -311,6 +375,8 @@ namespace ots
                 steering = false;
                 steerArmed = false;
                 wasMoving = false;
+                turningToCamera = false;
+                overrideView = false;
                 reorbitPending = reorbitPending || reason.reorbit;
                 camera.idle();
                 return;
@@ -352,6 +418,9 @@ namespace ots
 
             const View v = camera.update(f, s, in.look, dt, !shoulderSwapped, freeFraction);
             apply(v);
+            lastEye = v.eye;
+            lastTarget = v.target;
+            overrideView = true;
             steer_with_camera(s, in.look, v, dt);   // lets go of steering while aiming
             if (s.aiming)
                 face_camera(v, dt);
@@ -395,9 +464,9 @@ namespace ots
                 logfile::line("Note: auto-aim keeps the game's nearest-enemy pick");
             if (!sh2::has(Id::CameraMode))
                 logfile::line("Note: camera mode not found, so scripted camera moves are not detected");
-            if (read<uint8_t>(Id::ControlType) != sh2::ControlRotational)
-                logfile::line("Note: 2D controls are on. Whether 2D movement follows this camera is not confirmed yet. "
-                              "If pushing up does not move James away from the camera, pick 3D controls");
+            logfile::line("Controls: %s", read<uint8_t>(Id::ControlType) == sh2::ControlRotational
+                ? "3D. Forward walks where the camera faces when TurnWithCamera = 1"
+                : "2D. Movement is relative to this camera; the game holds that direction while you keep walking");
             logfile::line("World scale: %.0f units per metre", sh2::UnitsPerMetre);
             if (!can_hold_fov())
                 logfile::line("Note: the FOV cannot be held, so the view zooms when the game camera would change angle");
@@ -425,6 +494,18 @@ namespace ots
 
         // FrameHook is the start of the game's view build. An inline hook
         // runs the camera first, then the original.
+        // 2D movement and camera-relative effects ask these getters where the
+        // camera is. While the OTS camera drives the view they get ours.
+        if (sh2::has(Id::CameraEyeGetter) && sh2::has(Id::CameraPointGetter))
+        {
+            const bool eyeOk = hook::create(reinterpret_cast<void*>(sh2::get(Id::CameraEyeGetter)), &eye_getter_detour, &originalEyeGetter);
+            const bool pointOk = hook::create(reinterpret_cast<void*>(sh2::get(Id::CameraPointGetter)), &point_getter_detour, &originalPointGetter);
+            if (!eyeOk || !pointOk)
+                logfile::line("Note: could not hook the camera getters, so 2D movement stays relative to the game camera");
+        }
+        else
+            logfile::line("Note: camera getters not found, so 2D movement stays relative to the game camera");
+
         const auto target = reinterpret_cast<void*>(sh2::get(Id::FrameHook));
         if (!hook::create(target, &frame_detour, &originalFrame) || !hook::apply())
         {

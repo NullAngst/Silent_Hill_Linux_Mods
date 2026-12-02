@@ -1,5 +1,13 @@
 # Changes
 
+2026.12.02 - Forward is where the camera faces
+
+* 3D controls: when James starts walking forward, he turns quickly to the camera's direction, then turning the camera steers him. Backing up and turning in place are unchanged
+* 2D controls now move relative to this camera instead of the fixed camera, by redirecting the two camera getters 2D movement uses
+* The log names the control type and what it means for movement
+
+Reasons for changes: fourth in-game test. Pushing forward walked James his own way, not where the camera looked.
+
 2026.12.02 - Turn with camera: latch and narrower cone
 
 * Steering now latches: it starts when James starts walking with the camera behind him, or after a recentre while he walks, and lets go when he stops, aims, or turns out of the cone on his own
