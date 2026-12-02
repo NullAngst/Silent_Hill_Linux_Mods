@@ -1,5 +1,13 @@
 # Changes
 
+2026.12.02 - SH3 vsync, glue off by default
+
+* New Display setting VSync (off by default): the copy-with-vsync swap effect in a window or borderless, presentation interval one in full screen
+* GlueToCamera now defaults to 0 in SH3: standing still the camera orbits Heather, moving she goes where it faces. 1 also turns her while standing
+* PLAN.md and the README record the camera, movies and borderless cutscenes as confirmed in game
+
+Reasons for changes: in-game test of the camera. The free orbit while standing, with camera-relative movement, is the feel that was wanted; vsync was asked for.
+
 2026.12.02 - SH3 phase 2: over-the-shoulder camera
 
 * sh2_ots's camera now drives SH3, with the same settings: distance, height, shoulder, aim framing, FOV, smoothing, collision, glue, mouse and stick sensitivity, invert, dead zone, F2 toggle and F3 shoulder swap

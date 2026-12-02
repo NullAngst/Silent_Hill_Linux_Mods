@@ -32,6 +32,7 @@ namespace sh3::display
         State state;
         bool confine = true;
         bool pauseInBackground = true;
+        bool vsync = false;
         bool managingWindow = false;
         bool changingMode = false;
         RECT windowRect{};
@@ -482,7 +483,11 @@ namespace sh3::display
                 pp->Windowed = TRUE;
                 pp->FullScreen_RefreshRateInHz = 0;
                 pp->FullScreen_PresentationInterval = D3DPRESENT_INTERVAL_DEFAULT;
-                if (pp->SwapEffect == D3DSWAPEFFECT_FLIP)
+                // Direct3D 8 has no presentation interval in a window; the
+                // copy-with-vsync swap effect is its way to wait for the refresh
+                if (vsync)
+                    pp->SwapEffect = D3DSWAPEFFECT_COPY_VSYNC;
+                else if (pp->SwapEffect == D3DSWAPEFFECT_FLIP || pp->SwapEffect == D3DSWAPEFFECT_COPY_VSYNC)
                     pp->SwapEffect = D3DSWAPEFFECT_DISCARD;
                 D3DDISPLAYMODE desktop = {};
                 if (d3d && SUCCEEDED(d3d->GetAdapterDisplayMode(adapter, &desktop)) &&
@@ -493,6 +498,10 @@ namespace sh3::display
             {
                 pp->Windowed = FALSE;
                 pp->FullScreen_RefreshRateInHz = 0;
+                if (vsync)
+                    pp->FullScreen_PresentationInterval = D3DPRESENT_INTERVAL_ONE;
+                if (pp->SwapEffect == D3DSWAPEFFECT_COPY_VSYNC)
+                    pp->SwapEffect = D3DSWAPEFFECT_DISCARD;
             }
             state.backBufferWidth = pp->BackBufferWidth;
             state.backBufferHeight = pp->BackBufferHeight;
@@ -767,8 +776,9 @@ namespace sh3::display
         height = GetSystemMetrics(SM_CYSCREEN);
     }
 
-    void install(Mode mode, bool confineCursor, bool pauseOnFocusLoss)
+    void install(Mode mode, bool confineCursor, bool pauseOnFocusLoss, bool vsyncOn)
     {
+        vsync = vsyncOn;
         state.mode = mode;
         state.lastWindowMode = mode == Mode::Fullscreen ? Mode::Windowed : mode;
         confine = confineCursor;
@@ -808,8 +818,8 @@ namespace sh3::display
             pump = hook::write(load + 2, &replacement, sizeof(replacement));
         }
 
-        logfile::line("Display: %s, Direct3D hook %s, window calls %s, background pause %s (%s), cursor confinement %s",
-            mode == Mode::Fullscreen ? "full screen" : mode == Mode::Windowed ? "window" : "borderless",
+        logfile::line("Display: %s, vsync %s, Direct3D hook %s, window calls %s, background pause %s (%s), cursor confinement %s",
+            mode == Mode::Fullscreen ? "full screen" : mode == Mode::Windowed ? "window" : "borderless", vsync ? "on" : "off",
             d3d ? "on" : "NOT SET", window ? "on" : "NOT ALL SET", pump ? "on" : "NOT SET",
             pauseOnFocusLoss ? "pause" : "keep running", confineCursor ? "on" : "off");
     }

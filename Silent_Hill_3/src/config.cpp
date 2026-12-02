@@ -37,6 +37,7 @@ namespace sh3
         s.cutsceneBorders = ini.integer(L"Display", L"CutsceneBorders", s.cutsceneBorders, 0, 3);
         s.movies = ini.integer(L"Display", L"Movies", s.movies, 0, 1);
         s.fullscreenImages = ini.flag(L"Display", L"FullscreenImages", s.fullscreenImages);
+        s.vsync = ini.flag(L"Display", L"VSync", s.vsync);
         s.pauseOnFocusLoss = ini.flag(L"Display", L"PauseOnFocusLoss", s.pauseOnFocusLoss);
         s.confineCursor = ini.flag(L"Display", L"ConfineCursor", s.confineCursor);
 

@@ -25,7 +25,7 @@ Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which 
 - **Menus stay 4:3.** The title menu, options and other full menus keep their 4:3 shape with black bars at the sides, on purpose, so they are not stretched.
 - **Movies and cutscenes.** Movies keep their intended shape, fitted to the screen or to the 4:3 area. Cutscenes keep their original framing with borders, or fill the screen.
 - **Other frame limits.** Besides the game's own 60 and 30: any number, unlimited, or the monitor's rate. The game then runs on real time instead of fixed ticks. In-engine cutscenes keep the native pacing.
-- **Over-the-shoulder camera.** The same camera as `sh2_ots` for Silent Hill 2: right stick or mouse to look, movement relative to the camera, the camera steering Heather while she walks, collision with walls, a closer framing while aiming, and auto-aim that picks the enemy nearest the centre of the screen. Standing still, Heather turns to face where the camera looks (`GlueToCamera`). Right stick click or the middle mouse button swings it back behind her. Cutscenes, scripted camera moves, item and death cameras and menus keep the game's own camera. F2 switches to the game's camera and back, F3 swaps shoulders.
+- **Over-the-shoulder camera.** The same camera as `sh2_ots` for Silent Hill 2: right stick or mouse to look, movement relative to the camera, the camera steering Heather while she walks, collision with walls, a closer framing while aiming, and auto-aim that picks the enemy nearest the centre of the screen. Standing still the camera orbits Heather freely; moving, she goes where it faces. `GlueToCamera = 1` also turns her while standing. Right stick click or the middle mouse button swings it back behind her. Cutscenes, scripted camera moves, item and death cameras and menus keep the game's own camera. F2 switches to the game's camera and back, F3 swaps shoulders.
 - **Gamma in a window**, which Direct3D ignores otherwise, **pause in the background** and **the cursor kept inside the window**.
 
 `SH3Config.exe` is not needed any more: the screen size comes from `sh3_linux.ini`, and the game's own options screen lists every mode the monitor offers.
@@ -44,6 +44,7 @@ Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which 
 | Display | CutsceneBorders | 3 | 0 off, 1 letterbox, 2 pillarbox, 3 both (original framing) |
 | Display | Movies | 1 | 0 inside the 4:3 area, 1 fit to the whole screen |
 | Display | FullscreenImages | 0 | 1 crops full-screen notes and pictures to fill the screen |
+| Display | VSync | 0 | 1 waits for the monitor's refresh: no tearing, a little more input delay |
 | Display | PauseOnFocusLoss | 1 | Pause while another window is in front |
 | Display | ConfineCursor | 1 | Keep the cursor inside the window while it is in front |
 | Camera | Enabled | 1 | Over-the-shoulder camera on at start; F2 flips it |
@@ -54,7 +55,7 @@ Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which 
 | Camera | FieldOfView | 0 | Vertical degrees, 30 to 110; 0 keeps the game's own |
 | Camera | Smoothing, SmoothingSpeed | 1, 12 | Ease framing changes, and how fast |
 | Camera | Collision | 1 | Pull the camera in front of walls |
-| Camera | GlueToCamera | 1 | Standing still, Heather turns to face where the camera looks; 0 is a free orbit |
+| Camera | GlueToCamera | 0 | 0: standing still the camera orbits Heather, moving she goes where it faces. 1: standing still she also turns to face where it looks |
 | Input | MouseSensitivity, StickSensitivity | 1.0 | 0.05 to 10 |
 | Input | InvertX, InvertY | 0 | Invert the look axes |
 | Input | StickDeadzone | 0.18 | Right stick dead zone, 0 to 0.9 |

@@ -40,7 +40,7 @@ namespace sh3::display
 
     // Hooks Direct3DCreate8 and the window calls in sh3.exe's imports. Call
     // before the game creates its window.
-    void install(Mode mode, bool confineCursor, bool pauseOnFocusLoss);
+    void install(Mode mode, bool confineCursor, bool pauseOnFocusLoss, bool vsync);
 
     // For Alt+Enter: the game's own reset routine, run with the new mode
     void set_native_reset(std::function<HRESULT(Mode)> reset);

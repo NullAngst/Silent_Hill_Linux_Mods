@@ -34,19 +34,20 @@ Status: **done** means built and in the zip, not yet checked in game. **Confirme
 | Window, borderless, full screen | Both | FusionFix port | confirmed in game |
 | Widescreen, FOV, FOV multiplier | Both | FusionFix port | confirmed in game |
 | HUD and 2D at 4:3, HUD aspect constraint | Both | FusionFix port | confirmed in game |
-| FMV framing, cutscene borders, full-screen images | Both | FusionFix port | borders confirmed in game, movies to check |
+| FMV framing, cutscene borders, full-screen images | Both | FusionFix port | movies and borders confirmed in game |
 | Gamma in a window, Alt+Enter, all display modes in the options screen | FusionFix | FusionFix port | confirmed in game |
 | Black bars, full-screen pause menu | Steam006 | Check in game whether the widescreen port already covers them; own RE if not | phase 1b, check |
 | Other frame limits (unlimited, monitor rate, any number) | FusionFix | FusionFix port | done |
 | Pause in background, confine cursor | FusionFix | FusionFix port | done |
+| VSync | New | Own | done |
 
 ## Phase 2: camera
 
 | Feature | Was in | Ours from | Status |
 |---|---|---|---|
-| Over-the-shoulder camera with our SH2 framing | FusionFix | sh2_ots camera (common/camera.cpp), FusionFix's hook points | done |
-| Camera-relative movement, steering | FusionFix | FusionFix port | done |
-| Glue: Heather faces the camera when standing | New | Own (`logic.cpp`, tested) | done |
+| Over-the-shoulder camera with our SH2 framing | FusionFix | sh2_ots camera (common/camera.cpp), FusionFix's hook points | confirmed in game |
+| Camera-relative movement, steering | FusionFix | FusionFix port | confirmed in game |
+| Glue: Heather faces the camera when standing | New | Own (`logic.cpp`, tested) | done, off by default (the free orbit was preferred in game) |
 | Wall collision | FusionFix | Our camera, game's segment query | done |
 | Aim framing, centre-weighted auto-aim, facing while aiming | FusionFix | FusionFix port | done |
 | Mouse (the game's own DirectInput mouse), right stick | FusionFix | Own, common/pad | done |

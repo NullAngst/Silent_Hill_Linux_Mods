@@ -17,6 +17,7 @@ namespace sh3
         int cutsceneBorders = 3;    // 0 off, 1 letterbox, 2 pillarbox, 3 both
         int movies = 1;             // 0 in the 4:3 area, 1 fill the screen
         bool fullscreenImages = false;
+        bool vsync = false;         // wait for the monitor's refresh at Present
         bool pauseOnFocusLoss = true;
         bool confineCursor = true;
 
@@ -31,7 +32,7 @@ namespace sh3
         bool smoothing = true;
         float smoothingSpeed = 12.0f;
         bool collision = true;
-        bool glueToCamera = true;       // Heather turns to face where the camera looks
+        bool glueToCamera = false;      // standing still, Heather turns to face where the camera looks
 
         // [Input]
         float mouseSensitivity = 1.0f;
