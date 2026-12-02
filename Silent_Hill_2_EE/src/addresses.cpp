@@ -166,6 +166,19 @@ namespace sh2
             { Id::ControlTypeRead, "ControlTypeRead", "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Code, 0 },
             { Id::MovementHeading, "MovementHeading", "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Code, 0 },
             { Id::TargetSelect,    "TargetSelect",    "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Code, 0 },
+
+            // Rebuilds the projection matrix from the FOV value (0x5202B0 on
+            // v1.0). No arguments. Every place the game changes the FOV calls it.
+            { Id::ProjectionUpdate, "ProjectionUpdate", "new RE", "static: 1.0",
+              { 0x005202B0, 0, 0 },
+              "56 57 E8 ? ? ? ? B9 10 00 00 00 8B F0 BF ? ? ? ? F3 A5 5F 5E C3", 0, nullptr, 0, Kind::Code, 0 },
+
+            // Per-zone FOV target (0x51D2B0 on v1.0 sets it, 448 by default);
+            // 0x51D340 eases the FOV value towards it over a few frames. This is
+            // why the game's view zooms when its camera changes angle.
+            { Id::FovTarget, "FovTarget", "new RE", "static: 1.0",
+              { 0x0051D2B0, 0, 0 },
+              "D9 44 24 04 D8 1D ? ? ? ? DF E0 F6 C4 44 7A 0C C7 05 ? ? ? ? 00 00 E0 43", 0, nullptr, 0x13, Kind::Pointer, 0 },
         };
         // clang-format on
 

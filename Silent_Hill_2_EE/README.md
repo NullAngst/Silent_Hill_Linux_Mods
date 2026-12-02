@@ -6,7 +6,7 @@ An over-the-shoulder camera for Silent Hill 2 Enhanced Edition, made to run unde
 
 On v1.0 of `sh2pc.exe` the camera now turns on. The hooks it needs were found by static analysis of v1.0 and have not been confirmed in game yet, so expect rough edges. v1.1 and the Director's Cut fall back to searching for the same code, which may or may not find it; the log says which.
 
-Not in yet: collision (the camera can pass through walls), aim framing, James turning to face the camera while aiming, and the auto-aim re-ranking. The world scale (how many game units make a metre) is a best guess until measured. [src/RE_NOTES.md](src/RE_NOTES.md) has the full list and what to check in the first test.
+Not in yet: collision (the camera can pass through walls), aim framing, James turning to face the camera while aiming, and the auto-aim re-ranking.  [src/RE_NOTES.md](src/RE_NOTES.md) has the full list and what to check in the first test.
 
 ## What it does
 
@@ -59,12 +59,12 @@ All in `sh2_ots.ini`, read once when the game starts. Values outside the range g
 | Setting | Default | Range | What it does |
 |---|---|---|---|
 | `[Camera] Enabled` | 1 | 0, 1 | Start with the camera on |
-| `Distance` | 1.6 | 0.3 to 6 | Metres behind James |
+| `Distance` | 3.2 | 0.3 to 6 | Metres behind James |
 | `Height` | 0.25 | -1 to 1.5 | Metres above shoulder height |
 | `Shoulder` | 0.45 | -1.5 to 1.5 | Metres to the side. Negative is the left shoulder |
 | `AimDistance` | 0.9 | 0.3 to 6 | Distance with a weapon readied |
 | `AimShoulder` | 0.55 | -1.5 to 1.5 | Side offset with a weapon readied |
-| `FieldOfView` | 0 | 0, or 30 to 110 | Degrees. 0 keeps the game's |
+| `FieldOfView` | 0 | 0, or 30 to 110 | Degrees. 0 uses the game's default. Either way it stays steady while the OTS camera is on |
 | `Smoothing` | 1 | 0, 1 | Ease distance, side and height changes |
 | `SmoothingSpeed` | 12 | 1 to 60 | How quickly the easing settles |
 | `Collision` | 1 | 0, 1 | Pull in front of walls. Turn off if it ever crashes |

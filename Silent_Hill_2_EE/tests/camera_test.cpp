@@ -38,7 +38,7 @@ namespace
         f.smoothing = true;
         f.smoothingSpeed = 12.0f;
         f.collision = true;
-        f.unitsPerMetre = 1000.0f;
+        f.unitsPerMetre = 1000.0f;   // any scale works for these checks
         f.headHeight = 1.45f;
         return f;
     }
@@ -133,12 +133,16 @@ int main()
     check(length(Vec3{ during.eye.x - before.eye.x, during.eye.y - before.eye.y, during.eye.z - before.eye.z }) > 300.0f,
         "readying a weapon pulls the camera in");
 
-    // Long idle re-orbits from the game camera
-    for (int i = 0; i < 40; ++i)
+    // Idle keeps the orbit (menus, alt-tab); reset starts from the game camera
+    const float before_idle = during.yaw;
+    for (int i = 0; i < 400; ++i)
         aim.idle();
-    s.gameEye = { -3000, -1500, 0 };   // now looking along +X
+    s.gameEye = { -3000, -1500, 0 };   // game camera now looks along +X
+    View kept = aim.update(framing(), sa, none, 1.0f / 60, true, nullptr);
+    check(near(kept.yaw, before_idle, 0.01f), "a long idle keeps the orbit");
+    aim.reset();
     View again = aim.update(framing(), s, none, 1.0f / 60, true, nullptr);
-    check(near(again.yaw, pi / 2, 0.01f), "after a cutscene it starts from the game camera again");
+    check(near(again.yaw, pi / 2, 0.01f), "after reset it starts from the game camera again");
 
     // With the game camera's target known, the start yaw is where it looks,
     // not where James stands

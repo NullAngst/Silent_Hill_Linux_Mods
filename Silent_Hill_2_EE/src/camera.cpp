@@ -12,7 +12,6 @@ namespace ots
         constexpr float PitchDown = -0.9f;
         constexpr float PitchUp = 1.0f;
         constexpr float RecentreSeconds = 0.25f;
-        constexpr int ReorbitAfterIdleFrames = 30;   // back from a cutscene: start behind James again
 
         Vec3 add(const Vec3& a, const Vec3& b) { return { a.x + b.x, a.y + b.y, a.z + b.z }; }
         Vec3 sub(const Vec3& a, const Vec3& b) { return { a.x - b.x, a.y - b.y, a.z - b.z }; }
@@ -58,8 +57,6 @@ namespace ots
 
     void OtsCamera::idle()
     {
-        if (idleFrames_ < 1000000)
-            ++idleFrames_;
         recentre_ = 0.0f;
     }
 
@@ -75,9 +72,9 @@ namespace ots
         dt = std::clamp(std::isfinite(dt) ? dt : 0.0f, 0.0f, 0.1f);
         const float U = f.unitsPerMetre;
 
-        // Coming back from a cutscene, menu or long break: pick up where the
-        // game's camera was looking so the switch does not swing the view.
-        if (!haveOrbit_ || idleFrames_ > ReorbitAfterIdleFrames)
+        // First frame, or after reset(): pick up where the game's camera was
+        // looking so the switch does not swing the view.
+        if (!haveOrbit_)
         {
             if (s.haveGameEye && s.haveGameTarget)
                 yaw_ = yaw_towards(s.gameEye, s.gameTarget);
@@ -90,7 +87,6 @@ namespace ots
             collision_ = 0.0f;
             distance_ = 0.0f;
         }
-        idleFrames_ = 0;
 
         // Input
         yaw_ = wrap_angle(yaw_ + look.yaw);

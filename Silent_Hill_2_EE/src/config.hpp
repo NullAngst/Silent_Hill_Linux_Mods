@@ -12,7 +12,7 @@ namespace ots
     {
         // [Camera]
         bool enabled = true;
-        float distance = 1.6f;
+        float distance = 3.2f;
         float height = 0.25f;
         float shoulder = 0.45f;
         float aimDistance = 0.9f;

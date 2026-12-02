@@ -19,13 +19,12 @@ namespace ots
         using sh2::Id;
 
         constexpr uint32_t RoomTownLake = 0x0E;   // R_TOWN_LAKE, the boat stage
-        // Metres from James's origin to his shoulders. Assumes the origin is at
-        // his feet; confirm with the world-units measurement in RE_NOTES.md.
+        // Metres from James's origin (his feet) to his shoulders. The game's
+        // own chase camera aims at 937.5 and 812.5 units above the same
+        // origin, 1.9 m and 1.6 m at 500 units per metre.
         constexpr float ShoulderHeightMetres = 1.45f;
-        // Half the screen height in the game's projection units. SH3 uses 224
-        // (a 448 projection distance is 53.13 degrees high) and SH2EE writes
-        // 448 to SH2's FOV value, so SH2 is assumed to match. Only used when
-        // FieldOfView is not 0.
+        // Fallback for the screen half height in projection units, used only
+        // if the value after the FOV looks wrong.
         constexpr float ProjectionHalfHeight = 224.0f;
 
         Settings settings;
@@ -35,8 +34,9 @@ namespace ots
         bool modEnabled = true;
         bool shoulderSwapped = false;
         bool active = false;
-        bool fovWritten = false;
-        float gameFov = 0.0f;
+        bool fovHeld = false;
+        uint32_t lastActiveRoom = 0xFFFFFFFF;
+        bool reorbitPending = true;
         std::string lastReason;
         rawmouse::Mode lastMouseMode = rawmouse::Mode::Off;
         LARGE_INTEGER frequency{}, lastTick{};
@@ -45,7 +45,7 @@ namespace ots
         // through untouched because the camera function tail-jumps into it.
         using FrameFn = uint32_t(__cdecl*)();
         FrameFn originalFrame = nullptr;
-        constexpr float ResetAfterSeconds = 0.25f;
+
 
         template<class T>
         T read(Id id, T fallback = T())
@@ -80,69 +80,99 @@ namespace ots
             return static_cast<float>(dt);
         }
 
-        // Empty string: the OTS camera may drive the view this frame.
-        // Anything else names why the game's own camera keeps it.
-        std::string inactive_reason(bool focused)
+        // Empty text: the OTS camera may drive the view this frame. Anything
+        // else names why the game's own camera keeps it. reorbit = when the
+        // OTS camera comes back, start from where the game camera looks
+        // rather than where we left off (the scene changed under us).
+        struct Reason
+        {
+            std::string text;
+            bool reorbit = false;
+            bool empty() const { return text.empty(); }
+        };
+
+        Reason inactive_reason(bool focused)
         {
             char text[96];
             if (!modEnabled)
-                return "turned off with the toggle key";
+                return { "turned off with the toggle key", true };
             if (!focused)
-                return "game window not in front";
+                return { "game window not in front" };
             if (read<uint8_t>(Id::EventIndex, 0xFF) != sh2::EventInGame)
             {
-                std::snprintf(text, sizeof(text), "event %u (menu, map, inventory, memo, save, FMV or game over)",
-                    static_cast<unsigned>(read<uint8_t>(Id::EventIndex, 0xFF)));
-                return text;
+                const unsigned event = read<uint8_t>(Id::EventIndex, 0xFF);
+                std::snprintf(text, sizeof(text), "event %u (menu, map, inventory, memo, save, FMV or game over)", event);
+                return { text, event == 15 };   // 15 = FMV
             }
             if (read<uint8_t>(Id::MenuEvent, 0xFF) != sh2::MenuInGame)
-                return "menu";
+                return { "menu" };
             if (read<uint8_t>(Id::FullscreenImageEvent) == 2)
-                return "fullscreen image or prompt";
+                return { "fullscreen image or prompt" };
             if (const uint32_t cs = read<uint32_t>(Id::CutsceneId); cs != 0)
             {
                 std::snprintf(text, sizeof(text), "cutscene 0x%02X", cs);
-                return text;
+                return { text, true };
             }
             if (read<uint32_t>(Id::LoadingScreen) != 0)
-                return "loading";
+                return { "loading", true };
             if (const int32_t mode = read<int32_t>(Id::CameraMode, sh2::CameraModeFollow);
                 mode != sh2::CameraModeFollow)
             {
                 std::snprintf(text, sizeof(text), "scripted camera (mode %d)", mode);
-                return text;
+                return { text, true };
             }
             if (const uint32_t fade = read<uint32_t>(Id::TransitionState);
                 fade != sh2::FadeNone && fade != sh2::FadeFromBlack)
-                return "fading out";
+                return { "fading out", true };
             if (read<int32_t>(Id::EnableInput) != sh2::InputEnabled)
-                return "player has no control (pickup, scripted move or event)";
+                return { "player has no control (pickup, scripted move or event)" };
             if (read<uint8_t>(Id::SearchViewFlag) == sh2::SearchViewActive)
-                return "game's search view";
+                return { "game's search view" };
             if (const uint32_t room = read<uint32_t>(Id::RoomId);
                 sh2::has(Id::BoatFlag) && read<uint8_t>(Id::BoatFlag) == 1 && room == RoomTownLake)
-                return "boat";
+                return { "boat", true };
             if (const uint32_t room = read<uint32_t>(Id::RoomId); excluded.contains(room))
             {
                 std::snprintf(text, sizeof(text), "room 0x%02X %s is on the exclusion list", room, room_name(room));
-                return text;
+                return { text, true };
             }
             if (sh2::has(Id::JamesHealth) && read<float>(Id::JamesHealth, 1.0f) <= 0.0f)
-                return "James is dead";
+                return { "James is dead", true };
             return {};
         }
 
+        // The FOV value is a projection distance. The screen's half width and
+        // half height sit right after it (0x51D3A1 on v1.0 turns them into
+        // angles), so vertical FOV = 2 atan(halfHeight / value).
         float fov_value(float degrees)
         {
             constexpr float Pi = 3.14159265f;
-            return ProjectionHalfHeight / std::tan(degrees * Pi / 360.0f);
+            float halfHeight = sh2::ptr<float>(Id::CameraFov)[2];
+            if (!(halfHeight > 1.0f && halfHeight < 100000.0f))
+                halfHeight = ProjectionHalfHeight;
+            return halfHeight / std::tan(degrees * Pi / 360.0f);
         }
 
+        bool can_hold_fov()
+        {
+            return sh2::has(Id::CameraFov) && sh2::has(Id::ProjectionUpdate);
+        }
+
+        void set_fov(float value)
+        {
+            auto fov = sh2::ptr<float>(Id::CameraFov);
+            if (*fov == value)
+                return;
+            *fov = value;
+            reinterpret_cast<void(__cdecl*)()>(sh2::get(Id::ProjectionUpdate))();
+        }
+
+        // Hand the zoom back to the game: the value it was easing towards.
         void restore_game_camera()
         {
-            if (fovWritten && sh2::has(Id::CameraFov))
-                *sh2::ptr<float>(Id::CameraFov) = gameFov;
-            fovWritten = false;
+            if (fovHeld && can_hold_fov())
+                set_fov(sh2::has(Id::FovTarget) ? *sh2::ptr<float>(Id::FovTarget) : sh2::DefaultFov);
+            fovHeld = false;
         }
 
         // Writes the camera into the game: our camera-to-world matrix goes
@@ -160,13 +190,13 @@ namespace ots
             if (sh2::has(Id::CullView))
                 std::memcpy(sh2::ptr<float>(Id::CullView), v.view, sizeof(v.view));
 
-            if (settings.fieldOfView > 0.0f && sh2::has(Id::CameraFov))
+            // Hold the zoom steady. The game eases its FOV per camera angle,
+            // which made our view zoom in and out whenever the fixed camera
+            // would have cut.
+            if (can_hold_fov())
             {
-                auto fov = sh2::ptr<float>(Id::CameraFov);
-                if (!fovWritten)
-                    gameFov = *fov;
-                *fov = fov_value(settings.fieldOfView);
-                fovWritten = true;
+                set_fov(settings.fieldOfView > 0.0f ? fov_value(settings.fieldOfView) : sh2::DefaultFov);
+                fovHeld = true;
             }
         }
 
@@ -184,8 +214,6 @@ namespace ots
         void tick()
         {
             const float dt = seconds_since_last_tick();
-            if (dt > ResetAfterSeconds)
-                camera.reset();   // frames were skipped: menu, loading or a pause
             const InputFrame in = read_input(settings, active, dt);
             if (rawmouse::mode() != lastMouseMode)
             {
@@ -204,8 +232,8 @@ namespace ots
                 logfile::line("Shoulder swapped: %s", shoulderSwapped ? "yes" : "no");
             }
 
-            const std::string reason = inactive_reason(in.focused);
-            if (reason != lastReason)
+            const Reason reason = inactive_reason(in.focused);
+            if (reason.text != lastReason)
             {
                 if (reason.empty())
                 {
@@ -213,8 +241,8 @@ namespace ots
                     logfile::line("OTS camera on (room 0x%02X %s)", room, room_name(room));
                 }
                 else
-                    logfile::line("OTS camera off: %s", reason.c_str());
-                lastReason = reason;
+                    logfile::line("OTS camera off: %s", reason.text.c_str());
+                lastReason = reason.text;
             }
 
             if (!reason.empty())
@@ -222,9 +250,19 @@ namespace ots
                 if (active)
                     restore_game_camera();
                 active = false;
+                reorbitPending = reorbitPending || reason.reorbit;
                 camera.idle();
                 return;
             }
+
+            const uint32_t room = read<uint32_t>(Id::RoomId);
+            if (reorbitPending || room != lastActiveRoom)
+            {
+                camera.reset();
+                logfile::line("Camera starts from the game camera's view%s", room != lastActiveRoom ? " (new room)" : "");
+            }
+            reorbitPending = false;
+            lastActiveRoom = room;
 
             Framing f;
             f.distance = settings.distance;
@@ -298,7 +336,9 @@ namespace ots
             if (read<uint8_t>(Id::ControlType) != sh2::ControlRotational)
                 logfile::line("Note: 2D controls are on. Whether 2D movement follows this camera is not confirmed yet. "
                               "If pushing up does not move James away from the camera, pick 3D controls");
-            logfile::line("World scale: %.0f units per metre (provisional, see RE_NOTES.md)", sh2::UnitsPerMetre);
+            logfile::line("World scale: %.0f units per metre", sh2::UnitsPerMetre);
+            if (!can_hold_fov())
+                logfile::line("Note: the FOV cannot be held, so the view zooms when the game camera would change angle");
             if (!sh2::has(Id::BoatFlag))
                 logfile::line("Note: boat flag not found, so add 0x0E (the lake) to Exclude to keep the boat on the game camera");
             if (!sh2::has(Id::JamesHealth))

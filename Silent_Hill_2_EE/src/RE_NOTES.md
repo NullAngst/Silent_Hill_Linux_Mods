@@ -7,12 +7,14 @@ What the OTS camera needs from `sh2pc.exe`, what is already known, and how to fi
 | Entry | What | Source | v1.0 | v1.1 | DC |
 |---|---|---|---|---|---|
 | RoomId, CutsceneId, EventIndex, MenuEvent, FullscreenImageEvent, LoadingScreen, TransitionState, JamesPosX, CameraPosY, CameraFov, ControlType, SearchViewFlag, EnableInput, BoatFlag | Game state and positions | SH2EE patterns | resolved in game, GE-Proton11-1 | SH2EE | SH2EE |
-| FrameHook | Start of the view build, 0x51FE50 | static RE | static | search | search |
+| FrameHook | Start of the view build, 0x51FE50 | static RE | camera drives the view, 2026.12.02 | search | search |
 | ViewMatrix | Camera world matrix, 01F8102C | static RE | static | search | search |
 | CameraTarget | Game camera look-at, 01F81278 | static RE | static | search | search |
 | CameraMode | Camera mode switch, 01F8DB60 | static RE | static | search | search |
 | JamesYaw | James actor + 0x30, 01FB1030 | static RE | static | same struct | same struct |
-| UnitsPerMetre | 1000, provisional | static evidence | | | |
+| UnitsPerMetre | 500 | static evidence + first test | first test | | |
+| ProjectionUpdate | Rebuilds projection after an FOV change, 0x5202B0 | static RE | static | search | search |
+| FovTarget | Per-zone FOV target, 01F8DAB0 | static RE | static | search | search |
 | CullView | Only if culling ignores ViewMatrix | new RE | | | |
 | JamesHealth | Dead check | new RE | | | |
 | AimState | Weapon readied | new RE | | | |
@@ -43,7 +45,7 @@ So the plugin hooks the start of `0x51FE50` and writes its matrix to `01F8102C` 
 ## Live checks for the first test
 
 1. The camera turns on in normal gameplay and the log says "OTS camera on".
-2. Framing scale: the camera should sit just above James's shoulder, about 1.6 m back. If it sits near the floor, near his waist or far above him, UnitsPerMetre is wrong. Halve or double it and retest, or measure: James's Y at `01FB1020` should change by roughly 180 units per stair step at 1000 units per metre (Y goes down as he climbs).
+2. Framing scale: the camera should sit just above James's shoulder at rest. First test with 1000 units per metre: twice too high. Now 500.
 3. Mouse and right stick turn the camera; middle mouse and right-stick click swing it behind James.
 4. James's heading: recentre should land behind his back, not beside him. If it lands 90 or 180 degrees off, JamesYaw's convention is wrong.
 5. Culling: walk with the camera looking somewhere the fixed camera never looked. Missing walls, floors or enemies mean the visibility test does not follow the matrix; then CullView is needed.
@@ -97,7 +99,7 @@ Constant in `addresses.hpp`, not an address. 0 keeps the camera off.
 
 Axes are confirmed from code on v1.0 (see the pipeline section): Y points down, yaw 0 looks along +Z, yaw grows towards +X, angles in radians, pitch positive looking up.
 
-Scale is provisionally 1000 units per metre. Evidence: the camera's default height constant is 1500 and its eye offset -1100 (`0x519380`, `0x519544`), and SH2EE checks James's Y between 1125 and 1575 on a cemetery slope. All of those read naturally as millimetres. Not yet measured.
+Scale is 500 units per metre, the same as SH3. The first build guessed 1000 from the camera's round constants. In game that put the pivot at about twice the intended height, so the camera looked over James's head. The deciding evidence: the game's default chase camera (`0x519517` onward) aims 937.5 and 812.5 units above James's position (constants at `006C7898` and `006C7894`). That is 1.9 m and 1.6 m at 500 units per metre, head height, but waist height at 1000. James's origin is at his feet.
 
 How: in the PH2 map editor, measure a standard door frame or a stair step in game units and compare with real sizes (a door is about 2.0 m, a step about 0.18 m). Cross-check in game: James's Y from `JamesPosX + 4` changes by about one step height per stair. Walk forward in a straight corridor and see which of X and Z changes. Jump down a level and confirm Y grows going down.
 
@@ -173,8 +175,13 @@ Only needed for strategy B. The point where 2D movement turns the stick into a w
 
 The auto-aim pick. FusionFix re-orders the game's candidate list by angle from the camera's forward before the game picks, then puts the list back. Same idea here once the SH2 function and its candidate list are known.
 
+## FOV
+
+`01F80FC0` is the FOV value, a projection distance; the floats at +4 and +8 are the screen's half width and half height (`0x51D3A1` turns them into angles), so vertical FOV = 2 atan(halfHeight / value). The game's default is 448 (`0x51D2C1`). Each camera zone sets a target in `01F8DAB0` (`0x51D2B0`), and `0x51D340` eases the value towards it over a few frames, calling `0x5202B0` to rebuild the projection into `01F80E40`. Every FOV writer in the game calls `0x5202B0` right after writing the value.
+
+First in-game test: with the game's FOV left alone, our view zoomed whenever the fixed camera would have changed angle. The plugin now holds the value at 448 (or `FieldOfView`) while active, calls `0x5202B0`, and hands back the zone's target value when it lets go.
+
 ## Other assumptions to check in the first test
 
-- FieldOfView conversion in `ots.cpp` assumes SH2's FOV value is a projection distance with a half height of 224 (SH3's convention; SH2EE writes 448 to it in `ChangeClosetSpawn.cpp`). Only used when FieldOfView is not 0.
 - Inactive rules in `inactive_reason()`: EventIndex 4 and MenuEvent 13 mean free gameplay; FullscreenImageEvent 2 is a prompt; EnableInput -1 means the player has control; SearchViewFlag 6 is the game's search view; TransitionState 0 or 3 (none, fading in). All from SH2EE's own use of these values.
 - Hotkeys use GetAsyncKeyState and only fire while the game window is in front.

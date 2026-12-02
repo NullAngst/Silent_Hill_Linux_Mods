@@ -66,11 +66,12 @@ namespace ots
     class OtsCamera
     {
     public:
-        // Call every frame the camera is not driving the view.
+        // Call every frame the camera is not driving the view. The orbit is
+        // kept, so coming back from a menu or alt-tab looks the same way.
         void idle();
 
-        // Forget the orbit, so the next update starts from the game camera
-        // again. For when frames were skipped (menus, loading).
+        // Forget the orbit, so the next update starts where the game camera
+        // was looking. For room changes, cutscenes and scripted camera moves.
         void reset();
 
         // Call every frame the camera drives the view. dt in seconds.
@@ -81,7 +82,6 @@ namespace ots
 
     private:
         bool haveOrbit_ = false;
-        int idleFrames_ = 1000;
         float yaw_ = 0, pitch_ = 0;
         float distance_ = 0, shoulder_ = 0, height_ = 0;
         float collision_ = 0;
