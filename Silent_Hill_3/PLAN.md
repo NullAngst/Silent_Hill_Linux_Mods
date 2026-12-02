@@ -48,7 +48,7 @@ Status: **done** means built and in the zip, not yet checked in game. **Confirme
 | Over-the-shoulder camera with our SH2 framing | FusionFix | sh2_ots camera (common/camera.cpp), FusionFix's hook points | confirmed in game |
 | Camera-relative movement, steering | FusionFix | FusionFix port | confirmed in game |
 | Glue: Heather faces the camera when standing | New | Own (`logic.cpp`, tested) | done, off by default (the free orbit was preferred in game) |
-| Wall collision | FusionFix | Our camera, game's segment query | done |
+| Wall collision | FusionFix | Our camera, game's segment query | confirmed in game |
 | Aim framing, centre-weighted auto-aim, facing while aiming | FusionFix | FusionFix port | done |
 | Mouse (the game's own DirectInput mouse), right stick | FusionFix | Own, common/pad | done |
 
@@ -56,13 +56,13 @@ Status: **done** means built and in the zip, not yet checked in game. **Confirme
 
 | Feature | Was in | Ours from | Status |
 |---|---|---|---|
-| Shadow resolution | Both | FusionFix port | done |
-| DOF and blur resolution | Both | FusionFix port | done |
+| Shadow resolution | Both | FusionFix port | confirmed in game |
+| DOF and blur resolution | Both | FusionFix port | confirmed in game |
 | Status (pause) screen resolution | Both | FusionFix port | done |
-| Fog complexity | Both | FusionFix port | done |
-| Anisotropic filtering | Both | FusionFix port | done |
+| Fog complexity | Both | FusionFix port | confirmed in game |
+| Anisotropic filtering | Both | FusionFix port | confirmed in game |
 | Inventory, flame effect and "unknown" resolutions | Steam006 | Own RE | phase 3 |
-| Stick dead zones | FusionFix | FusionFix port | done |
+| Stick dead zones | FusionFix | FusionFix port | confirmed in game |
 | Pad button names | FusionFix | FusionFix port | done |
 | Pad button icons | FusionFix | Our own icon art needed (FusionFix's atlas is its own) | later |
 | Rumble small motor strength | FusionFix | Needs Xidi's vibration API | later |

@@ -8,7 +8,7 @@
 * The button configuration screen names pad buttons and stick axes instead of btn02 and the like
 * The stick hook lives in one place now, shared by the dead zone and the camera
 
-Reasons for changes: phase 3 of the plan.
+Reasons for changes: phase 3 of the plan. The in-game test confirmed sharper shadows and textures, the fog, the sticks, and the camera pulling in against a fence.
 
 2026.12.02 - SH2 2D controls by default
 
