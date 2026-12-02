@@ -45,4 +45,12 @@ namespace hook
 
     // Reads a 32-bit value at address, with a readability check.
     bool read_u32(const void* address, uint32_t& out);
+
+    // The import address table slot module uses for dll!function, or for
+    // dll's export number ordinal when function is nullptr. dll is matched
+    // without case. nullptr when the module does not import it.
+    void** iat_slot(HMODULE module, const char* dll, const char* function, unsigned ordinal = 0);
+
+    // Points an import slot somewhere else. *original gets the old target.
+    bool patch_slot(void** slot, void* replacement, void** original = nullptr);
 }

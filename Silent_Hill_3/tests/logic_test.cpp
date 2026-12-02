@@ -1,4 +1,4 @@
-// Checks sh3_linux's glue and mirror room decisions, no game needed.
+// Checks sh3_linux's glue and frame pacing decisions, no game needed.
 // Build and run from the repo root:
 // g++ -std=c++20 -O2 -I common -I Silent_Hill_3/src Silent_Hill_3/tests/logic_test.cpp Silent_Hill_3/src/logic.cpp common/camera.cpp -o sh3_logic_test && ./sh3_logic_test
 
@@ -128,39 +128,13 @@ int main()
         check(writes < 120, "and glue backs off instead of writing every frame");
     }
 
-    // Mirror room
-    {
-        MirrorCap m;
-        check(m.update(false, 60) == MirrorCap::Action::None, "outside the room nothing happens");
-        check(m.update(true, 60) == MirrorCap::Action::Cap && m.saved() == 60, "entering at 60 caps and saves 60");
-        check(m.update(true, 30) == MirrorCap::Action::None, "staying in the room keeps the cap");
-        check(m.update(false, 30) == MirrorCap::Action::Restore && m.saved() == 60, "leaving restores 60");
-        check(m.update(false, 60) == MirrorCap::Action::None, "and then stays quiet");
-
-        check(m.update(true, 0) == MirrorCap::Action::Cap && m.saved() == 0, "unlimited (0) is capped too");
-        m.update(false, 30);
-        check(m.update(true, -1) == MirrorCap::Action::Cap, "monitor rate (-1) is capped too");
-        m.update(false, 30);
-        check(m.update(true, 30) == MirrorCap::Action::None, "already 30: nothing to do");
-        m.update(false, 30);
-        check(m.update(true, 24) == MirrorCap::Action::None, "below 30: left alone");
-        m.update(false, 24);
-
-        MirrorCap u;
-        u.update(true, 120);
-        check(u.update(true, 45) == MirrorCap::Action::None, "changed by hand in the room: accepted");
-        check(u.update(true, 45) == MirrorCap::Action::None, "and not capped again while still inside");
-        check(u.update(false, 45) == MirrorCap::Action::None, "and not 'restored' on leaving");
-
-        check(MirrorCap::recover(true, 60, 30), "crash in the room: 30 goes back to 60 at the next start");
-        check(!MirrorCap::recover(true, 60, 45), "unless the player changed it since");
-        check(!MirrorCap::recover(false, 60, 30), "no state, no change");
-    }
-
-    int v = 0;
-    check(parse_int(" 60", v) && v == 60, "parse_int reads a number");
-    check(parse_int("-1", v) && v == -1, "parse_int reads -1");
-    check(!parse_int("on", v), "parse_int refuses text");
+    // Frame pacing and the mirror room
+    check(frame_ticks(1, 60, true, false) == 1, "60 FPS outside the mirror room stays 60");
+    check(frame_ticks(1, 60, true, true) == 2, "the mirror room holds 30");
+    check(frame_ticks(1, 60, false, true) == 1, "unless MirrorRoomCap is off");
+    check(frame_ticks(1, 30, false, false) == 2, "FPSLimit 30 holds 30 everywhere");
+    check(frame_ticks(3, 60, true, true) == 3, "a longer wait the game asked for is kept");
+    check(frame_ticks(0, 60, true, true) == 0, "no wait (0) is left alone");
 
     std::printf("%d failure(s)\n", failures);
     return failures ? 1 : 0;

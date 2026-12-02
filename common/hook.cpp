@@ -3,6 +3,7 @@
 
 #include <MinHook.h>
 #include <cstring>
+#include <cctype>
 
 namespace hook
 {
@@ -91,5 +92,55 @@ namespace hook
             return false;
         std::memcpy(&out, address, sizeof(out));
         return true;
+    }
+
+    void** iat_slot(HMODULE module, const char* dll, const char* function, unsigned ordinal)
+    {
+        auto base = reinterpret_cast<uint8_t*>(module ? module : GetModuleHandleW(nullptr));
+        auto dos = reinterpret_cast<IMAGE_DOS_HEADER*>(base);
+        if (dos->e_magic != IMAGE_DOS_SIGNATURE)
+            return nullptr;
+        auto nt = reinterpret_cast<IMAGE_NT_HEADERS*>(base + dos->e_lfanew);
+        const auto& dir = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
+        if (!dir.VirtualAddress)
+            return nullptr;
+        auto same = [](const char* a, const char* b)
+        {
+            for (; *a && *b; ++a, ++b)
+            {
+                if (std::tolower(static_cast<unsigned char>(*a)) != std::tolower(static_cast<unsigned char>(*b)))
+                    return false;
+            }
+            return *a == *b;
+        };
+        for (auto desc = reinterpret_cast<IMAGE_IMPORT_DESCRIPTOR*>(base + dir.VirtualAddress); desc->Name; ++desc)
+        {
+            if (!same(reinterpret_cast<const char*>(base + desc->Name), dll))
+                continue;
+            auto names = reinterpret_cast<IMAGE_THUNK_DATA*>(base + (desc->OriginalFirstThunk ? desc->OriginalFirstThunk : desc->FirstThunk));
+            auto slots = reinterpret_cast<void**>(base + desc->FirstThunk);
+            for (size_t i = 0; names[i].u1.AddressOfData; ++i)
+            {
+                if (IMAGE_SNAP_BY_ORDINAL(names[i].u1.Ordinal))
+                {
+                    if (!function && IMAGE_ORDINAL(names[i].u1.Ordinal) == ordinal)
+                        return &slots[i];
+                    continue;
+                }
+                auto byName = reinterpret_cast<IMAGE_IMPORT_BY_NAME*>(base + names[i].u1.AddressOfData);
+                if (function && std::strcmp(reinterpret_cast<const char*>(byName->Name), function) == 0)
+                    return &slots[i];
+            }
+        }
+        return nullptr;
+    }
+
+    bool patch_slot(void** slot, void* replacement, void** original)
+    {
+        if (!slot || !pattern::readable(slot, sizeof(void*)))
+            return false;
+        if (original)
+            *original = *slot;
+        return write(slot, &replacement, sizeof(replacement));
     }
 }

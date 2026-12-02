@@ -1,7 +1,6 @@
 #include "logic.hpp"
 
 #include <cmath>
-#include <cstdlib>
 
 namespace sh3
 {
@@ -113,50 +112,11 @@ namespace sh3
         return true;
     }
 
-    MirrorCap::Action MirrorCap::update(bool inRoom, int limit)
+    int frame_ticks(int ticks, int fpsLimit, bool mirrorCap, bool inMirrorRoom)
     {
-        if (inRoom)
-        {
-            if (capped_)
-            {
-                if (limit != CapFps)
-                {
-                    // Changed by hand inside the room: theirs to keep, no restore
-                    capped_ = false;
-                    userOverride_ = true;
-                }
-                return Action::None;
-            }
-            if (userOverride_ || !above_30(limit))
-                return Action::None;
-            saved_ = limit;
-            capped_ = true;
-            return Action::Cap;
-        }
-
-        userOverride_ = false;
-        if (!capped_)
-            return Action::None;
-        capped_ = false;
-        // Changed by hand while capped: leave their new value alone
-        return limit == CapFps ? Action::Restore : Action::None;
-    }
-
-    bool MirrorCap::recover(bool stateCapped, int stateSaved, int limit)
-    {
-        return stateCapped && limit == CapFps && above_30(stateSaved);
-    }
-
-    bool parse_int(const std::string& text, int& out)
-    {
-        const char* p = text.c_str();
-        while (*p == ' ' || *p == '\t')
-            ++p;
-        char* end = nullptr;
-        const long v = std::strtol(p, &end, 10);
-        if (end == p)
-            return false;
-        out = static_cast<int>(v);
-        return true;
+        const bool thirty = fpsLimit == 30 || (mirrorCap && inMirrorRoom);
+        if (thirty && ticks > 0 && ticks < 2)
+            return 2;
+        return ticks;
     }
 }
