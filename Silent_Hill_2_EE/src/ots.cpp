@@ -48,6 +48,7 @@ namespace ots
         bool steerArmed = false;      // recentre pressed while walking: latch once behind him
         bool turningToCamera = false; // started walking forward: turning him to face the camera's way
         constexpr float TurnToCameraRate = 15.0f;         // per second, exponential
+        constexpr float GlueRate = 12.0f;                 // per second, exponential
         constexpr float HalfPi = 1.5708f;
 
         // Last view we drove, handed to the game's camera getters so 2D
@@ -231,6 +232,8 @@ namespace ots
             *yaw = wrap_angle(std::fabs(delta) < 0.01f ? v.yaw : *yaw + step);
         }
 
+        bool target_locked();   // defined with the aim helpers below
+
         // 3D controls only; 2D controls get our camera through the getters.
         //
         // Forward is where the camera faces: when James starts walking forward,
@@ -260,6 +263,23 @@ namespace ots
             const float before = v.yaw - look.yaw;   // where the camera was before this frame's turn
             const bool behind = std::fabs(wrap_angle(before - s.yaw)) <= cone;
             const bool tankControls = read<uint8_t>(Id::ControlType) == sh2::ControlRotational;
+
+            // Glued: James faces the camera's direction whenever the player has
+            // control, standing or moving, so walking from against a wall or
+            // object still goes where the camera looks. A locked target keeps
+            // the game's own turn-to-target.
+            if (settings.glueToCamera && tankControls && sh2::has(Id::JamesYaw) && !target_locked())
+            {
+                auto yaw = sh2::ptr<float>(Id::JamesYaw);
+                const float delta = wrap_angle(v.yaw - *yaw);
+                *yaw = std::fabs(delta) < 0.01f ? wrap_angle(v.yaw)
+                                                : wrap_angle(*yaw + delta * std::fmin(1.0f, GlueRate * dt));
+                steering = false;
+                steerArmed = false;
+                turningToCamera = false;
+                wasMoving = moving;
+                return;
+            }
 
             if (!settings.turnWithCamera || !tankControls || !moving || s.aiming || !sh2::has(Id::JamesYaw))
             {
@@ -586,10 +606,14 @@ namespace ots
             s.position = read_vec3(Id::JamesPosX, 0);
             s.yaw = read<float>(Id::JamesYaw);
             s.aiming = is_aiming();
+            // Glued, the orbit starts behind James so he does not spin to face
+            // the game camera's angle after every door. Otherwise it starts
+            // where the game camera was looking, so the hand-off does not jump.
+            const bool startBehind = settings.glueToCamera && read<uint8_t>(Id::ControlType) == sh2::ControlRotational;
             s.gameEye = read_vec3(Id::CameraPosY, -4);
-            s.haveGameEye = sh2::has(Id::CameraPosY);
+            s.haveGameEye = sh2::has(Id::CameraPosY) && !startBehind;
             s.gameTarget = read_vec3(Id::CameraTarget, 0);
-            s.haveGameTarget = sh2::has(Id::CameraTarget);
+            s.haveGameTarget = sh2::has(Id::CameraTarget) && !startBehind;
 
             // Collision against level geometry through the game's own line
             // query. Collision = 0 (or no query found) lets the camera pass
@@ -607,7 +631,7 @@ namespace ots
             steer_with_camera(s, in.look, v, dt);   // lets go of steering while aiming
             log_aim_change(s.aiming);
             // With a target locked the game turns James to it; leave that alone
-            if (s.aiming && !target_locked())
+            if (s.aiming && !target_locked() && !settings.glueToCamera)
                 face_camera(v, dt);
             active = true;
         }
@@ -654,7 +678,8 @@ namespace ots
             if (!sh2::has(Id::CameraMode))
                 logfile::line("Note: camera mode not found, so scripted camera moves are not detected");
             logfile::line("Controls: %s", read<uint8_t>(Id::ControlType) == sh2::ControlRotational
-                ? "3D. Forward walks where the camera faces when TurnWithCamera = 1"
+                ? (settings.glueToCamera ? "3D, glued: James faces where the camera looks"
+                                         : "3D, free orbit. Forward walks where the camera faces when TurnWithCamera = 1")
                 : "2D. Movement is relative to this camera; the game holds that direction while you keep walking");
             logfile::line("World scale: %.0f units per metre", sh2::UnitsPerMetre);
             if (!can_hold_fov())

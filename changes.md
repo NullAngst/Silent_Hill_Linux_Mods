@@ -1,5 +1,13 @@
 # Changes
 
+2026.12.02 - Glue James to the camera
+
+* New setting GlueToCamera, on by default: with 3D controls James always faces where the camera looks, standing or walking, with a quick smooth turn. Walking from against a wall or object now goes where the camera looks
+* With GlueToCamera on, the camera starts behind James when entering a room, so he does not spin to face the game camera's angle
+* A locked auto-aim target still turns him to the target. GlueToCamera = 0 brings back the free orbit with TurnWithCamera
+
+Reasons for changes: in-game test. In free orbit, turning the camera and walking from against an object kept James walking into it, because a blocked James never registers as moving.
+
 2026.12.02 - Wall collision
 
 * Camera collision now also uses the game's full line query (0x526A90 on v1.0), the one enemies use for line of sight, so building and room walls stop the camera. The floor query stays for floors; the nearer hit wins

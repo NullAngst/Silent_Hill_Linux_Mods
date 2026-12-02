@@ -69,6 +69,7 @@ namespace ots
         s.smoothing = ini.flag(L"Camera", L"Smoothing", s.smoothing);
         s.smoothingSpeed = ini.number(L"Camera", L"SmoothingSpeed", s.smoothingSpeed, 1.0f, 60.0f);
         s.collision = ini.flag(L"Camera", L"Collision", s.collision);
+        s.glueToCamera = ini.flag(L"Camera", L"GlueToCamera", s.glueToCamera);
         s.turnWithCamera = ini.flag(L"Camera", L"TurnWithCamera", s.turnWithCamera);
         s.turnWithCameraAngle = ini.number(L"Camera", L"TurnWithCameraAngle", s.turnWithCameraAngle, 5.0f, 90.0f);
 

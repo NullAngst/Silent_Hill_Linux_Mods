@@ -10,7 +10,7 @@ On v1.0 of `sh2pc.exe` the camera, controls, collision, aim framing and auto-aim
 
 - The camera sits over James's right shoulder. The mouse or the right stick turns it.
 - Right-stick click or middle mouse swings it back behind James.
-- With 3D controls, forward walks where the camera faces: James turns to the camera's direction as he starts walking, and turning the camera steers him. It lets go when he stops, when you aim, or when he turns away from the camera on his own. Standing still, the camera orbits freely.
+- With 3D controls James faces where the camera looks, so the mouse or right stick steers him and forward walks that way (`GlueToCamera = 1`). Set it to 0 for a free orbit around him: then he turns to the camera's direction as he starts walking and the camera steers him while he walks (`TurnWithCamera`). In free orbit, starting from pressed against a wall does not turn him, since he does not move.
 - With 2D controls, the stick moves James relative to this camera. SH2's 2D mode keeps the direction you started walking in until you change the stick, so turning the camera mid-walk does not steer him there.
 - Readying a weapon pulls the camera in to aim distance. With no target locked, James turns to face where the camera looks.
 - Auto-aim picks the enemy nearest the middle of your view instead of the one nearest James. Switching targets works as before.
@@ -69,7 +69,8 @@ All in `sh2_ots.ini`, read once when the game starts. Values outside the range g
 | `Smoothing` | 1 | 0, 1 | Ease distance, side and height changes |
 | `SmoothingSpeed` | 12 | 1 to 60 | How quickly the easing settles |
 | `Collision` | 1 | 0, 1 | Pull in front of walls. Turn off if it ever crashes |
-| `TurnWithCamera` | 1 | 0, 1 | 3D controls. Forward walks where the camera faces: when James starts walking forward he turns quickly to the camera's direction, then turning the camera steers him. Also locks on when you recentre while he walks. Swinging the camera behind him mid-walk does not lock it on, so you can look around freely. Backing up and turning in place work as usual |
+| `GlueToCamera` | 1 | 0, 1 | 3D controls. James always faces where the camera looks, standing or walking, with a quick turn; the mouse or right stick steers him and forward walks that way, even from against a wall. Entering a room, the camera starts behind him. A locked target still turns him to it. 0 = free orbit, see TurnWithCamera |
+| `TurnWithCamera` | 1 | 0, 1 | Only with GlueToCamera = 0. 3D controls. Forward walks where the camera faces: when James starts walking forward he turns quickly to the camera's direction, then turning the camera steers him. Also locks on when you recentre while he walks. Swinging the camera behind him mid-walk does not lock it on, so you can look around freely. Backing up and turning in place work as usual |
 | `TurnWithCameraAngle` | 30 | 5 to 90 | Degrees either side of his back that count as behind |
 | `[Input] MouseSensitivity` | 1.0 | 0.05 to 10 | |
 | `StickSensitivity` | 1.0 | 0.05 to 10 | |
