@@ -711,11 +711,17 @@ namespace sh3::display
         }
         decltype(&PeekMessageA) peekReplacement = &peek_game_message;
 
+        // A function sh3.exe does not import needs no hook: it never calls it
+        // (MoveWindow, for one). Only a slot that exists and cannot be
+        // patched counts as a failure.
         template<class T>
         bool replace_import(const char* name, T replacement, T& original)
         {
+            void** slot = hook::iat_slot(nullptr, "user32.dll", name);
+            if (!slot)
+                return true;
             void* old = nullptr;
-            if (!hook::patch_slot(hook::iat_slot(nullptr, "user32.dll", name), reinterpret_cast<void*>(replacement), &old))
+            if (!hook::patch_slot(slot, reinterpret_cast<void*>(replacement), &old))
                 return false;
             original = reinterpret_cast<T>(old);
             return true;
@@ -804,7 +810,7 @@ namespace sh3::display
 
         logfile::line("Display: %s, Direct3D hook %s, window calls %s, background pause %s (%s), cursor confinement %s",
             mode == Mode::Fullscreen ? "full screen" : mode == Mode::Windowed ? "window" : "borderless",
-            d3d ? "on" : "NOT SET", window ? "on" : "PARTLY SET", pump ? "on" : "NOT SET",
+            d3d ? "on" : "NOT SET", window ? "on" : "NOT ALL SET", pump ? "on" : "NOT SET",
             pauseOnFocusLoss ? "pause" : "keep running", confineCursor ? "on" : "off");
     }
 }

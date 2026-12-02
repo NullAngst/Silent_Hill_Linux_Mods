@@ -21,7 +21,8 @@ Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which 
 - **A conflict check.** Files left by other SH3 patches or DLL loaders are logged, with one message box. If FusionFix or Steam006's fix is still there, sh3_linux stays off, since two patches on the same code crash the game.
 
 - **Any resolution, widescreen.** The 3D view widens (Hor+) to fit the screen, with an optional FOV multiplier for gameplay. Menus, text and the HUD stay in a centred 4:3 area, while fades, particles, blood and lens flares cover the whole screen.
-- **Borderless, window or full screen.** Borderless by default, covering the monitor. Alt+Enter switches between full screen and the window mode. The 3D scene can render at its own size, smaller for speed or larger for sharpness.
+- **Borderless, window or full screen.** Borderless by default, covering the monitor. Alt+Enter switches between exclusive full screen and the window mode you picked. At the desktop's size, borderless and full screen look the same, so Alt+Enter only blinks the screen; it matters with `WindowMode = 1` and a set size. The 3D scene can render at its own size, smaller for speed or larger for sharpness.
+- **Menus stay 4:3.** The title menu, options and other full menus keep their 4:3 shape with black bars at the sides, on purpose, so they are not stretched.
 - **Movies and cutscenes.** Movies keep their intended shape, fitted to the screen or to the 4:3 area. Cutscenes keep their original framing with borders, or fill the screen.
 - **Other frame limits.** Besides the game's own 60 and 30: any number, unlimited, or the monitor's rate. The game then runs on real time instead of fixed ticks. In-engine cutscenes keep the native pacing.
 - **Gamma in a window**, which Direct3D ignores otherwise, **pause in the background** and **the cursor kept inside the window**.

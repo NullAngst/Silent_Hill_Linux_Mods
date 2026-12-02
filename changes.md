@@ -1,5 +1,13 @@
 # Changes
 
+2026.12.02 - SH3 display test results
+
+* The Display log line no longer reports "PARTLY SET" for MoveWindow, which sh3.exe never imports
+* README: Alt+Enter at the desktop's size only blinks the screen (borderless and full screen look the same there); menus stay 4:3 on purpose
+* PLAN.md marks what the 1b test confirmed: widescreen at 1920x1200, 4:3 menus, cursor, cutscene borders, gamma, Alt+Enter
+
+Reasons for changes: first in-game test of phase 1b.
+
 2026.12.02 - SH3 phase 1b: display and widescreen
 
 * Any resolution with Hor+ widescreen, an optional gameplay FOV multiplier, and a separate 3D render size

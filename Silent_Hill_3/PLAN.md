@@ -8,7 +8,7 @@ Where the code comes from:
 - **Own RE.** Steam006's PC Fix is closed source. Anything only it does, we work out from sh3.exe ourselves. Nothing of it is copied.
 - **Tool.** A generic program we use as is: Xidi for the pad, in ThirteenAG's fork, since with upstream Xidi the game closes on the first pad input (confirmed in game). The fork's added force-feedback effects are the likely reason. The loader is ours (`loader/dinput8.cpp`).
 
-Status: **done** means built and in the zip, not yet checked in game. **Confirmed in game** means a test pass on Kubuntu, Flatpak Bottles, Wine 9.0 and DXVK showed it working: saving and loading, keyboard and pad switching, sound, steady frame rate.
+Status: **done** means built and in the zip, not yet checked in game. **Confirmed in game** means a test pass on Kubuntu, Flatpak Bottles, Wine 9.0 and DXVK at 1920x1200 showed it working.
 
 ## Phase 1: the game runs right
 
@@ -30,12 +30,12 @@ Status: **done** means built and in the zip, not yet checked in game. **Confirme
 | Diagnostics log | New | Own | confirmed in game |
 | Conflict check | New | Own | confirmed in game |
 | Bottles installer | New | Own | confirmed in game |
-| Resolution, render resolution | Both | FusionFix port | done |
-| Window, borderless, full screen | Both | FusionFix port | done |
-| Widescreen, FOV, FOV multiplier | Both | FusionFix port | done |
-| HUD and 2D at 4:3, HUD aspect constraint | Both | FusionFix port | done |
-| FMV framing, cutscene borders, full-screen images | Both | FusionFix port | done |
-| Gamma in a window, Alt+Enter, all display modes in the options screen | FusionFix | FusionFix port | done |
+| Resolution, render resolution | Both | FusionFix port | confirmed in game |
+| Window, borderless, full screen | Both | FusionFix port | confirmed in game |
+| Widescreen, FOV, FOV multiplier | Both | FusionFix port | confirmed in game |
+| HUD and 2D at 4:3, HUD aspect constraint | Both | FusionFix port | confirmed in game |
+| FMV framing, cutscene borders, full-screen images | Both | FusionFix port | borders confirmed in game, movies to check |
+| Gamma in a window, Alt+Enter, all display modes in the options screen | FusionFix | FusionFix port | confirmed in game |
 | Black bars, full-screen pause menu | Steam006 | Check in game whether the widescreen port already covers them; own RE if not | phase 1b, check |
 | Other frame limits (unlimited, monitor rate, any number) | FusionFix | FusionFix port | done |
 | Pause in background, confine cursor | FusionFix | FusionFix port | done |
