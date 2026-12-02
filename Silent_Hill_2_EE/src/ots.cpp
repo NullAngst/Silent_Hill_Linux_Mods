@@ -37,6 +37,12 @@ namespace ots
         bool fovHeld = false;
         uint32_t lastActiveRoom = 0xFFFFFFFF;
         bool reorbitPending = true;
+
+        // For TurnWithCamera: where James was last frame, to tell if he moves
+        Vec3 lastJamesPos;
+        bool haveLastJamesPos = false;
+        constexpr float SteerConeRadians = 1.0472f;      // 60 degrees either side of his back
+        constexpr float MovingMetresPerSecond = 0.3f;    // slower than this counts as standing
         std::string lastReason;
         rawmouse::Mode lastMouseMode = rawmouse::Mode::Off;
         LARGE_INTEGER frequency{}, lastTick{};
@@ -211,6 +217,31 @@ namespace ots
             *yaw = wrap_angle(std::fabs(delta) < 0.01f ? v.yaw : *yaw + step);
         }
 
+        // While James moves with the camera behind him, the camera's turn this
+        // frame turns him too. Standing still or with the camera at his side,
+        // the camera orbits freely. Writes his heading the same way the
+        // game's own turning does (actor + 0x30, wrapped to -pi..pi).
+        void steer_with_camera(const Subject& s, const Look& look, const View& v, float dt)
+        {
+            const bool moving = [&] {
+                if (!haveLastJamesPos || dt <= 0.0f)
+                    return false;
+                const float dx = s.position.x - lastJamesPos.x;
+                const float dz = s.position.z - lastJamesPos.z;
+                const float speed = std::sqrt(dx * dx + dz * dz) / dt;
+                return speed > MovingMetresPerSecond * sh2::UnitsPerMetre;
+            }();
+            lastJamesPos = s.position;
+            haveLastJamesPos = true;
+
+            if (!settings.turnWithCamera || !moving || s.aiming || look.yaw == 0.0f || !sh2::has(Id::JamesYaw))
+                return;
+            const float before = v.yaw - look.yaw;   // where the camera was before this frame's turn
+            if (std::fabs(wrap_angle(before - s.yaw)) > SteerConeRadians)
+                return;
+            *sh2::ptr<float>(Id::JamesYaw) = wrap_angle(s.yaw + look.yaw);
+        }
+
         void tick()
         {
             const float dt = seconds_since_last_tick();
@@ -250,6 +281,7 @@ namespace ots
                 if (active)
                     restore_game_camera();
                 active = false;
+                haveLastJamesPos = false;
                 reorbitPending = reorbitPending || reason.reorbit;
                 camera.idle();
                 return;
@@ -293,6 +325,8 @@ namespace ots
             apply(v);
             if (s.aiming)
                 face_camera(v, dt);
+            else
+                steer_with_camera(s, in.look, v, dt);
             active = true;
         }
 
