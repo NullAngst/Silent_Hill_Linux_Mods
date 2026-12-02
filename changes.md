@@ -1,5 +1,11 @@
 # Changes
 
+2026.12.02 - SH3 crash log
+
+* sh3_linux.log now records any crash: the exception, the DLL and offset it happened in, the registers, and the return addresses on the stack with their DLLs. Off with the log ([Log] Enabled = 0)
+
+Reasons for changes: the first in-game test crashed on any pad button press with nothing in the logs. This names the DLL that crashed without a debugger or a terminal.
+
 2026.12.02 - SH3 phase 1: our own patch
 
 * New sh3_linux.asi for Silent Hill 3, replacing Steam006's PC Fix and SilentHill3.FusionFix with one patch of our own. Phase 1: install paths without the registry, no safe mode reset, no white window edge, steady 60 FPS, a 30 FPS option, 30 FPS in the mirror room (room 0xCD, found from the game's own mirror check), intro skip, SH2 references, sounds without reverb when Wine has no DirectSound effects, startup sound waits, audio thread affinity

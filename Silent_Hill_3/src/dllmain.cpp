@@ -12,6 +12,7 @@
 #include "addresses.hpp"
 #include "checks.hpp"
 #include "config.hpp"
+#include "crashlog.hpp"
 #include "fixes.hpp"
 #include "hook.hpp"
 #include "ini.hpp"
@@ -35,6 +36,8 @@ extern "C" __declspec(dllexport) void WINAPI InitializeASI()
         logfile::open(logfile::game_folder() + L"sh3_linux.log");
 
     logfile::line("sh3_linux %s, Silent_Hill_Linux_Mods", MODS_VERSION);
+    if (settings.log)
+        crashlog::install();
     sh3::log_diagnostics(__builtin_return_address(0));
     for (const auto& p : problems)
         logfile::line("Config: %s", narrow(p).c_str());

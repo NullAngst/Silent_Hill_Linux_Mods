@@ -17,6 +17,7 @@ Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which 
 - **Sounds under Wine.** Wine's DirectSound has no effects, and the game dropped every sound that asked for reverb. Those sounds now play without it.
 - **Starts at the title menu**, and keeps the Silent Hill 2 references in new games. Both can be turned off.
 - **A log.** `sh3_linux.log` beside `sh3.exe` names the Wine version, the Direct3D 8 path (DXVK or WineD3D), the loader, Xidi, and the SHA-256 of `sh3.exe`, then every patch and whether it went in.
+- **A crash log.** If the game crashes, `sh3_linux.log` ends with an EXCEPTION line naming the DLL and offset, the registers, and the call chain.
 - **A conflict check.** Files left by other SH3 patches or DLL loaders are logged, with one message box. If FusionFix or Steam006's fix is still there, sh3_linux stays off, since two patches on the same code crash the game.
 
 Resolution still comes from the game's own launcher, `SH3Config.exe`, until phase 1b.

@@ -33,6 +33,7 @@ target_compile_options(minhook PRIVATE -O2 -w)
 # Shared code for every plugin in this repo
 add_library(mods_common STATIC
     common/camera.cpp
+    common/crashlog.cpp
     common/hook.cpp
     common/ini.cpp
     common/keys.cpp
