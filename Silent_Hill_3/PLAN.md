@@ -73,7 +73,8 @@ Status: **done** means built and in the zip, not yet checked in game. **Confirme
 
 | Feature | Status |
 |---|---|
-| Wish House, the typo fixes, the missing sewer text (English) | phase 4 |
+| Wish House (English) | done |
+| The typo fixes, the missing sewer text (English) | phase 4: needs data/arc.arc to name the message files |
 | PulseEvent replacement | done |
 | Audio sync to frame rate, muted audio after a crash | phase 4 |
 | Reverb type and depth per map | phase 4 |

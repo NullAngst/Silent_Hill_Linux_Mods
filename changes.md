@@ -6,7 +6,9 @@
 * GodMode: Heather's health never goes down
 * ActionLevel and RiddleLevel set the levels of a loaded game; later saves keep them. The log names the game's levels whenever they change
 * Display: Menus = Normal or Fill (crops the main menu, pause, inventory and save/load to fill the screen); FullscreenImages now also takes Normal or Fill. Both stay Normal by default
-* RE_NOTES.md: the sound worker's event, the difficulty bytes, health
+* WishHouse (on): the English text's "Hope House" becomes Wish House, rewritten in the game's two message buffers after each file loads
+* The camera logs only its first hand-off instead of every door and cutscene
+* RE_NOTES.md: the sound worker's event, the difficulty bytes, health, the message archive and text encoding
 
 Reasons for changes: phase 4 of the plan, from our own reverse engineering of sh3.exe; the menu bars stay by choice after the in-game test, with the fill option there for anyone who wants it.
 

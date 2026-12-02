@@ -48,6 +48,46 @@ namespace sh3
             return result;
         }
 
+        // ---- Wish House ----
+        //
+        // The English text calls the cult's orphanage "Hope House"; Silent
+        // Hill 4 and the rest of the series call it Wish House, and so did
+        // Steam006's fix. The game keeps the current message files in two
+        // fixed buffers (system and area text). Both are checked a few times a
+        // second and the name is rewritten in place: the same length, so
+        // nothing else in the file moves. Only English files hold these bytes.
+
+        uint8_t* messageBuffers[2] = {};
+        constexpr size_t MessageBufferSize = 0xA000;
+
+        // The game's text encoding: space 0, lowercase as ASCII capitals,
+        // capitals 0x20 lower
+        constexpr uint8_t HopeHouse[] = { 0x28, 0x4F, 0x50, 0x45, 0x00, 0x28, 0x4F, 0x55, 0x53, 0x45 };
+        constexpr uint8_t WishHouse[] = { 0x37, 0x49, 0x53, 0x48, 0x00, 0x28, 0x4F, 0x55, 0x53, 0x45 };
+        int textFixes = 0;
+        int textFrame = 0;
+
+        void fix_text()
+        {
+            if (++textFrame % 10)
+                return;
+            for (uint8_t* buffer : messageBuffers)
+            {
+                if (!buffer)
+                    continue;
+                uint8_t* end = buffer + MessageBufferSize - sizeof(HopeHouse);
+                for (uint8_t* p = buffer; p < end; ++p)
+                {
+                    if (*p == HopeHouse[0] && std::memcmp(p, HopeHouse, sizeof(HopeHouse)) == 0)
+                    {
+                        std::memcpy(p, WishHouse, sizeof(WishHouse));
+                        if (textFixes++ == 0)
+                            logfile::line("Text: Hope House is Wish House");
+                    }
+                }
+            }
+        }
+
         // ---- God mode: Heather's health never goes down ----
 
         float* lastPlayer = nullptr;
@@ -74,6 +114,9 @@ namespace sh3
 
         void every_frame()
         {
+            if (settings.wishHouse)
+                fix_text();
+
             float* p = addr.player && *addr.player ? reinterpret_cast<float*>(*addr.player) : nullptr;
 
             if (settings.godMode && p)
@@ -151,10 +194,19 @@ namespace sh3
             actionLevel = pointer_at<uint8_t>(newGame + 0x1C);
         }
 
+        if (s.wishHouse)
+        {
+            uint8_t* a = find("MessagesSystem", "89 35 ? ? ? ? 89 3D ? ? ? ? BB ? ? ? ? EB 25 3B 35");
+            uint8_t* b = find("MessagesArea", "89 35 ? ? ? ? 89 3D ? ? ? ? BB ? ? ? ? 8B C7 83 E8 06");
+            messageBuffers[0] = a ? pointer_at<uint8_t>(a + 13) : nullptr;
+            messageBuffers[1] = b ? pointer_at<uint8_t>(b + 13) : nullptr;
+        }
+
         display::on_present().push_back(&every_frame);
 
-        logfile::line("Extras: audio wake-up fix %s, god mode %s, action level %s, riddle level %s",
-            s.audioPulseFix ? (pulse ? "on" : "NOT SET") : "off", s.godMode ? "on" : "off",
+        logfile::line("Extras: audio wake-up fix %s, Wish House %s, god mode %s, action level %s, riddle level %s",
+            s.audioPulseFix ? (pulse ? "on" : "NOT SET") : "off",
+            s.wishHouse ? (messageBuffers[0] && messageBuffers[1] ? "on" : "NOT SET") : "off", s.godMode ? "on" : "off",
             s.actionLevel ? action_name(s.actionLevel) : "the save's", s.riddleLevel <= 2 ? riddle_name(s.riddleLevel) : "the save's");
     }
 }

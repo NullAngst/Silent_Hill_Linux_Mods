@@ -28,7 +28,7 @@ Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which 
 - **Over-the-shoulder camera.** The same camera as `sh2_ots` for Silent Hill 2: right stick or mouse to look, movement relative to the camera, the camera steering Heather while she walks, collision with walls, a closer framing while aiming, and auto-aim that picks the enemy nearest the centre of the screen. Standing still the camera orbits Heather freely; moving, she goes where it faces. `GlueToCamera = 1` also turns her while standing. Right stick click or the middle mouse button swings it back behind her. Cutscenes, scripted camera moves, item and death cameras and menus keep the game's own camera. F2 switches to the game's camera and back, F3 swaps shoulders.
 - **Sharper effects.** Soft shadows, blur and depth of field, and the picture behind the pause screens render at modern sizes; the fog is finer; textures get anisotropic filtering. The green and purple specks on Father Vincent's glasses are painted over.
 - **Sticks that respond.** The game stacked two square dead zones and then jumped to 43 %. One round dead zone with smooth response replaces them. The button configuration screen names pad buttons instead of "btn02".
-- **Extras.** Steam006's PC Fix had these; ours come from our own reading of the game. A fix for the sound worker missing wake-ups, god mode, and setting the action and riddle levels of a loaded game (saves made after keep them). The log names the game's current levels whenever they change.
+- **Extras.** Steam006's PC Fix had these; ours come from our own reading of the game. A fix for the sound worker missing wake-ups, Wish House in the English text, god mode, and setting the action and riddle levels of a loaded game (saves made after keep them). The log names the game's current levels whenever they change.
 - **Gamma in a window**, which Direct3D ignores otherwise, **pause in the background** and **the cursor kept inside the window**.
 
 `SH3Config.exe` is not needed any more: the screen size comes from `sh3_linux.ini`, and the game's own options screen lists every mode the monitor offers.
@@ -70,6 +70,7 @@ Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which 
 | Quality | FogDetail | 75 | Finer fog with higher values, up to 100; 0 = the game's |
 | Quality | AnisotropicFiltering | 16 | 0 off, 2, 4, 8 or 16 |
 | Extras | AudioWakeFix | 1 | The sound worker never misses a wake-up (replaces the game's PulseEvent) |
+| Extras | WishHouse | 1 | English text: the orphanage is Wish House, as in the rest of the series |
 | Extras | GodMode | 0 | Heather's health never goes down |
 | Extras | ActionLevel | 0 | 0 keeps the save's; 1 Easy, 2 Normal, 3 Hard, 4 to 13 Extreme 1 to X |
 | Extras | RiddleLevel | 3 | 3 keeps the save's; 0 Easy, 1 Normal, 2 Hard |

@@ -108,6 +108,7 @@ namespace sh3
         s.sh2References = ini.flag(L"Fixes", L"SH2References", s.sh2References);
         s.soundFixes = ini.flag(L"Fixes", L"SoundFixes", s.soundFixes);
         s.audioPulseFix = ini.flag(L"Extras", L"AudioWakeFix", s.audioPulseFix);
+        s.wishHouse = ini.flag(L"Extras", L"WishHouse", s.wishHouse);
         s.godMode = ini.flag(L"Extras", L"GodMode", s.godMode);
         s.actionLevel = ini.integer(L"Extras", L"ActionLevel", s.actionLevel, 0, 13);
         s.riddleLevel = ini.integer(L"Extras", L"RiddleLevel", s.riddleLevel, 0, 3);

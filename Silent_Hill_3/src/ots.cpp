@@ -408,8 +408,12 @@ namespace sh3
                 }
             }
 
-            if (!active)
-                logfile::line("Camera: driving the view (%s shoulder)", rightShoulder ? "right" : "left");
+            static bool announced = false;
+            if (!active && !announced)
+            {
+                announced = true;
+                logfile::line("Camera: driving the view (%s shoulder). Further hand-offs are not logged", rightShoulder ? "right" : "left");
+            }
             active = true;
             hideMouse = true;
         }

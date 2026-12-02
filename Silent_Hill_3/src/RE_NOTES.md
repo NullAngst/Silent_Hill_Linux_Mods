@@ -42,3 +42,11 @@ The same as SH2: 500 units = 1 m, Y points down, yaw 0 looks along +Z, radians, 
 ## Health
 
 - Heather's health is the float at player + 0x180 (`0x00898660`, SilentHillDatabase), damage taken at + 0x170.
+
+## Message text
+
+- `data/msg.arc`: magic `0x20030507`, file count, then 16-byte entries (offset, name id, size, size again: stored uncompressed). The game asks for `data/msg/<area>_<language>_msg.mes` by name; `data/arc.arc` presumably maps names to entries.
+- A message file: a table of 16-bit offsets in 2-byte units (the first entry is the table's own length), then the strings.
+- Encoding: space is 0x00, lowercase letters are ASCII capitals (0x41 to 0x5A), capitals are 0x20 lower (0x21 to 0x3A). `'` 0x07, `,` 0x0C, `-` 0x0D, `.` 0x0E, `?` 0x1F. 0xFF 0xFD is a line break, 0xFF 0xFF ends a string; 0x80 and 0x90 tokens mark message boxes.
+- `0x4967D2`: the loader keeps the current files in two buffers of 0xA000 bytes, system text at `0x00B577F0` and area text at `0x00B61800`, and builds the path at `0x00B6B808`.
+- English text says "Hope House" 23 times, in two files.

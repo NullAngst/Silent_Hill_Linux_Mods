@@ -62,6 +62,7 @@ namespace sh3
 
         // [Extras]
         bool audioPulseFix = true;      // the sound worker never misses a wake-up
+        bool wishHouse = true;          // English text: Hope House becomes Wish House
         bool godMode = false;
         int actionLevel = 0;            // 1 Easy, 2 Normal, 3 Hard, 4 to 13 Extreme 1 to X; 0 = the save's
         int riddleLevel = 3;            // 0 Easy, 1 Normal, 2 Hard; 3 = the save's
