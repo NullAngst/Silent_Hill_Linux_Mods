@@ -63,6 +63,12 @@ namespace ots
         recentre_ = 0.0f;
     }
 
+    void OtsCamera::reset()
+    {
+        haveOrbit_ = false;
+        recentre_ = 0.0f;
+    }
+
     View OtsCamera::update(const Framing& f, const Subject& s, const Look& look, float dt, bool rightShoulder,
         const SegmentFree& freeFraction)
     {
@@ -73,7 +79,12 @@ namespace ots
         // game's camera was looking so the switch does not swing the view.
         if (!haveOrbit_ || idleFrames_ > ReorbitAfterIdleFrames)
         {
-            yaw_ = s.haveGameEye ? yaw_towards(s.gameEye, s.position) : s.yaw;
+            if (s.haveGameEye && s.haveGameTarget)
+                yaw_ = yaw_towards(s.gameEye, s.gameTarget);
+            else if (s.haveGameEye)
+                yaw_ = yaw_towards(s.gameEye, s.position);
+            else
+                yaw_ = s.yaw;
             pitch_ = RestPitch;
             haveOrbit_ = true;
             collision_ = 0.0f;

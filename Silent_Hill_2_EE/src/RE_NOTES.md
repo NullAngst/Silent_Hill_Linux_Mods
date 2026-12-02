@@ -6,25 +6,49 @@ What the OTS camera needs from `sh2pc.exe`, what is already known, and how to fi
 
 | Entry | What | Source | v1.0 | v1.1 | DC |
 |---|---|---|---|---|---|
-| RoomId, CutsceneId, EventIndex, MenuEvent, FullscreenImageEvent, LoadingScreen, TransitionState, JamesPosX, CameraPosY, CameraFov, ControlType, SearchViewFlag, EnableInput, BoatFlag | Game state and positions | SH2EE patterns | SH2EE | SH2EE | SH2EE |
-| FrameHook | Per-frame call to take over | new RE | | | |
-| CameraTarget | Game camera look-at point | new RE | | | |
-| ViewMatrix, CullView | Finished view matrix and the culling camera | new RE | | | |
-| JamesYaw | James heading | new RE | | | |
+| RoomId, CutsceneId, EventIndex, MenuEvent, FullscreenImageEvent, LoadingScreen, TransitionState, JamesPosX, CameraPosY, CameraFov, ControlType, SearchViewFlag, EnableInput, BoatFlag | Game state and positions | SH2EE patterns | resolved in game, GE-Proton11-1 | SH2EE | SH2EE |
+| FrameHook | Start of the view build, 0x51FE50 | static RE | static | search | search |
+| ViewMatrix | Camera world matrix, 01F8102C | static RE | static | search | search |
+| CameraTarget | Game camera look-at, 01F81278 | static RE | static | search | search |
+| CameraMode | Camera mode switch, 01F8DB60 | static RE | static | search | search |
+| JamesYaw | James actor + 0x30, 01FB1030 | static RE | static | same struct | same struct |
+| UnitsPerMetre | 1000, provisional | static evidence | | | |
+| CullView | Only if culling ignores ViewMatrix | new RE | | | |
 | JamesHealth | Dead check | new RE | | | |
-| CameraMode | Normal follow vs scripted | new RE | | | |
 | AimState | Weapon readied | new RE | | | |
 | SegmentQuery | Ray against level collision | new RE | | | |
 | ControlTypeRead | Where movement reads 2D/3D | new RE | | | |
 | MovementHeading | Stick to world direction | new RE | | | |
 | TargetSelect | Auto-aim pick | new RE | | | |
-| UnitsPerMetre, axes | World scale, which way is up, yaw zero | new RE | | | |
 
-"SH2EE" means SH2EE's own code finds it on that version. Nothing in this plugin has been run in game yet. Put your name or handle and the date in a cell when you confirm an entry in game.
+"static" means found and pattern-checked (exactly one match) in sh2pc.exe v1.0, sha256 `f31a221779fadca4dae8fe758546ecde8b88a88fa6e80fad7dee115d2ef620e8`, but not yet confirmed in game. "search" means there is no known address for that build, so the resolver looks for a unique match in the whole `.text`. Put your name or handle and the date in a cell when you confirm an entry in game.
 
-## What the plugin does until then
+## What the plugin does now
 
-It loads, logs every address it found or did not find to `sh2_ots.log`, and stays off. The game runs stock. The camera turns on only when every required entry resolves. Required: every SH2EE entry except BoatFlag, FrameHook, JamesYaw, CameraTarget or ViewMatrix, and a nonzero `UnitsPerMetre` in `addresses.hpp`. The rest degrade gracefully and the log says how.
+Every required entry resolves on v1.0, so the camera runs. Required: every SH2EE entry except BoatFlag, plus FrameHook, JamesYaw, ViewMatrix and a nonzero `UnitsPerMetre`. The rest degrade gracefully and the log says how: no collision, no aim framing, the game's own auto-aim pick.
+
+## The v1.0 camera pipeline
+
+Traced statically on v1.0. Function addresses are v1.0; data addresses are the same at runtime since the exe has no relocations.
+
+- `0x5193A0` is the per-frame camera entry, called from every stage's update (23 call sites). It switches on the mode at `01F8DB60`: 0 runs the gameplay solver, 1 to 3 build a scripted camera from angles with `0x51FD60`. Values above 3 reset to 0. Every path ends with a tail jump to `0x51FE50`.
+- `0x51FA10` is the gameplay solver. It works on the struct at `01F811E0`: flags at +0x08 (`01F811E8`), eye at +0x5C (`01F8123C`), look-at target at +0x98 (`01F81278`), pitch and yaw at +0xB0 and +0xB4 (`01F81290`, `01F81294`), and its own camera matrix at +0xC0 (`01F812A0`).
+- `0x51EA30` commits the solver's matrix with `0x51FEA0(0, &matrix)`, which copies 16 floats to `01F8102C` and clears the flag at `01F81028`. Mode 3 is a handheld variant that adds noise first.
+- `0x51FE50` builds the drawn view: `0x5205F0` on the camera rig at `01F81000` (whose +0x24 points at `01F81028`), then copies the derived eye to `01F81150` and calls `0x5213F0` to pull pitch, yaw and roll back out into `01F81160`. Getters `0x51FD00` and `0x51FD30` hand those to the rest of the game (sound, effects and more; 37 and 4 call sites).
+- `0x51FFD0(target, eye)` is the game's own look-at builder, unused on this path, and the clearest statement of the convention: yaw = `atan2(dx, dz)`, pitch = `atan2(-dy, sqrt(dx*dx + dz*dz))`, rotation = `0x521320`, which is D3DX-style Rx(pitch) × Ry(yaw) with row vectors. Its rows are right, down, forward, and the eye is the translation row. That is exactly `View::world` in `camera.cpp`.
+- Helpers: `0x4482E0` sin, `0x4482F0` cos, `0x4482C0` atan2 of a vector's x and z, `0x4482D0` atan2, `0x448280` wraps an angle to -pi..pi, `0x447830` returns the frame time from `00932D48`.
+
+So the plugin hooks the start of `0x51FE50` and writes its matrix to `01F8102C` right before the view is built. The solver keeps running underneath and keeps its own state, which is why handing back to the game camera does not jump.
+
+## Live checks for the first test
+
+1. The camera turns on in normal gameplay and the log says "OTS camera on".
+2. Framing scale: the camera should sit just above James's shoulder, about 1.6 m back. If it sits near the floor, near his waist or far above him, UnitsPerMetre is wrong. Halve or double it and retest, or measure: James's Y at `01FB1020` should change by roughly 180 units per stair step at 1000 units per metre (Y goes down as he climbs).
+3. Mouse and right stick turn the camera; middle mouse and right-stick click swing it behind James.
+4. James's heading: recentre should land behind his back, not beside him. If it lands 90 or 180 degrees off, JamesYaw's convention is wrong.
+5. Culling: walk with the camera looking somewhere the fixed camera never looked. Missing walls, floors or enemies mean the visibility test does not follow the matrix; then CullView is needed.
+6. 2D movement: with 2D controls, push up. If James walks away from the camera, 2D movement already follows the matrix and ControlTypeRead is not needed. If he walks relative to where the fixed camera was, it is.
+7. Cutscenes, menus, doors and the boat hand back to the game camera and come back without a jump.
 
 ## Rules for filling an entry
 
@@ -57,11 +81,13 @@ Never commit `sh2pc.exe`, a dump of it, or a Cheat Engine table with Konami data
 
 ## Recommended order
 
-1. UnitsPerMetre and axes. Cheap, and every distance depends on it.
-2. JamesYaw.
-3. CameraTarget, and test strategy A by hand in Cheat Engine. If it works, ViewMatrix, CullView and MovementHeading are not needed.
-4. FrameHook. At this point the camera runs.
-5. AimState, SegmentQuery, ControlTypeRead, TargetSelect, JamesHealth, CameraMode.
+Done on v1.0: axes, JamesYaw, CameraTarget, ViewMatrix, FrameHook, CameraMode. Next:
+
+1. The live checks above, especially the world scale.
+2. AimState, then SegmentQuery (collision), since those change how the camera feels most.
+3. CullView or ControlTypeRead only if live checks 5 or 6 fail.
+4. TargetSelect, JamesHealth.
+5. Addresses for v1.1 and the Director's Cut, if someone with those builds tests and the whole-.text search fails.
 
 ## Entries
 
@@ -69,7 +95,9 @@ Never commit `sh2pc.exe`, a dump of it, or a Cheat Engine table with Konami data
 
 Constant in `addresses.hpp`, not an address. 0 keeps the camera off.
 
-Assumed, from SH3: Y points down, yaw 0 looks along +Z, yaw grows towards +X, angles in radians. SH3 uses 500 units per metre. SH2 does not have to match.
+Axes are confirmed from code on v1.0 (see the pipeline section): Y points down, yaw 0 looks along +Z, yaw grows towards +X, angles in radians, pitch positive looking up.
+
+Scale is provisionally 1000 units per metre. Evidence: the camera's default height constant is 1500 and its eye offset -1100 (`0x519380`, `0x519544`), and SH2EE checks James's Y between 1125 and 1575 on a cemetery slope. All of those read naturally as millimetres. Not yet measured.
 
 How: in the PH2 map editor, measure a standard door frame or a stair step in game units and compare with real sizes (a door is about 2.0 m, a step about 0.18 m). Cross-check in game: James's Y from `JamesPosX + 4` changes by about one step height per stair. Walk forward in a straight corridor and see which of X and Z changes. Jump down a level and confirm Y grows going down.
 
@@ -77,31 +105,31 @@ How: in the PH2 map editor, measure a standard door frame or a stair step in gam
 
 ### FrameHook
 
-Shape: the address of an `E8 rel32` call instruction in the main loop, after the game camera's update for the frame and before anything reads the camera for drawing, culling or movement. The callee is `void __cdecl f(void)`: no pushes right before the call, no `add esp` after it, nothing reads EAX after it.
+Found on v1.0: `0x51FE50`, the start of the view build. Shape: `__cdecl`, no arguments, reached by tail jumps from `0x5193A0`, so its EAX becomes `0x5193A0`'s return value. The plugin hooks it inline with MinHook, runs the camera, then calls the original and passes its return value through.
 
-The plugin replaces that call with its own function, calls the original first, then runs the camera.
+How it was found, to redo it on another build: follow the writes to the camera eye (CameraPosY - 4) to the solver, find the function that copies a matrix into the camera rig (`rep movsd` of 0x10 dwords after `mov edi, <matrix>`), then find what runs after the solver in the per-frame camera function.
 
 How: in x32dbg, hardware write breakpoint on the camera eye (CameraPosY - 4; the address is in the log). The function that writes it is the camera update. Walk up the call stack to the per-frame loop and look at the calls that follow the camera update. Pick one that fits the shape and runs every gameplay frame. Test: break there and change the eye in memory; the next drawn frame must show the change.
 
-### CameraTarget (strategy A)
+### CameraTarget
+
+Found on v1.0: `01F81278`. The plugin only reads it, to start the orbit where the game camera was looking. Writing eye and target was the original plan ("strategy A"), but the solver recomputes both from its own state every frame, so the matrix write is the cleaner hook.
 
 Shape: three floats, the game camera's look-at point, world units.
 
-Why it matters: if the game builds its view matrix, its culling volume and its 2D movement basis from eye plus target, writing both after the camera update moves all three at once. That removes ViewMatrix, CullView and MovementHeading from the list.
+How it was found: `0x519AA0` rebuilds a point from the eye, the pitch and yaw at `01F81290` and the distance from the eye to `01F81278`, and the solver's tail passes the eye and `01F81278` together to `0x51AE60`.
 
-How: look at the floats around the eye (CameraPosY - 4) and in the camera update function for a second vec3 that moves with what the camera looks at. In Cheat Engine, freeze eye and target to values of your choosing: if the view follows and the camera does not fight back within the frame, this is it. Check culling (no missing walls behind James) and 2D movement before calling strategy A done.
+### ViewMatrix and CullView
 
-### ViewMatrix and CullView (strategy B)
+Found on v1.0: `01F8102C`, the camera world matrix (camera to world, rows right, down, forward, eye). `ots.cpp` writes `View::world` there and clears the flag dword before it, as the game's own setter does. CullView stays empty unless the live check shows culling does not follow.
 
-Only needed if strategy A fails.
-
-Shape: 16 floats, row-major D3D view matrix (world to camera, row vectors). `ots.cpp` writes `View::view`. If SH2 stores the camera-to-world matrix instead, write `View::world`. CullView is the matrix or camera the visibility test reads; same layout assumed.
-
-How: break on `IDirect3DDevice8::SetTransform(D3DTS_VIEW)` in SH2EE's wrapper, see where the matrix comes from, and find where the game wrote it. For culling, the original game skips geometry the fixed camera never sees; look for the function that tests room or object bounds against a frustum and see which camera it reads.
+If culling does not follow: the original game skips geometry the fixed camera never sees. Look for the function that tests room or object bounds against a frustum and see which camera it reads. Start from `0x5205F0`, which builds the view from the camera rig, and from the callers of `0x51FD00` and `0x51FD30`.
 
 Risk from the spec stands: this is the riskiest part. Fallback order: feed the visibility test our camera, then widen the culling volume, then the room exclusion list.
 
 ### JamesYaw
+
+Found on v1.0: actor + 0x30. James's actor is at `01FB1000` (SH2EE's James position is actor + 0x1C), so the heading is `01FB1030`. The player pointer at `01FB7C80` (1417 code references) points at the actor. Evidence: +0x30 is the field most often fed to sin and cos and stored after the angle wrap, 14 times each; and at `0x535334` James moves by x += sin(+0x30) * v, z += cos(+0x30) * v. Same convention as the camera. The entry reuses SH2EE's James pattern with +0x30, so it works on any build where SH2EE finds James.
 
 Shape: one float, James's heading in the same convention as the camera yaw.
 
@@ -113,7 +141,7 @@ Shape: one float, at or below 0 when dead. Optional: without it, the input lock 
 
 ### CameraMode
 
-Shape: an int32 that holds one value while the game camera follows James freely and other values during scripted camera moves. Optional. When found, add the follow value as a constant next to UnitsPerMetre and check it in `inactive_reason()`.
+Found on v1.0: `01F8DB60`, 0 = gameplay solver, 1 to 3 = scripted. `inactive_reason()` hands back to the game camera for anything but 0. Scripted moves inside mode 0 (the solver's own camera zones) still get the OTS camera; the exclusion list covers those rooms.
 
 ### AimState
 
@@ -131,7 +159,9 @@ How: James's own movement has to stop at walls, so the player update calls it. F
 
 ### ControlTypeRead
 
-Shape: the code that reads the control type (ControlType, 0 = 3D, 1 = 2D) for movement. The plan is a hook that reports 2D while the camera is active, without writing the saved option. If SH2 reads the byte directly in several places rather than through one getter, list every site here and patch them all.
+Probably not needed: see live check 6. On v1.0 the control type byte (`01DBC008`) is read directly at about 30 sites in five instruction forms (`mov al`, `movzx`, `cmp byte`, `cmp reg`, `mov cl/dl`), most of them in James's input state machine around `0x556B00`-`0x559C00`. There is no single getter to hook. If 2D movement turns out to follow the matrix, 2D controls simply work and this entry goes away.
+
+Shape: the code that reads the control type (ControlType, 0 = 3D, 1 = 2D) for movement.
 
 Until it exists: 3D (rotational) controls work with the OTS camera as they are, since 3D movement is relative to James. 2D controls stay relative to the game's fixed camera. The plugin logs a note when the option is 2D. Do NOT work around this by writing 2D into ControlType: the game saves that byte with the options, and the spec says the saved option is never rewritten.
 

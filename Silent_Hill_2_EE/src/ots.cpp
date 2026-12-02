@@ -41,7 +41,11 @@ namespace ots
         rawmouse::Mode lastMouseMode = rawmouse::Mode::Off;
         LARGE_INTEGER frequency{}, lastTick{};
 
-        void(__cdecl* originalFrame)() = nullptr;
+        // The hooked function takes no arguments; its return value is passed
+        // through untouched because the camera function tail-jumps into it.
+        using FrameFn = uint32_t(__cdecl*)();
+        FrameFn originalFrame = nullptr;
+        constexpr float ResetAfterSeconds = 0.25f;
 
         template<class T>
         T read(Id id, T fallback = T())
@@ -60,16 +64,6 @@ namespace ots
             std::memcpy(&v.y, base + offsetBytes + 4, sizeof(float));
             std::memcpy(&v.z, base + offsetBytes + 8, sizeof(float));
             return v;
-        }
-
-        void write_vec3(Id id, int offsetBytes, const Vec3& v)
-        {
-            auto base = reinterpret_cast<uint8_t*>(sh2::get(id));
-            if (!base)
-                return;
-            std::memcpy(base + offsetBytes, &v.x, sizeof(float));
-            std::memcpy(base + offsetBytes + 4, &v.y, sizeof(float));
-            std::memcpy(base + offsetBytes + 8, &v.z, sizeof(float));
         }
 
         float seconds_since_last_tick()
@@ -112,6 +106,12 @@ namespace ots
             }
             if (read<uint32_t>(Id::LoadingScreen) != 0)
                 return "loading";
+            if (const int32_t mode = read<int32_t>(Id::CameraMode, sh2::CameraModeFollow);
+                mode != sh2::CameraModeFollow)
+            {
+                std::snprintf(text, sizeof(text), "scripted camera (mode %d)", mode);
+                return text;
+            }
             if (const uint32_t fade = read<uint32_t>(Id::TransitionState);
                 fade != sh2::FadeNone && fade != sh2::FadeFromBlack)
                 return "fading out";
@@ -145,22 +145,20 @@ namespace ots
             fovWritten = false;
         }
 
-        // Writes the camera into the game. Strategy A moves the game's own
-        // camera eye and target, so its view matrix, culling and 2D movement
-        // all follow. Strategy B overwrites the finished matrices instead.
+        // Writes the camera into the game: our camera-to-world matrix goes
+        // where the game's own camera setter (0x51FEA0 on v1.0) puts its
+        // matrix. FrameHook runs this just before the game builds the drawn
+        // view from it, and that view build also refreshes the camera position
+        // and angles other systems read (0x51FD00, 0x51FD30 on v1.0). The
+        // game camera's own eye, target and angles are left alone, so it keeps
+        // tracking James underneath and hands back without a jump.
         void apply(const View& v)
         {
-            if (sh2::has(Id::CameraTarget))
-            {
-                write_vec3(Id::CameraPosY, -4, v.eye);
-                write_vec3(Id::CameraTarget, 0, v.target);
-            }
-            else if (sh2::has(Id::ViewMatrix))
-            {
-                std::memcpy(sh2::ptr<float>(Id::ViewMatrix), v.view, sizeof(v.view));
-                if (sh2::has(Id::CullView))
-                    std::memcpy(sh2::ptr<float>(Id::CullView), v.view, sizeof(v.view));
-            }
+            auto matrix = sh2::ptr<float>(Id::ViewMatrix);
+            std::memcpy(matrix, v.world, sizeof(v.world));
+            *reinterpret_cast<uint32_t*>(reinterpret_cast<uint8_t*>(matrix) - 4) = 0;   // the setter clears this too
+            if (sh2::has(Id::CullView))
+                std::memcpy(sh2::ptr<float>(Id::CullView), v.view, sizeof(v.view));
 
             if (settings.fieldOfView > 0.0f && sh2::has(Id::CameraFov))
             {
@@ -186,6 +184,8 @@ namespace ots
         void tick()
         {
             const float dt = seconds_since_last_tick();
+            if (dt > ResetAfterSeconds)
+                camera.reset();   // frames were skipped: menu, loading or a pause
             const InputFrame in = read_input(settings, active, dt);
             if (rawmouse::mode() != lastMouseMode)
             {
@@ -244,6 +244,8 @@ namespace ots
             s.aiming = read<uint8_t>(Id::AimState) != 0;
             s.gameEye = read_vec3(Id::CameraPosY, -4);
             s.haveGameEye = sh2::has(Id::CameraPosY);
+            s.gameTarget = read_vec3(Id::CameraTarget, 0);
+            s.haveGameTarget = sh2::has(Id::CameraTarget);
 
             // No collision query found yet: the camera keeps its distance and
             // can clip into walls. Collision = 0 behaves the same.
@@ -256,10 +258,10 @@ namespace ots
             active = true;
         }
 
-        void __cdecl frame_detour()
+        uint32_t __cdecl frame_detour()
         {
-            originalFrame();
             tick();
+            return originalFrame();
         }
 
         // What the camera cannot run without. Logged by name when missing.
@@ -276,8 +278,8 @@ namespace ots
                 if (!sh2::has(id))
                     missing += std::string(missing.empty() ? "" : ", ") + sh2::name(id);
             }
-            if (!sh2::has(Id::CameraTarget) && !sh2::has(Id::ViewMatrix))
-                missing += std::string(missing.empty() ? "" : ", ") + "CameraTarget or ViewMatrix";
+            if (!sh2::has(Id::ViewMatrix))
+                missing += std::string(missing.empty() ? "" : ", ") + "ViewMatrix";
             if (!(sh2::UnitsPerMetre > 0.0f))
                 missing += std::string(missing.empty() ? "" : ", ") + "UnitsPerMetre";
             return missing.empty();
@@ -291,11 +293,12 @@ namespace ots
                 logfile::line("Note: aim state not found yet, so no aim framing and James does not turn to the camera");
             if (!sh2::has(Id::TargetSelect))
                 logfile::line("Note: auto-aim keeps the game's nearest-enemy pick");
-            if (!sh2::has(Id::CameraTarget) && !sh2::has(Id::CullView))
-                logfile::line("Note: culling still follows the game's camera, so walls or enemies may be missing");
-            if (!sh2::has(Id::ControlTypeRead) && read<uint8_t>(Id::ControlType) != sh2::ControlRotational)
-                logfile::line("Note: 2D controls stay relative to the game's camera until ControlTypeRead is found. "
-                              "Pick 3D controls in the game's options for now");
+            if (!sh2::has(Id::CameraMode))
+                logfile::line("Note: camera mode not found, so scripted camera moves are not detected");
+            if (read<uint8_t>(Id::ControlType) != sh2::ControlRotational)
+                logfile::line("Note: 2D controls are on. Whether 2D movement follows this camera is not confirmed yet. "
+                              "If pushing up does not move James away from the camera, pick 3D controls");
+            logfile::line("World scale: %.0f units per metre (provisional, see RE_NOTES.md)", sh2::UnitsPerMetre);
             if (!sh2::has(Id::BoatFlag))
                 logfile::line("Note: boat flag not found, so add 0x0E (the lake) to Exclude to keep the boat on the game camera");
             if (!sh2::has(Id::JamesHealth))
@@ -318,23 +321,14 @@ namespace ots
             return false;
         }
 
-        // FrameHook is the address of an E8 call in the main loop. We take
-        // the call over, run the original, then run the camera.
-        const auto site = reinterpret_cast<void*>(sh2::get(Id::FrameHook));
-        auto target = hook::branch_target(site);
-        if (!target || static_cast<const uint8_t*>(site)[0] != 0xE8)
+        // FrameHook is the start of the game's view build. An inline hook
+        // runs the camera first, then the original.
+        const auto target = reinterpret_cast<void*>(sh2::get(Id::FrameHook));
+        if (!hook::create(target, &frame_detour, &originalFrame) || !hook::apply())
         {
-            logfile::line("OTS camera stays off: FrameHook at %08X is not a call", static_cast<unsigned>(sh2::get(Id::FrameHook)));
+            logfile::line("OTS camera stays off: could not hook FrameHook at %08X", static_cast<unsigned>(sh2::get(Id::FrameHook)));
             return false;
         }
-        originalFrame = reinterpret_cast<void(__cdecl*)()>(target);
-        if (!hook::write_call(site, reinterpret_cast<const void*>(&frame_detour)))
-        {
-            logfile::line("OTS camera stays off: could not patch FrameHook");
-            return false;
-        }
-        if (!hook::apply())
-            logfile::line("Warning: queued hooks failed to apply");
 
         log_degraded();
         logfile::line("OTS camera installed (%s, %s shoulder)", modEnabled ? "on" : "off at start",

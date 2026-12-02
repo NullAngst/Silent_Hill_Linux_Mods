@@ -121,13 +121,46 @@ namespace sh2
               "66 89 72 FE", -0x3C, nullptr, 0, Kind::Pointer, 0xB2 },
 
             // ---- New reverse engineering, see RE_NOTES.md --------------------
-            { Id::FrameHook,       "FrameHook",       "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Code, 0 },
-            { Id::CameraTarget,    "CameraTarget",    "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Pointer, 0 },
-            { Id::ViewMatrix,      "ViewMatrix",      "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Pointer, 0 },
+            // Static RE on v1.0 (sh2pc.exe sha256 f31a2217...). v1.1 and DC have no
+            // known spot yet, so the resolver searches the whole .text for a
+            // unique match there.
+
+            // Start of the function that turns the committed camera matrix into
+            // the drawn view (0x51FE50 on v1.0). Every camera mode reaches it with
+            // a tail jump. We hook it and write our matrix before it runs.
+            { Id::FrameHook, "FrameHook", "new RE", "static: 1.0",
+              { 0x0051FE50, 0, 0 },
+              "68 ? ? ? ? E8 ? ? ? ? A1 ? ? ? ? 8B 0D ? ? ? ? 8B 15 ? ? ? ? A3 ? ? ? ? A1 ? ? ? ? 68 ? ? ? ? 68", 0, nullptr, 0, Kind::Code, 0 },
+
+            // Game camera look-at point, read from the solver's tail (0x51FC14):
+            // mov esi, eye / mov edi, target / call
+            { Id::CameraTarget, "CameraTarget", "new RE", "static: 1.0",
+              { 0x0051FC14, 0, 0 },
+              "BE ? ? ? ? BF ? ? ? ? E8 ? ? ? ? A1 ? ? ? ? 8B 54 24 20 25 80 00 00 00", 0, nullptr, 6, Kind::Pointer, 0 },
+
+            // Camera world matrix the view is built from, read from the setter
+            // at 0x51FEA0 (mov edi, matrix / rep movsd). The dword before it is
+            // a flag the setter clears.
+            { Id::ViewMatrix, "ViewMatrix", "new RE", "static: 1.0",
+              { 0x0051FEA0, 0, 0 },
+              "8B 44 24 04 56 8B 74 24 0C 57 B9 10 00 00 00 BF ? ? ? ? C7 05", 0, nullptr, 0x10, Kind::Pointer, 0 },
+
             { Id::CullView,        "CullView",        "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Pointer, 0 },
-            { Id::JamesYaw,        "JamesYaw",        "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Pointer, 0 },
+
+            // James's heading: same actor as SH2EE's James position (actor + 0x1C),
+            // field + 0x30. Radians, yaw 0 along +Z, growing towards +X.
+            { Id::JamesYaw, "JamesYaw", "new RE", "static: 1.0",
+              { 0x00538070, 0x005383A0, 0x00537CC0 },
+              "4A 8D 88 CC 02 00 00 89 88 94 01 00 00 8B C1 75 EF 33 C9 89 88 94 01 00 00 B8", -0x10, nullptr, 0, Kind::Pointer, 0x30 },
+
             { Id::JamesHealth,     "JamesHealth",     "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Pointer, 0 },
-            { Id::CameraMode,      "CameraMode",      "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Pointer, 0 },
+
+            // Camera mode switch in the per-frame camera function (0x5193A0):
+            // mov eax, [mode] / cmp eax, 3 / ja / jmp [table]. 0 = normal follow.
+            { Id::CameraMode, "CameraMode", "new RE", "static: 1.0",
+              { 0x005193A0, 0, 0 },
+              "81 EC 44 01 00 00 E8 ? ? ? ? A1 ? ? ? ? 83 F8 03 0F 87 ? ? ? ? FF 24 85", 0, nullptr, 0xC, Kind::Pointer, 0 },
+
             { Id::AimState,        "AimState",        "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Pointer, 0 },
             { Id::SegmentQuery,    "SegmentQuery",    "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Code, 0 },
             { Id::ControlTypeRead, "ControlTypeRead", "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Code, 0 },
