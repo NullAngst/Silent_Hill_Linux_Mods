@@ -1,5 +1,12 @@
 # Changes
 
+2026.12.02 - Turn with camera
+
+* New setting TurnWithCamera, on by default: while James walks or runs with the camera within 60 degrees of his back, turning the camera turns him by the same amount
+* Standing still, aiming, or with the camera at his side or in front, the camera still orbits freely
+
+Reasons for changes: second in-game test. Turning while walking meant turning both sticks at once.
+
 2026.12.02 - Camera fixes from the first in-game test
 
 * World scale corrected to 500 units per metre. The camera sat at twice the intended height and looked over James's head

@@ -12,6 +12,7 @@ Not in yet: collision (the camera can pass through walls), aim framing, James tu
 
 - The camera sits over James's right shoulder. The mouse or the right stick turns it.
 - Right-stick click or middle mouse swings it back behind James.
+- While James walks or runs with the camera behind him, turning the camera steers him. Standing still, the camera orbits freely.
 - Readying a weapon pulls the camera in to aim distance and turns James to face where the camera looks.
 - The game's own camera takes over for cutscenes, FMVs, menus, inventory, map, memos, save screens, item pickups, death, scripted camera moves, the boat, the game's search view and any room on your exclusion list.
 - Camera collision against walls, with an off switch.
@@ -68,6 +69,7 @@ All in `sh2_ots.ini`, read once when the game starts. Values outside the range g
 | `Smoothing` | 1 | 0, 1 | Ease distance, side and height changes |
 | `SmoothingSpeed` | 12 | 1 to 60 | How quickly the easing settles |
 | `Collision` | 1 | 0, 1 | Pull in front of walls. Turn off if it ever crashes |
+| `TurnWithCamera` | 1 | 0, 1 | While James walks or runs with the camera behind him, turning the camera turns him too. Standing still, or with the camera at his side or front, it orbits freely |
 | `[Input] MouseSensitivity` | 1.0 | 0.05 to 10 | |
 | `StickSensitivity` | 1.0 | 0.05 to 10 | |
 | `InvertX`, `InvertY` | 0 | 0, 1 | |
