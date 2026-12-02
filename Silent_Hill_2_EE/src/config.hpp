@@ -1,0 +1,49 @@
+// sh2_ots.ini, read once at load. Distances are in metres here and converted
+// to game units once, in camera.cpp.
+#pragma once
+
+#include <windows.h>
+#include <string>
+#include <vector>
+
+namespace ots
+{
+    struct Settings
+    {
+        // [Camera]
+        bool enabled = true;
+        float distance = 1.6f;
+        float height = 0.25f;
+        float shoulder = 0.45f;
+        float aimDistance = 0.9f;
+        float aimShoulder = 0.55f;
+        float fieldOfView = 0.0f;     // degrees, 0 = the game's
+        bool smoothing = true;
+        float smoothingSpeed = 12.0f;
+        bool collision = true;
+
+        // [Input]
+        float mouseSensitivity = 1.0f;
+        float stickSensitivity = 1.0f;
+        bool invertX = false;
+        bool invertY = false;
+        float stickDeadzone = 0.18f;
+
+        // [Keys]
+        int toggleKey = VK_F2;
+        int swapShoulderKey = VK_F3;
+
+        // [Rooms]
+        std::vector<int> excludedRooms;
+
+        // [Log]
+        bool log = true;
+    };
+
+    // Reads the INI beside the plugin. Missing file or keys keep the defaults.
+    // problems lists keys that were out of range or unreadable.
+    Settings load(const std::wstring& path, std::vector<std::wstring>& problems);
+
+    // "F2", "Q", "5", "Insert" and so on to a virtual-key code. 0 if unknown.
+    int key_from_name(const std::wstring& name);
+}

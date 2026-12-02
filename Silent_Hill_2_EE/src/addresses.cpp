@@ -1,0 +1,256 @@
+// Address table for sh2_ots.asi.
+//
+// Entries marked SH2EE reuse the byte patterns and per-version addresses from
+// Silent Hill 2 Enhancements (Patches/Common.cpp, Copyright (C) 2024 Elisha
+// Riedlinger, zlib license). Altered: rewritten as table entries for this
+// plugin's resolver. Version detection is SH2EE's GetGameVersion() from its
+// dllmain.cpp, unaltered in logic.
+//
+// Entries marked new RE have no pattern yet. Each one is filled in only after
+// its shape is confirmed and written down in RE_NOTES.md, since the code that
+// uses it assumes that shape. Until then the parts of the camera that need it
+// stay off and the log says which entry is missing.
+//
+// How an entry resolves:
+//   1. Check the pattern at the known address for the running version.
+//   2. If it moved, search 0x1000 bytes either side and take the closest hit.
+//   3. at = hit + delta. If verify is set, those bytes must be at "at".
+//   4. Code entries return "at". Pointer entries read a DWORD at
+//      at + readOffset and add post.
+
+#include "addresses.hpp"
+
+#include <cstring>
+
+#include "log.hpp"
+#include "pattern.hpp"
+
+namespace sh2
+{
+    namespace
+    {
+        enum class Kind { Code, Pointer };
+
+        struct Entry
+        {
+            Id id;
+            const char* name;
+            const char* source;      // "SH2EE" or "new RE"
+            const char* verified;    // versions checked in game, by whom
+            uint32_t at[3];          // v1.0, v1.1, DC; 0 = no known spot
+            const char* bytes;       // nullptr = not found yet
+            int delta;
+            const char* verify;      // bytes expected at hit + delta, or nullptr
+            int readOffset;
+            Kind kind;
+            int post;
+        };
+
+        // clang-format off
+        const Entry table[] =
+        {
+            // ---- From SH2EE ------------------------------------------------
+            // GetRoomIDPointer: cmp eax,4 / ja ... then cmp dword ptr [RoomID]
+            { Id::RoomId, "RoomId", "SH2EE", "SH2EE: 1.0, 1.1, DC",
+              { 0x0052A4A0, 0x0052A7D0, 0x0052A0F0 },
+              "83 F8 04 0F 87 CE 00 00 00", 0xD7, "83 3D", 2, Kind::Pointer, 0 },
+
+            // GetCutsceneIDPointer: function tail, then mov eax,[CutsceneID]
+            { Id::CutsceneId, "CutsceneId", "SH2EE", "SH2EE: 1.0, 1.1, DC",
+              { 0x004A0293, 0x004A0543, 0x0049FE03 },
+              "8B 56 08 89 10 5F 5E 5D 83 C4 50 C3", 0x1D, "A1", 1, Kind::Pointer, 0 },
+
+            // GetEventIndexPointer
+            { Id::EventIndex, "EventIndex", "SH2EE", "SH2EE: 1.0, 1.1, DC",
+              { 0x0043F28A, 0x0043F44A, 0x0043F44A },
+              "5E B8 01 00 00 00 5B C3 8B FF", -0x35, nullptr, 0, Kind::Pointer, 0 },
+
+            // GetMenuEventPointer
+            { Id::MenuEvent, "MenuEvent", "SH2EE", "SH2EE: 1.0, 1.1, DC",
+              { 0x0044765D, 0x004477FD, 0x004477FD },
+              "83 C4 04 33 F6 56 6A 01 68 F0 00 00 00 68 00 01 00 00 6A 1A 50 E8", -0x3E, nullptr, 0, Kind::Pointer, 0 },
+
+            // GetFullscreenImageEventPointer
+            { Id::FullscreenImageEvent, "FullscreenImageEvent", "SH2EE", "SH2EE: 1.0, 1.1, DC",
+              { 0x0048AFD6, 0x0048B276, 0x0048B486 },
+              "33 C0 85 C9 0F 94 C0 C3 90 90 D9 44 24 04 D8 64 24 0C D9 1D", -0x37, nullptr, 0, Kind::Pointer, 0 },
+
+            // GetLoadingScreenPointer
+            { Id::LoadingScreen, "LoadingScreen", "SH2EE", "SH2EE: 1.0, 1.1, DC",
+              { 0x00406C13, 0x00406C13, 0x00406C23 },
+              "DF E0 F6 C4 41 75 23 E8", 0x14, nullptr, 0, Kind::Pointer, 0 },
+
+            // GetTransitionStatePointer
+            { Id::TransitionState, "TransitionState", "SH2EE", "SH2EE: 1.0, 1.1, DC",
+              { 0x0048E87B, 0x0048EB1B, 0x0048ED2B },
+              "83 F8 19 7E 72 83 F8 1A 75 05 BF 01 00 00 00 39 1D", 0x2A, nullptr, 0, Kind::Pointer, 0 },
+
+            // GetJamesPosXPointer: X here, Y at +4, Z at +8
+            { Id::JamesPosX, "JamesPosX", "SH2EE", "SH2EE: 1.0, 1.1, DC",
+              { 0x00538070, 0x005383A0, 0x00537CC0 },
+              "4A 8D 88 CC 02 00 00 89 88 94 01 00 00 8B C1 75 EF 33 C9 89 88 94 01 00 00 B8", -0x10, nullptr, 0, Kind::Pointer, 0x1C },
+
+            // GetInGameCameraPosYPointer: Y here, X at -4, Z at +4
+            { Id::CameraPosY, "CameraPosY", "SH2EE", "SH2EE: 1.0, 1.1, DC",
+              { 0x005155ED, 0x0051591D, 0x0051523D },
+              "8B 08 8B 50 04 8B 40 08 89 44 24 0C A1", 0x17, nullptr, 0, Kind::Pointer, 0 },
+
+            // GetCameraFOVPointer
+            { Id::CameraFov, "CameraFov", "SH2EE", "SH2EE: 1.0, 1.1, DC",
+              { 0x0048978E, 0x00489A2E, 0x00489C3E },
+              "8D 7C 24 3C 50 F3 A5 E8", 0x0E, nullptr, 0, Kind::Pointer, 0 },
+
+            // GetControlTypePointer
+            { Id::ControlType, "ControlType", "SH2EE", "SH2EE: 1.0, 1.1, DC",
+              { 0x004676E9, 0x00467989, 0x00467B99 },
+              "83 C4 10 68 B8 01 00 00 6A 1E", 0x16, nullptr, 0, Kind::Pointer, 0 },
+
+            // GetSearchViewFlagPointer
+            { Id::SearchViewFlag, "SearchViewFlag", "SH2EE", "SH2EE: 1.0, 1.1, DC",
+              { 0x0051F7A2, 0x0051FAD2, 0x0051F3F2 },
+              "83 C4 08 5F 5E 83 C8 20 5D", 0x0A, nullptr, 0, Kind::Pointer, 1 },
+
+            // GetEnableInputPointer
+            { Id::EnableInput, "EnableInput", "SH2EE", "SH2EE: 1.0, 1.1, DC",
+              { 0x0048C005, 0x0048C2A5, 0x0048C4B5 },
+              "C1 E0 04 03 C1 8B 40 0C 8B F0", -0x12, nullptr, 0, Kind::Pointer, 0 },
+
+            // GetBoatFlagPointer. Short pattern, so only ever searched near its spot.
+            { Id::BoatFlag, "BoatFlag", "SH2EE", "SH2EE: 1.0, 1.1, DC",
+              { 0x005A58D1, 0x005A6181, 0x005A5AA1 },
+              "66 89 72 FE", -0x3C, nullptr, 0, Kind::Pointer, 0xB2 },
+
+            // ---- New reverse engineering, see RE_NOTES.md --------------------
+            { Id::FrameHook,       "FrameHook",       "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Code, 0 },
+            { Id::CameraTarget,    "CameraTarget",    "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Pointer, 0 },
+            { Id::ViewMatrix,      "ViewMatrix",      "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Pointer, 0 },
+            { Id::CullView,        "CullView",        "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Pointer, 0 },
+            { Id::JamesYaw,        "JamesYaw",        "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Pointer, 0 },
+            { Id::JamesHealth,     "JamesHealth",     "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Pointer, 0 },
+            { Id::CameraMode,      "CameraMode",      "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Pointer, 0 },
+            { Id::AimState,        "AimState",        "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Pointer, 0 },
+            { Id::SegmentQuery,    "SegmentQuery",    "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Code, 0 },
+            { Id::ControlTypeRead, "ControlTypeRead", "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Code, 0 },
+            { Id::MovementHeading, "MovementHeading", "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Code, 0 },
+            { Id::TargetSelect,    "TargetSelect",    "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Code, 0 },
+        };
+        // clang-format on
+
+        static_assert(sizeof(table) / sizeof(table[0]) == static_cast<size_t>(Id::Count),
+            "every Id needs exactly one table entry, in order");
+
+        Resolved results[static_cast<size_t>(Id::Count)];
+
+        uintptr_t resolve(const Entry& e, Version v, const pattern::Section& code)
+        {
+            const auto bytes = pattern::parse(e.bytes);
+            if (bytes.empty())
+                return 0;
+            const int slot = v == Version::V10 ? 0 : v == Version::V11 ? 1 : 2;
+            const uint32_t known = e.at[slot];
+
+            uint8_t* hit = nullptr;
+            if (known && pattern::matches(reinterpret_cast<void*>(known), bytes))
+                hit = reinterpret_cast<uint8_t*>(known);
+            else if (known)
+                hit = pattern::find_near(code, bytes, known, 0x1000, 0x1000);
+            else
+                hit = pattern::find_unique(code, bytes);
+            if (!hit)
+                return 0;
+            if (known && hit != reinterpret_cast<uint8_t*>(known))
+                logfile::line("  %s moved: expected %08X, found %08X", e.name, known, static_cast<unsigned>(reinterpret_cast<uintptr_t>(hit)));
+
+            uint8_t* at = hit + e.delta;
+            if (e.verify && !pattern::matches(at, pattern::parse(e.verify)))
+                return 0;
+            if (e.kind == Kind::Code)
+                return reinterpret_cast<uintptr_t>(at);
+
+            const uint8_t* source = at + e.readOffset;
+            if (!pattern::readable(source, sizeof(uint32_t)))
+                return 0;
+            uint32_t value = 0;
+            std::memcpy(&value, source, sizeof(value));
+            if (!value)
+                return 0;
+            return static_cast<uintptr_t>(value) + static_cast<uintptr_t>(e.post);
+        }
+    }
+
+    Version detect_version()
+    {
+        // SH2EE's check: the first jump table entries differ per build
+        const auto at = reinterpret_cast<const void*>(0x00401005);
+        if (!pattern::readable(at, 0x14))
+            return Version::Unknown;
+        if (std::memcmp(at, "\xE9\x56\x25\x00\x00\xE9\x71\x25\x00\x00\xE9\xFC\x69\x00\x00\xE9\x77\x06\x00\x00", 0x14) == 0)
+            return Version::V10;
+        if (std::memcmp(at, "\xE9\x56\x25\x00\x00\xE9\x71\x25\x00\x00\xE9\x9C\x6A\x00\x00\xE9\x77\x06\x00\x00", 0x14) == 0)
+            return Version::V11;
+        if (std::memcmp(at, "\xE9\x66\x25\x00\x00\xE9\x81\x25\x00\x00\xE9\xAC\x6A\x00\x00\xE9\x77\x06\x00\x00", 0x14) == 0)
+            return Version::DC;
+        return Version::Unknown;
+    }
+
+    const char* version_name(Version v)
+    {
+        switch (v)
+        {
+        case Version::V10: return "v1.0";
+        case Version::V11: return "v1.1";
+        case Version::DC: return "Director's Cut";
+        default: return "unknown";
+        }
+    }
+
+    void resolve_all(Version v)
+    {
+        auto code = pattern::section(nullptr, ".text");
+        if (!code.valid())
+            code = pattern::image(nullptr);
+        int found = 0, missing = 0, pendingCount = 0;
+        for (const auto& e : table)
+        {
+            auto& r = results[static_cast<size_t>(e.id)];
+            r.pending = (e.bytes == nullptr);
+            r.value = r.pending ? 0 : resolve(e, v, code);
+            if (r.pending)
+            {
+                ++pendingCount;
+                logfile::line("  %-20s not found yet (%s)", e.name, e.source);
+            }
+            else if (r.value)
+            {
+                ++found;
+                logfile::line("  %-20s %08X (%s)", e.name, static_cast<unsigned>(r.value), e.source);
+            }
+            else
+            {
+                ++missing;
+                logfile::line("  %-20s FAILED: pattern did not match (%s)", e.name, e.source);
+            }
+        }
+        logfile::line("Addresses: %d found, %d failed, %d not found yet", found, missing, pendingCount);
+    }
+
+    uintptr_t get(Id id)
+    {
+        return results[static_cast<size_t>(id)].value;
+    }
+
+    bool has(Id id)
+    {
+        return get(id) != 0;
+    }
+
+    bool pending(Id id)
+    {
+        return results[static_cast<size_t>(id)].pending;
+    }
+
+    const char* name(Id id)
+    {
+        return table[static_cast<size_t>(id)].name;
+    }
+}

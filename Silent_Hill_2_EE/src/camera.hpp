@@ -1,0 +1,90 @@
+// The over-the-shoulder camera itself: orbit, framing, smoothing and
+// collision. No game memory and no Windows calls in here, so it builds and
+// runs on its own (tests/camera_test.cpp does that on Linux).
+//
+// Design follows ThirteenAG's SH3 modern camera (WidescreenFixesPack,
+// source/SilentHill3.FusionFix/Camera.ixx, GPL-3.0), adapted for SH2 and to
+// take its numbers from sh2_ots.ini.
+//
+// World convention, until RE says otherwise (see RE_NOTES.md, "World units
+// and axes"): Y points down, yaw 0 looks along +Z, yaw grows towards +X,
+// pitch is positive looking up. These are SH3's conventions; SH2 shares the
+// engine lineage but this has not been measured yet.
+#pragma once
+
+#include <functional>
+
+namespace ots
+{
+    struct Vec3
+    {
+        float x = 0, y = 0, z = 0;
+    };
+
+    struct Framing
+    {
+        // All in metres; converted with unitsPerMetre inside update()
+        float distance, height, shoulder;
+        float aimDistance, aimShoulder;
+        bool smoothing;
+        float smoothingSpeed;
+        bool collision;
+        float unitsPerMetre;
+        float headHeight;   // metres from James's origin to the pivot, before Height is added
+    };
+
+    struct Look
+    {
+        float yaw = 0;        // radians to add this frame
+        float pitch = 0;      // radians to add this frame (positive looks up)
+        bool recentre = false;
+    };
+
+    struct Subject
+    {
+        Vec3 position;            // James's origin
+        float yaw = 0;            // James's heading
+        bool aiming = false;
+        Vec3 gameEye;             // where the game's own camera is
+        bool haveGameEye = false;
+    };
+
+    struct View
+    {
+        Vec3 eye, target, right, up, forward;
+        float yaw = 0, pitch = 0;
+        float world[16] = {};     // camera to world, row-major, translation in the last row
+        float view[16] = {};      // world to camera (the inverse), row-major
+    };
+
+    // Fraction of the segment from -> to that is free of level geometry, 0..1.
+    // Return a negative number when no query is available.
+    using SegmentFree = std::function<float(const Vec3& from, const Vec3& to)>;
+
+    class OtsCamera
+    {
+    public:
+        // Call every frame the camera is not driving the view.
+        void idle();
+
+        // Call every frame the camera drives the view. dt in seconds.
+        View update(const Framing& f, const Subject& s, const Look& look, float dt, bool rightShoulder,
+            const SegmentFree& freeFraction);
+
+        bool everActive() const { return haveOrbit_; }
+
+    private:
+        bool haveOrbit_ = false;
+        int idleFrames_ = 1000;
+        float yaw_ = 0, pitch_ = 0;
+        float distance_ = 0, shoulder_ = 0, height_ = 0;
+        float collision_ = 0;
+        float recentre_ = 0;
+    };
+
+    // Helpers, exposed for the test
+    float wrap_angle(float a);
+    float approach(float current, float target, float rate, float dt);
+    void basis(float yaw, float pitch, Vec3& right, Vec3& up, Vec3& forward);
+    float yaw_towards(const Vec3& from, const Vec3& to);
+}
