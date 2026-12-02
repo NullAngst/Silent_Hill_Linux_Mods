@@ -291,8 +291,19 @@ namespace sh3
             return h * 0.5f + (gs / 16.0f - 2048.0f) * boxH / 448.0f;
         }
 
-        float __cdecl gs_x(int gs) { return map_x(currentLayout, gs); }
-        float __cdecl gs_y(int gs) { return map_y(currentLayout, gs); }
+        // Menus = Fill: while no gameplay is on screen (title and main menu,
+        // pause, inventory, save and load), the 4:3 interface is scaled up to
+        // cover the screen, cropping its top and bottom
+        Layout2D layout_now()
+        {
+            if (currentLayout != Layout2D::Interface || !settings.fillMenus)
+                return currentLayout;
+            const bool menu = !addr.player || !*addr.player || (addr.pauseActive && *addr.pauseActive);
+            return menu ? Layout2D::Fill : Layout2D::Interface;
+        }
+
+        float __cdecl gs_x(int gs) { return map_x(layout_now(), gs); }
+        float __cdecl gs_y(int gs) { return map_y(layout_now(), gs); }
         float __cdecl gs_stretch_x(int gs) { return map_x(Layout2D::Stretch, gs); }
         float __cdecl gs_stretch_y(int gs) { return map_y(Layout2D::Stretch, gs); }
 
@@ -904,8 +915,10 @@ namespace sh3
             check(hook::Stub(blendY, 24).raw({ 0xDD, 0xD8, 0xDD, 0xD8 }).call(&blend_y).finish(), "BlendQuadY");
         }
 
-        logfile::line("Widescreen: starting at %dx%d, 3D at %dx%d, FOV x%.2f, cutscene borders %d, movies %s, %d problem(s)",
+        logfile::line("Widescreen: starting at %dx%d, 3D at %dx%d, FOV x%.2f, cutscene borders %d, movies %s, menus %s, "
+                      "full-screen images %s, %d problem(s)",
             screen.width, screen.height, screen.renderWidth, screen.renderHeight, settings.fovFactor, settings.cutsceneBorders,
-            settings.movies ? "fill the screen" : "in the 4:3 area", notSet);
+            settings.movies ? "fill the screen" : "in the 4:3 area", settings.fillMenus ? "fill" : "normal",
+            settings.fullscreenImages ? "fill" : "normal", notSet);
     }
 }

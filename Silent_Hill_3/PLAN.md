@@ -74,13 +74,16 @@ Status: **done** means built and in the zip, not yet checked in game. **Confirme
 | Feature | Status |
 |---|---|
 | Wish House, the typo fixes, the missing sewer text (English) | phase 4 |
-| PulseEvent replacement, audio sync, muted audio after a crash | phase 4 |
+| PulseEvent replacement | done |
+| Audio sync to frame rate, muted audio after a crash | phase 4 |
 | Reverb type and depth per map | phase 4 |
 | Credits and logo pictures at their real size, in 4:3 | phase 4 |
 | Process affinity | phase 4 |
 | Crash dumps | phase 4 |
-| Cheats: god mode, infinite items and ammo, costume password | phase 4 |
-| Save tools: unencrypted saves with backups, action and riddle level, extra options unlock | phase 4 |
+| God mode | done |
+| Cheats: infinite items and ammo, costume password | phase 4 |
+| Action and riddle level | done (set on a loaded game, kept by later saves) |
+| Save tools: unencrypted saves with backups, extra options unlock | phase 4 |
 | Restored dialogue and beta sounds, from files the player supplies | phase 4 |
 | New main menu background (unused Harry and Heather photo) | phase 4 |
 

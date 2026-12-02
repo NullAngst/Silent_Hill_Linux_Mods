@@ -16,7 +16,8 @@ namespace sh3
         float hudAspect = 0.0f;     // 0 = Auto: side HUD at the screen edge
         int cutsceneBorders = 3;    // 0 off, 1 letterbox, 2 pillarbox, 3 both
         int movies = 1;             // 0 in the 4:3 area, 1 fill the screen
-        bool fullscreenImages = false;
+        bool fullscreenImages = false;  // Fill: crop full-screen notes and pictures to fill the screen
+        bool fillMenus = false;         // Fill: crop menus, inventory and save/load to fill the screen
         bool vsync = false;         // wait for the monitor's refresh at Present
         bool pauseOnFocusLoss = true;
         bool confineCursor = true;
@@ -58,6 +59,12 @@ namespace sh3
         bool skipIntro = true;      // start at the title menu
         bool sh2References = true;  // keep the SH2 references in new games
         bool soundFixes = true;     // sounds without reverb when Wine has no DirectSound effects
+
+        // [Extras]
+        bool audioPulseFix = true;      // the sound worker never misses a wake-up
+        bool godMode = false;
+        int actionLevel = 0;            // 1 Easy, 2 Normal, 3 Hard, 4 to 13 Extreme 1 to X; 0 = the save's
+        int riddleLevel = 3;            // 0 Easy, 1 Normal, 2 Hard; 3 = the save's
 
         // [Checks]
         bool warnConflicts = true;

@@ -28,3 +28,17 @@ The same as SH2: 500 units = 1 m, Y points down, yaw 0 looks along +Z, radians, 
 ## Imports
 
 `sh3.exe` imports `d3d8.dll` and `DINPUT8.dll` statically, so both load before the entry point. `DSOUND.dll` is imported by ordinal 11 (`DirectSoundCreate8`). The registry functions are the four `ADVAPI32.dll` imports at `0x0068A000`.
+
+## Sound worker wake-ups
+
+- `0x61238D`: `CreateEventA(NULL, TRUE, FALSE, NULL)`, a manual-reset event stored at `0x07175DF8`.
+- The sound worker waits on it with `WaitForSingleObject(event, INFINITE)` at `0x612568`, `0x612AE1` and `0x613018`; the game wakes it with `PulseEvent` at `0x6124CC`, `0x612B7F` and `0x612DFE`.
+- PulseEvent only releases threads waiting at that moment, so a pulse while the worker is busy is lost. The fix turns the pulse into `SetEvent` and clears the event after the worker's wait returns.
+
+## Difficulty
+
+- `0x60D2A0`: new-game defaults. Riddle level at `0x070E66DF` (written 1, Normal), action level at `0x070E66DE` (written 2, Normal). Getters and setters at `0x60C360` to `0x60C3E5`. The game compares the action level with 2 and 3 (`0x60D3CB`, `0x60D3DF`). The values match Steam006's ActionLevel (1 Easy, 2 Normal, 3 Hard, 4 to 13 Extreme 1 to X) and RiddleLevel (0 to 2) settings; the log prints them to confirm.
+
+## Health
+
+- Heather's health is the float at player + 0x180 (`0x00898660`, SilentHillDatabase), damage taken at + 0x170.

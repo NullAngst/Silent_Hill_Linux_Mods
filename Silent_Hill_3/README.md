@@ -22,12 +22,13 @@ Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which 
 
 - **Any resolution, widescreen.** The 3D view widens (Hor+) to fit the screen, with an optional FOV multiplier for gameplay. Menus, text and the HUD stay in a centred 4:3 area, while fades, particles, blood and lens flares cover the whole screen.
 - **Borderless, window or full screen.** Borderless by default, covering the monitor. Alt+Enter switches between exclusive full screen and the window mode you picked. At the desktop's size, borderless and full screen look the same, so Alt+Enter only blinks the screen; it matters with `WindowMode = 1` and a set size. The 3D scene can render at its own size, smaller for speed or larger for sharpness.
-- **Menus stay 4:3.** The title menu, options and other full menus keep their 4:3 shape with black bars at the sides, on purpose, so they are not stretched.
+- **Menus stay 4:3.** The main menu, pause, inventory and save/load screens keep their 4:3 shape with black bars at the sides, on purpose: their art was drawn for 4:3, and filling the screen means cropping it, which looks odd. `Menus = Fill` does it anyway.
 - **Movies and cutscenes.** Movies keep their intended shape, fitted to the screen or to the 4:3 area. Cutscenes keep their original framing with borders, or fill the screen.
 - **Other frame limits.** Besides the game's own 60 and 30: any number, unlimited, or the monitor's rate. The game then runs on real time instead of fixed ticks. In-engine cutscenes keep the native pacing.
 - **Over-the-shoulder camera.** The same camera as `sh2_ots` for Silent Hill 2: right stick or mouse to look, movement relative to the camera, the camera steering Heather while she walks, collision with walls, a closer framing while aiming, and auto-aim that picks the enemy nearest the centre of the screen. Standing still the camera orbits Heather freely; moving, she goes where it faces. `GlueToCamera = 1` also turns her while standing. Right stick click or the middle mouse button swings it back behind her. Cutscenes, scripted camera moves, item and death cameras and menus keep the game's own camera. F2 switches to the game's camera and back, F3 swaps shoulders.
 - **Sharper effects.** Soft shadows, blur and depth of field, and the picture behind the pause screens render at modern sizes; the fog is finer; textures get anisotropic filtering. The green and purple specks on Father Vincent's glasses are painted over.
 - **Sticks that respond.** The game stacked two square dead zones and then jumped to 43 %. One round dead zone with smooth response replaces them. The button configuration screen names pad buttons instead of "btn02".
+- **Extras.** Steam006's PC Fix had these; ours come from our own reading of the game. A fix for the sound worker missing wake-ups, god mode, and setting the action and riddle levels of a loaded game (saves made after keep them). The log names the game's current levels whenever they change.
 - **Gamma in a window**, which Direct3D ignores otherwise, **pause in the background** and **the cursor kept inside the window**.
 
 `SH3Config.exe` is not needed any more: the screen size comes from `sh3_linux.ini`, and the game's own options screen lists every mode the monitor offers.
@@ -45,7 +46,8 @@ Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which 
 | Display | HudAspectRatio | Auto | Auto puts the side HUD at the screen edge; a ratio like `16:9` at the edge of a centred box that wide |
 | Display | CutsceneBorders | 3 | 0 off, 1 letterbox, 2 pillarbox, 3 both (original framing) |
 | Display | Movies | 1 | 0 inside the 4:3 area, 1 fit to the whole screen |
-| Display | FullscreenImages | 0 | 1 crops full-screen notes and pictures to fill the screen |
+| Display | FullscreenImages | Normal | Normal keeps full-screen notes and pictures 4:3; Fill crops their top and bottom to fill the screen |
+| Display | Menus | Normal | Normal keeps the main menu, pause, inventory and save/load 4:3; Fill scales them up to fill the screen, cropping top and bottom (not tested in game) |
 | Display | VSync | 0 | 1 waits for the monitor's refresh: no tearing, a little more input delay |
 | Display | PauseOnFocusLoss | 1 | Pause while another window is in front |
 | Display | ConfineCursor | 1 | Keep the cursor inside the window while it is in front |
@@ -67,6 +69,10 @@ Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which 
 | Quality | PauseScreenResolution | 1024 | The picture behind the pause screens; 0 = the game's |
 | Quality | FogDetail | 75 | Finer fog with higher values, up to 100; 0 = the game's |
 | Quality | AnisotropicFiltering | 16 | 0 off, 2, 4, 8 or 16 |
+| Extras | AudioWakeFix | 1 | The sound worker never misses a wake-up (replaces the game's PulseEvent) |
+| Extras | GodMode | 0 | Heather's health never goes down |
+| Extras | ActionLevel | 0 | 0 keeps the save's; 1 Easy, 2 Normal, 3 Hard, 4 to 13 Extreme 1 to X |
+| Extras | RiddleLevel | 3 | 3 keeps the save's; 0 Easy, 1 Normal, 2 Hard |
 | Fixes | FPSLimit | 60 | 60 or 30 keep the game's own pacing; any other number, 0 unlimited or -1 the monitor's rate run on real time |
 | Fixes | MirrorRoomCap | 1 | Hold 30 FPS in the Nightmare Hospital storeroom |
 | Fixes | SkipIntro | 1 | Start at the title menu, no logos or opening movie |

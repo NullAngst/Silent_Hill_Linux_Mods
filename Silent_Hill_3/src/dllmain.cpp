@@ -14,6 +14,7 @@
 #include "config.hpp"
 #include "crashlog.hpp"
 #include "display.hpp"
+#include "extras.hpp"
 #include "fixes.hpp"
 #include "hook.hpp"
 #include "ini.hpp"
@@ -68,6 +69,7 @@ extern "C" __declspec(dllexport) void WINAPI InitializeASI()
     sh3::install_widescreen(settings, addresses);
     sh3::install_quality(settings);
     sh3::install_camera(settings, addresses);
+    sh3::install_extras(settings, addresses);
     logfile::line(hook::apply() ? "Hooks applied" : "FAILED to apply hooks");
 }
 

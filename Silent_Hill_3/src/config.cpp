@@ -36,7 +36,21 @@ namespace sh3
         }
         s.cutsceneBorders = ini.integer(L"Display", L"CutsceneBorders", s.cutsceneBorders, 0, 3);
         s.movies = ini.integer(L"Display", L"Movies", s.movies, 0, 1);
-        s.fullscreenImages = ini.flag(L"Display", L"FullscreenImages", s.fullscreenImages);
+        // Normal or Fill (1 and 0 also work)
+        auto normalOrFill = [&](const wchar_t* key, bool& out)
+        {
+            const std::wstring v = ini.text(L"Display", key);
+            if (v.empty())
+                return;
+            if (_wcsicmp(v.c_str(), L"Fill") == 0 || v == L"1")
+                out = true;
+            else if (_wcsicmp(v.c_str(), L"Normal") == 0 || v == L"0")
+                out = false;
+            else
+                problems.push_back(std::wstring(L"Display.") + key + L" (Normal or Fill; using Normal)");
+        };
+        normalOrFill(L"FullscreenImages", s.fullscreenImages);
+        normalOrFill(L"Menus", s.fillMenus);
         s.vsync = ini.flag(L"Display", L"VSync", s.vsync);
         s.pauseOnFocusLoss = ini.flag(L"Display", L"PauseOnFocusLoss", s.pauseOnFocusLoss);
         s.confineCursor = ini.flag(L"Display", L"ConfineCursor", s.confineCursor);
@@ -93,6 +107,10 @@ namespace sh3
         s.skipIntro = ini.flag(L"Fixes", L"SkipIntro", s.skipIntro);
         s.sh2References = ini.flag(L"Fixes", L"SH2References", s.sh2References);
         s.soundFixes = ini.flag(L"Fixes", L"SoundFixes", s.soundFixes);
+        s.audioPulseFix = ini.flag(L"Extras", L"AudioWakeFix", s.audioPulseFix);
+        s.godMode = ini.flag(L"Extras", L"GodMode", s.godMode);
+        s.actionLevel = ini.integer(L"Extras", L"ActionLevel", s.actionLevel, 0, 13);
+        s.riddleLevel = ini.integer(L"Extras", L"RiddleLevel", s.riddleLevel, 0, 3);
         s.warnConflicts = ini.flag(L"Checks", L"WarnConflicts", s.warnConflicts);
         s.log = ini.flag(L"Log", L"Enabled", s.log);
 

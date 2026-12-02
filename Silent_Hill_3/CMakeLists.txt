@@ -5,6 +5,7 @@ add_asi_plugin(sh3_linux
     src/checks.cpp
     src/config.cpp
     src/display.cpp
+    src/extras.cpp
     src/fixes.cpp
     src/widescreen.cpp
     src/logic.cpp
