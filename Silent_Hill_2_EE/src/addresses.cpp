@@ -154,7 +154,11 @@ namespace sh2
               { 0x00538070, 0x005383A0, 0x00537CC0 },
               "4A 8D 88 CC 02 00 00 89 88 94 01 00 00 8B C1 75 EF 33 C9 89 88 94 01 00 00 B8", -0x10, nullptr, 0, Kind::Pointer, 0x30 },
 
-            { Id::JamesHealth,     "JamesHealth",     "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Pointer, 0 },
+            // James's health: same actor as SH2EE's James position, field + 0x13C.
+            // 0x589FF5 clamps it against 0.6 x the field at + 0x140 (max health).
+            { Id::JamesHealth, "JamesHealth", "new RE", "static: 1.0",
+              { 0x00538070, 0x005383A0, 0x00537CC0 },
+              "4A 8D 88 CC 02 00 00 89 88 94 01 00 00 8B C1 75 EF 33 C9 89 88 94 01 00 00 B8", -0x10, nullptr, 0, Kind::Pointer, 0x13C },
 
             // Camera mode switch in the per-frame camera function (0x5193A0):
             // mov eax, [mode] / cmp eax, 3 / ja / jmp [table]. 0 = normal follow.
@@ -162,11 +166,30 @@ namespace sh2
               { 0x005193A0, 0, 0 },
               "81 EC 44 01 00 00 E8 ? ? ? ? A1 ? ? ? ? 83 F8 03 0F 87 ? ? ? ? FF 24 85", 0, nullptr, 0xC, Kind::Pointer, 0 },
 
-            { Id::AimState,        "AimState",        "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Pointer, 0 },
-            { Id::SegmentQuery,    "SegmentQuery",    "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Code, 0 },
-            { Id::ControlTypeRead, "ControlTypeRead", "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Code, 0 },
-            { Id::MovementHeading, "MovementHeading", "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Code, 0 },
-            { Id::TargetSelect,    "TargetSelect",    "new RE", "none", { 0, 0, 0 }, nullptr, 0, nullptr, 0, Kind::Code, 0 },
+            // James's action state (01FB7CE4 on v1.0), from cmp dword ptr [state], 0x1C
+            // at 0x547070. 0x1A to 0x1C is the combat block the game checks
+            // together with the equipped weapon; read here as "weapon raised".
+            { Id::AimState, "AimState", "new RE", "static: 1.0",
+              { 0x00547070, 0, 0 },
+              "83 3D ? ? ? ? 1C 74 0A A1 ? ? ? ? A3 ? ? ? ? 0F B6 05", 0, nullptr, 2, Kind::Pointer, 0 },
+
+            // Line against level collision (cl_main.c), 0x526910 on v1.0. Found
+            // after the jump that ends the function before it, since the function
+            // after it (0x5269D0) starts with the same bytes. Result: + 0 hit flag,
+            // + 4 hit point, + 0x14 surface plane, + 0x24 face. James's floor probe
+            // at 0x52EF60 uses it the same way.
+            { Id::SegmentQuery, "SegmentQuery", "new RE", "static: 1.0",
+              { 0x00526903, 0, 0 },
+              "E9 ? ? ? ? 90 90 90 90 90 90 90 90 53 55 8B 6C 24 14 D9 45 00 56 57 8B 7C 24 20 D8 27 8B 5C 24 14", 0xD, nullptr, 0, Kind::Code, 0 },
+
+            // First auto-aim pick (0x542910 on v1.0), through its call at 0x534068:
+            // if James may target and has no target, target = pick(player).
+            { Id::TargetSelect, "TargetSelect", "new RE", "static: 1.0",
+              { 0x00534050, 0, 0 },
+              "A0 ? ? ? ? 84 C0 74 1C A1 ? ? ? ? 85 C0 75 13 A1 ? ? ? ? 50 E8 ? ? ? ? 83 C4 04 A3 ? ? ? ? C3", 0, nullptr, 0x18, Kind::CallTarget, 0 },
+            { Id::AimTarget, "AimTarget", "new RE", "static: 1.0",
+              { 0x00534050, 0, 0 },
+              "A0 ? ? ? ? 84 C0 74 1C A1 ? ? ? ? 85 C0 75 13 A1 ? ? ? ? 50 E8 ? ? ? ? 83 C4 04 A3 ? ? ? ? C3", 0, nullptr, 0x21, Kind::Pointer, 0 },
 
             // Rebuilds the projection matrix from the FOV value (0x5202B0 on
             // v1.0). No arguments. Every place the game changes the FOV calls it.

@@ -17,12 +17,10 @@ What the OTS camera needs from `sh2pc.exe`, what is already known, and how to fi
 | FovTarget | Per-zone FOV target, 01F8DAB0 | static RE | static | search | search |
 | CameraEyeGetter, CameraPointGetter | Camera getters 2D movement uses, 0x519B60 and 0x519AA0 | static RE | static | search | search |
 | CullView | Only if culling ignores ViewMatrix | new RE | | | |
-| JamesHealth | Dead check | new RE | | | |
-| AimState | Weapon readied | new RE | | | |
-| SegmentQuery | Ray against level collision | new RE | | | |
-| ControlTypeRead | Where movement reads 2D/3D | new RE | | | |
-| MovementHeading | Stick to world direction | new RE | | | |
-| TargetSelect | Auto-aim pick | new RE | | | |
+| JamesHealth | James actor + 0x13C, 01FB113C | static RE | static | same struct | same struct |
+| AimState | James action state 01FB7CE4, 0x1A to 0x1C | static RE | static | search | search |
+| SegmentQuery | Line query against level collision, 0x526910 | static RE | static | search | search |
+| TargetSelect, AimTarget | First auto-aim pick 0x542910, locked target 01FB80C4 | static RE | static | search | search |
 
 "static" means found and pattern-checked (exactly one match) in sh2pc.exe v1.0, sha256 `f31a221779fadca4dae8fe758546ecde8b88a88fa6e80fad7dee115d2ef620e8`, but not yet confirmed in game. "search" means there is no known address for that build, so the resolver looks for a unique match in the whole `.text`. Put your name or handle and the date in a cell when you confirm an entry in game.
 
@@ -84,13 +82,11 @@ Never commit `sh2pc.exe`, a dump of it, or a Cheat Engine table with Konami data
 
 ## Recommended order
 
-Done on v1.0: axes, JamesYaw, CameraTarget, ViewMatrix, FrameHook, CameraMode. Next:
+Done on v1.0: axes, scale, JamesYaw, CameraTarget, ViewMatrix, FrameHook, CameraMode, FOV, the camera getters, SegmentQuery, AimState, JamesHealth, TargetSelect. Next:
 
-1. The live checks above, especially the world scale.
-2. AimState, then SegmentQuery (collision), since those change how the camera feels most.
-3. CullView or ControlTypeRead only if live checks 5 or 6 fail.
-4. TargetSelect, JamesHealth.
-5. Addresses for v1.1 and the Director's Cut, if someone with those builds tests and the whole-.text search fails.
+1. Confirm in game: collision near walls and in tight rooms, the aim state values, the health log line, and the auto-aim pick with two enemies on screen.
+2. CullView only if walls, floors or enemies go missing with the camera somewhere the fixed camera never looked. Nothing missing so far.
+3. Addresses for v1.1 and the Director's Cut, if someone with those builds tests and the whole-.text search fails. Without those executables there is nothing to check the patterns against.
 
 ## Entries
 
@@ -140,7 +136,7 @@ How: SH2EE's James position is at actor base + 0x1C. The heading is very likely 
 
 ### JamesHealth
 
-Shape: one float, at or below 0 when dead. Optional: without it, the input lock and the game over event catch most of a death.
+Found on v1.0: actor + 0x13C (`01FB113C` for James), maximum at + 0x140. Evidence: `0x589FF5` compares the + 0x13C getter (`0x545310`) against 0.6 times + 0x140 and clamps to it; + 0x13C is also the actor field with the most float adds, subtracts and compares, as damage code would give it. The plugin logs health and maximum the first time the camera turns on; at full health they should match. Death hands back to the game camera when it reaches 0.
 
 ### CameraMode
 
@@ -148,21 +144,17 @@ Found on v1.0: `01F8DB60`, 0 = gameplay solver, 1 to 3 = scripted. `inactive_rea
 
 ### AimState
 
-Shape: a byte, nonzero while a weapon is readied. With it, the camera eases to AimDistance and AimShoulder and James turns to face where the camera looks.
-
-How: Cheat Engine changed/unchanged scans while readying and lowering a weapon. SH2EE's `GetWeaponRenderPointer` and `GetWeaponHandGripPointer` in `Patches/Common.cpp` point into the same area of memory.
+Found on v1.0: James's action state at `01FB7CE4` (read from `cmp dword ptr [state], 0x1C` at `0x547070`). It is the most checked state value in the player code (0x1C at 29 sites, 0x1A at 8); `0x535E64` treats 0x1A to 0x1C as one block together with the equipped weapon id at `01FB810C`. The plugin reads 0x1A to 0x1C as "weapon raised" and logs "Aim on/off (James state 0x..)" on every change. Confirm in the first test: ready a weapon, lower it, swing a melee weapon, fire a gun, and check which states show up. If firing or swinging shows a state outside 0x1A to 0x1C, widen `AimStateFirst`/`AimStateLast` in `addresses.hpp`.
 
 ### SegmentQuery
 
-Shape: a function that tests a segment against level collision and gives the hit point. FusionFix's SH3 version is `int* __cdecl SegmentQuery(int* result, void* ignore, const float* from, const float* to, int mask)`. SH2's will differ; write a small adapter in `ots.cpp` that turns it into `SegmentFree` (fraction of the segment that is free, 0 to 1, or negative when it cannot answer) and set `freeFraction` from it.
+Found on v1.0: `0x526910` in the collision module (`\projects\sh2pc\src\Collision\cl_main.c`, the assert path at `006CC758`; the module spans about `0x523000` to `0x528500`). Shape: `void __cdecl (Result*, float scratch, const vec4* from, const vec4* to)`. It clears `result->hit`, gathers the collision groups along the line (`0x526050` or `0x524370`), and tests faces with `0x523860`, keeping the hit nearest to `from`. The second argument's stack slot is used as the running squared distance, so callers pass anything there (James passes his actor). Result: + 0 hit flag (1), + 4 hit point (vec4), + 0x14 surface plane (from `0x529EC0`), + 0x24 face pointer.
 
-Collision was sh2cammod's main crash source. Validate every pointer before calling it, and keep the `Collision = 0` switch working.
+Proof of use: James's floor probe at `0x52EF60` casts from 0.5 m above his feet straight down and copies the hit's Y to his ground height (actor + 0xC8) and the plane to actor + 0xB8.
 
-How: James's own movement has to stop at walls, so the player update calls it. Follow the code from the position write (JamesPosX) back to where a proposed move gets clipped.
+The function right after it, `0x5269D0`, starts with the same bytes and tests with `0x524B60` instead, so the pattern anchors on the jump that ends the function before `0x526910`.
 
-### ControlTypeRead
-
-Not needed. On v1.0 the control type byte (`01DBC008`) is read directly at about 30 sites in five instruction forms, with no single getter. 2D movement turned out to take its camera reference from two getters instead (see MovementHeading), so redirecting those is enough.
+`segment_free()` in `ots.cpp` turns a hit into the free fraction of the line for the camera. Collision was sh2cammod's main crash source; `Collision = 0` turns this off completely.
 
 ### MovementHeading
 
@@ -174,9 +166,11 @@ Other callers of the getters, which also see our camera while it is active: `0x4
 
 3D controls do not use a camera at all: movement is along James's heading (actor + 0x30). `TurnWithCamera` writes that heading: James turns to the camera's direction when he starts walking forward, and camera turns steer him while latched.
 
-### TargetSelect
+### TargetSelect and AimTarget
 
-The auto-aim pick. FusionFix re-orders the game's candidate list by angle from the camera's forward before the game picks, then puts the list back. Same idea here once the SH2 function and its candidate list are known.
+Found on v1.0. When James may target (`01FB8105`) and has no target, `0x534050` calls `0x542910(player)` and stores the result in `01FB80C4` (AimTarget). `0x534080` switches targets left and right with `0x542AF0(player, ±1)`, and `0x556C70` turns James toward the target each frame while `01FB8107` is set.
+
+`0x542910` walks a candidate list at `01F96700`: 12-byte records, actor pointer first, `20 - [01D7F7C0]` of them. It takes the first enemy (type 0x2xx, not flagged 2 at + 0x148) that `0x542410` reports as targetable (state 3); `0x542410` reads the actor from the same record by index. The list comes pre-sorted, so its order is the priority. The plugin hooks `0x542910`, and while it drives the view it reorders the records by angle from the camera's forward for that one call, then puts them back. The game's own checks still decide who can be targeted. Switching targets is unchanged.
 
 ## FOV
 
