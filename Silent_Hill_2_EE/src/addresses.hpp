@@ -44,6 +44,8 @@ namespace sh2
         ControlTypeRead,        // code, where movement reads the control type
         MovementHeading,        // code, stick vector rotated into a world direction
         TargetSelect,           // function, auto-aim target pick
+        ProjectionUpdate,       // function, rebuilds the projection after the FOV value changes
+        FovTarget,              // float, the FOV value the game camera is easing towards
 
         Count
     };
@@ -68,12 +70,14 @@ namespace sh2
         return reinterpret_cast<T*>(get(id));
     }
 
-    // World scale. Not an address, but the same kind of unknown. 1000 is
-    // provisional: SH2's camera constants (1500 default height, -1100 eye
-    // offset) and SH2EE's height checks all read as millimetres. Confirm with
-    // the staircase measurement in RE_NOTES.md. Axes are confirmed from code:
-    // Y down, yaw 0 along +Z growing towards +X, pitch positive looking up.
-    constexpr float UnitsPerMetre = 1000.0f;
+    // World scale: 500 units per metre, the same as SH3. The game's own chase
+    // camera aims 937.5 and 812.5 units above James's feet, which is head
+    // height at this scale, and the first in-game test with 1000 put the
+    // camera at twice the intended height. Axes are confirmed from code: Y
+    // down, yaw 0 along +Z growing towards +X, pitch positive looking up.
+    constexpr float UnitsPerMetre = 500.0f;
+    // The game's default FOV value (a projection distance), from 0x51D2C1.
+    constexpr float DefaultFov = 448.0f;
     constexpr int32_t CameraModeFollow = 0;
 
     // Values the game uses, from SH2EE's Patches.h

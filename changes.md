@@ -1,5 +1,15 @@
 # Changes
 
+2026.12.02 - Camera fixes from the first in-game test
+
+* World scale corrected to 500 units per metre. The camera sat at twice the intended height and looked over James's head
+* Distance default is now 3.2 m, the framing that looked right in the first test, now in real metres
+* The FOV is held steady while the OTS camera is on. The game zooms per camera angle, which made the view zoom whenever the fixed camera would have cut
+* The camera keeps its angle through menus, prompts and alt-tab, and only starts again from the game camera's view after a room change, cutscene, scripted camera move, load or toggle
+* Removed the frame-hitch reset, which could swing the view on a stutter
+
+Reasons for changes: first in-game test on v1.0 under GE-Proton11-1. The hooks worked; the framing and zoom did not.
+
 2026.12.02 - Backend overhaul
 
 * Found the camera pipeline in sh2pc.exe v1.0 by static analysis: the view build (FrameHook), the camera world matrix (ViewMatrix), the game camera's look-at point (CameraTarget), the camera mode switch (CameraMode) and James's heading (JamesYaw)
