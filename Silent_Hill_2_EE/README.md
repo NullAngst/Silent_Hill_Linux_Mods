@@ -2,9 +2,9 @@
 
 An over-the-shoulder camera for Silent Hill 2 Enhanced Edition, made to run under Wine in Bottles first and on Windows too. It is for people who want to play SH2 with a third-person camera behind James instead of the fixed angles, without the crashes sh2cammod has under Wine.
 
-## Status: in testing
+## Status: working on v1.0
 
-On v1.0 of `sh2pc.exe` the camera, controls, collision, aim framing and auto-aim run. The hooks were found by static analysis of v1.0, and everything up to turn-with-camera has been tested in game under GE-Proton11-1. v1.1 and the Director's Cut fall back to searching for the same code, which may or may not find it; the log says which. [src/RE_NOTES.md](src/RE_NOTES.md) has the details.
+On v1.0 of `sh2pc.exe` everything below runs and has been played: the camera, glued and free-orbit controls, collision, aim framing, auto-aim and the hand-offs to the game camera. The hooks were found by static analysis of v1.0. v1.1 and the Director's Cut fall back to searching for the same code, which may or may not find it; the log says which. Reports from those builds are welcome. [src/RE_NOTES.md](src/RE_NOTES.md) has the details.
 
 ## What it does
 
@@ -114,7 +114,9 @@ Open an issue at [github.com/NullAngst/Silent_Hill_Linux_Mods/issues](https://gi
 
 ## Tested on
 
-Nothing yet. The plan is Kubuntu (KDE Plasma, Wayland) with an RX 6600 on Mesa RADV, Flatpak Bottles with the default runner on both WineD3D and DXVK, then Windows 10 or 11. Steam Deck and Nvidia are untested.
+- Kubuntu (KDE Plasma, Wayland), AMD RX 6600 on Mesa RADV, Flatpak Bottles with GE-Proton11-1 (Wine 11.0), WineD3D, SH2EE 3.0, `sh2pc.exe` v1.0, mouse and keyboard plus pad through Xidi.
+
+Not tested yet: DXVK, Windows 10 or 11, v1.1, the Director's Cut, Steam Deck, Nvidia.
 
 ## Credits and license
 

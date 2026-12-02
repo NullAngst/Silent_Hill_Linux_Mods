@@ -7,11 +7,11 @@ What the OTS camera needs from `sh2pc.exe`, what is already known, and how to fi
 | Entry | What | Source | v1.0 | v1.1 | DC |
 |---|---|---|---|---|---|
 | RoomId, CutsceneId, EventIndex, MenuEvent, FullscreenImageEvent, LoadingScreen, TransitionState, JamesPosX, CameraPosY, CameraFov, ControlType, SearchViewFlag, EnableInput, BoatFlag | Game state and positions | SH2EE patterns | resolved in game, GE-Proton11-1 | SH2EE | SH2EE |
-| FrameHook | Start of the view build, 0x51FE50 | static RE | camera drives the view, 2026.12.02 | search | search |
-| ViewMatrix | Camera world matrix, 01F8102C | static RE | static | search | search |
-| CameraTarget | Game camera look-at, 01F81278 | static RE | static | search | search |
-| CameraMode | Camera mode switch, 01F8DB60 | static RE | static | search | search |
-| JamesYaw | James actor + 0x30, 01FB1030 | static RE | static | same struct | same struct |
+| FrameHook | Start of the view build, 0x51FE50 | static RE | in game, 2026.12.02 | search | search |
+| ViewMatrix | Camera world matrix, 01F8102C | static RE | in game, 2026.12.02 | search | search |
+| CameraTarget | Game camera look-at, 01F81278 | static RE | in game, 2026.12.02 | search | search |
+| CameraMode | Camera mode switch, 01F8DB60 | static RE | in game, 2026.12.02 | search | search |
+| JamesYaw | James actor + 0x30, 01FB1030 | static RE | in game, 2026.12.02 | same struct | same struct |
 | UnitsPerMetre | 500 | static evidence + first test | first test | | |
 | ProjectionUpdate | Rebuilds projection after an FOV change, 0x5202B0 | static RE | static | search | search |
 | FovTarget | Per-zone FOV target, 01F8DAB0 | static RE | static | search | search |
@@ -20,7 +20,7 @@ What the OTS camera needs from `sh2pc.exe`, what is already known, and how to fi
 | JamesHealth | James actor + 0x13C, 01FB113C | static RE | 200 of 200 and 100 of 100 logged, 2026.12.02 | same struct | same struct |
 | AimState | James action state 01FB7CE4, 0x1A = weapon raised | static RE | 0x1A confirmed, 2026.12.02 | search | search |
 | SegmentQuery | Line query against floors, 0x526910 | static RE | floors stop the camera, 2026.12.02 | search | search |
-| LineQuery | Full line query (walls), 0x526A90 | static RE | static | search | search |
+| LineQuery | Full line query (walls), 0x526A90 | static RE | in game, 2026.12.02 | search | search |
 | TargetSelect, AimTarget | First auto-aim pick 0x542910, locked target 01FB80C4 | static RE | static | search | search |
 
 "static" means found and pattern-checked (exactly one match) in sh2pc.exe v1.0, sha256 `f31a221779fadca4dae8fe758546ecde8b88a88fa6e80fad7dee115d2ef620e8`, but not yet confirmed in game. "search" means there is no known address for that build, so the resolver looks for a unique match in the whole `.text`. Put your name or handle and the date in a cell when you confirm an entry in game.

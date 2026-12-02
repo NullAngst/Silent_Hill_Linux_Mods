@@ -1,5 +1,13 @@
 # Changes
 
+2026.12.02 - Docs and log
+
+* The re-orbit log line says "behind James" in glued mode instead of claiming it starts from the game camera's view
+* README status and Tested on now reflect the v1.0 play-testing on Kubuntu with GE-Proton11-1
+* RE_NOTES marks the hooks confirmed in game
+
+Reasons for changes: everything was confirmed working in game; the docs and one log line still described earlier states.
+
 2026.12.02 - Glue James to the camera
 
 * New setting GlueToCamera, on by default: with 3D controls James always faces where the camera looks, standing or walking, with a quick smooth turn. Walking from against a wall or object now goes where the camera looks
