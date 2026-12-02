@@ -44,12 +44,12 @@ Status: **done** means built and in the zip, not yet checked in game. **Confirme
 
 | Feature | Was in | Ours from | Status |
 |---|---|---|---|
-| Over-the-shoulder camera with our SH2 framing | FusionFix | sh2_ots camera (common/camera.cpp), FusionFix's hook points | phase 2 |
-| Camera-relative movement, steering | FusionFix | FusionFix port | phase 2 |
-| Glue: Heather faces the camera when standing | New | Own (`logic.cpp`, tested) | logic done |
-| Wall collision | FusionFix | Our camera, game's segment query | phase 2 |
-| Aim framing, centre-weighted auto-aim, facing while aiming | FusionFix | FusionFix port | phase 2 |
-| Raw Input mouse, right stick | FusionFix | Our common/rawmouse and common/pad | phase 2 |
+| Over-the-shoulder camera with our SH2 framing | FusionFix | sh2_ots camera (common/camera.cpp), FusionFix's hook points | done |
+| Camera-relative movement, steering | FusionFix | FusionFix port | done |
+| Glue: Heather faces the camera when standing | New | Own (`logic.cpp`, tested) | done |
+| Wall collision | FusionFix | Our camera, game's segment query | done |
+| Aim framing, centre-weighted auto-aim, facing while aiming | FusionFix | FusionFix port | done |
+| Mouse (the game's own DirectInput mouse), right stick | FusionFix | Own, common/pad | done |
 
 ## Phase 3: quality and input
 

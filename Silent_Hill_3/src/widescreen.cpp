@@ -648,8 +648,8 @@ namespace sh3
         logfile::line("Widescreen:");
 
         // Starting size
-        screen.width = s.width;
-        screen.height = s.height;
+        screen.width = s.screenWidth;
+        screen.height = s.screenHeight;
         if (s.windowMode == 2 || screen.width <= 0 || screen.height <= 0 || screen.width > 16384 || screen.height > 16384)
             display::desktop_size(screen.width, screen.height);
         if (screen.width <= 0 || screen.height <= 0)

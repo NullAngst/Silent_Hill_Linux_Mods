@@ -10,7 +10,7 @@ namespace sh3
     {
         // [Display]
         int windowMode = 2;         // 0 full screen, 1 window, 2 borderless
-        int width = 0, height = 0;  // 0 = the desktop's
+        int screenWidth = 0, screenHeight = 0;  // 0 = the desktop's
         int renderWidth = 0, renderHeight = 0;  // 0 = the same as the screen
         float fovFactor = 1.0f;     // gameplay FOV multiplier, 0.5 to 2
         float hudAspect = 0.0f;     // 0 = Auto: side HUD at the screen edge
@@ -19,6 +19,30 @@ namespace sh3
         bool fullscreenImages = false;
         bool pauseOnFocusLoss = true;
         bool confineCursor = true;
+
+        // [Camera]
+        bool camera = true;             // the over-the-shoulder camera; F2 flips it in game
+        float distance = 3.2f;          // metres behind Heather
+        float height = 0.25f;           // metres above shoulder height
+        float shoulder = 0.45f;         // metres to the side, negative = left
+        float aimDistance = 0.9f;
+        float aimShoulder = 0.55f;
+        float fieldOfView = 0.0f;       // vertical degrees, 0 = the game's own
+        bool smoothing = true;
+        float smoothingSpeed = 12.0f;
+        bool collision = true;
+        bool glueToCamera = true;       // Heather turns to face where the camera looks
+
+        // [Input]
+        float mouseSensitivity = 1.0f;
+        float stickSensitivity = 1.0f;
+        bool invertX = false;
+        bool invertY = false;
+        float stickDeadzone = 0.18f;
+
+        // [Keys]
+        int toggleKey = 0x71;           // F2
+        int swapShoulderKey = 0x72;     // F3
 
         // [Fixes]
         int fpsLimit = 60;          // frames per second; 0 unlimited, -1 the monitor's rate

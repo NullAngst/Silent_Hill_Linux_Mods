@@ -8,6 +8,7 @@ add_asi_plugin(sh3_linux
     src/fixes.cpp
     src/widescreen.cpp
     src/logic.cpp
+    src/ots.cpp
 )
 target_include_directories(sh3_linux PRIVATE src)
 

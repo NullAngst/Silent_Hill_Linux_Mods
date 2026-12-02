@@ -1,6 +1,7 @@
 #include "config.hpp"
 
 #include "ini.hpp"
+#include "keys.hpp"
 
 #include <cwchar>
 
@@ -17,8 +18,8 @@ namespace sh3
         }
 
         s.windowMode = ini.integer(L"Display", L"WindowMode", s.windowMode, 0, 2);
-        s.width = ini.integer(L"Display", L"Width", s.width, 0, 16384);
-        s.height = ini.integer(L"Display", L"Height", s.height, 0, 16384);
+        s.screenWidth = ini.integer(L"Display", L"Width", s.screenWidth, 0, 16384);
+        s.screenHeight = ini.integer(L"Display", L"Height", s.screenHeight, 0, 16384);
         s.renderWidth = ini.integer(L"Display", L"RenderWidth", s.renderWidth, 0, 16384);
         s.renderHeight = ini.integer(L"Display", L"RenderHeight", s.renderHeight, 0, 16384);
         s.fovFactor = ini.number(L"Display", L"FOVFactor", s.fovFactor, 0.5f, 2.0f);
@@ -38,6 +39,42 @@ namespace sh3
         s.fullscreenImages = ini.flag(L"Display", L"FullscreenImages", s.fullscreenImages);
         s.pauseOnFocusLoss = ini.flag(L"Display", L"PauseOnFocusLoss", s.pauseOnFocusLoss);
         s.confineCursor = ini.flag(L"Display", L"ConfineCursor", s.confineCursor);
+
+        s.camera = ini.flag(L"Camera", L"Enabled", s.camera);
+        s.distance = ini.number(L"Camera", L"Distance", s.distance, 0.3f, 6.0f);
+        s.height = ini.number(L"Camera", L"Height", s.height, -1.0f, 1.5f);
+        s.shoulder = ini.number(L"Camera", L"Shoulder", s.shoulder, -1.5f, 1.5f);
+        s.aimDistance = ini.number(L"Camera", L"AimDistance", s.aimDistance, 0.3f, 6.0f);
+        s.aimShoulder = ini.number(L"Camera", L"AimShoulder", s.aimShoulder, -1.5f, 1.5f);
+        s.fieldOfView = ini.number(L"Camera", L"FieldOfView", s.fieldOfView, 0.0f, 110.0f);
+        if (s.fieldOfView > 0.0f && s.fieldOfView < 30.0f)
+        {
+            problems.push_back(L"Camera.FieldOfView (below 30, raised to 30)");
+            s.fieldOfView = 30.0f;
+        }
+        s.smoothing = ini.flag(L"Camera", L"Smoothing", s.smoothing);
+        s.smoothingSpeed = ini.number(L"Camera", L"SmoothingSpeed", s.smoothingSpeed, 1.0f, 60.0f);
+        s.collision = ini.flag(L"Camera", L"Collision", s.collision);
+        s.glueToCamera = ini.flag(L"Camera", L"GlueToCamera", s.glueToCamera);
+
+        s.mouseSensitivity = ini.number(L"Input", L"MouseSensitivity", s.mouseSensitivity, 0.05f, 10.0f);
+        s.stickSensitivity = ini.number(L"Input", L"StickSensitivity", s.stickSensitivity, 0.05f, 10.0f);
+        s.invertX = ini.flag(L"Input", L"InvertX", s.invertX);
+        s.invertY = ini.flag(L"Input", L"InvertY", s.invertY);
+        s.stickDeadzone = ini.number(L"Input", L"StickDeadzone", s.stickDeadzone, 0.0f, 0.9f);
+
+        auto key = [&](const wchar_t* name, int& out)
+        {
+            const std::wstring text = ini.text(L"Keys", name);
+            if (text.empty())
+                return;
+            if (const int vk = keys::from_name(text))
+                out = vk;
+            else
+                problems.push_back(std::wstring(L"Keys.") + name + L" (unknown key " + text + L")");
+        };
+        key(L"Toggle", s.toggleKey);
+        key(L"SwapShoulder", s.swapShoulderKey);
 
         s.fpsLimit = ini.integer(L"Fixes", L"FPSLimit", s.fpsLimit, -1, 1000);
         if (s.fpsLimit > 0 && s.fpsLimit < 30)

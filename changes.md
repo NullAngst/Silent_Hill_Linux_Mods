@@ -1,5 +1,15 @@
 # Changes
 
+2026.12.02 - SH3 phase 2: over-the-shoulder camera
+
+* sh2_ots's camera now drives SH3, with the same settings: distance, height, shoulder, aim framing, FOV, smoothing, collision, glue, mouse and stick sensitivity, invert, dead zone, F2 toggle and F3 shoulder swap
+* Hooks at the places SilentHill3.FusionFix's modern camera found: the end of the game's camera update, camera-relative controls and heading, auto-aim nearest the screen's centre, facing while aiming with no target, the game's segment query for collision
+* The mouse comes from the game's own DirectInput mouse, whose movement the game stops seeing while the camera runs; the right stick from XInput, centred for the game's search view; the search view button is the camera's recentre
+* Glue: standing still, Heather turns to face where the camera looks, backing off whenever she moves, the stick is pushed or the game turns her itself; the log notes it if the game keeps undoing it
+* The cutscene, scripted, item, death and menu cameras stay the game's own
+
+Reasons for changes: phase 2 of the plan, the same camera style as the SH2 mod.
+
 2026.12.02 - SH3 display test results
 
 * The Display log line no longer reports "PARTLY SET" for MoveWindow, which sh3.exe never imports

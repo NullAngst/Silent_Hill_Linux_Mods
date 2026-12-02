@@ -2,7 +2,7 @@
 
 sh3_linux is one patch of our own for the PC version of Silent Hill 3, built to run well under Wine in Bottles and still fine on Windows. It replaces both Steam006's PC Fix and SilentHill3.FusionFix.
 
-It lands in phases. Phase 1 (confirmed in game) makes the game start, pace and sound right, and install with one script. Phase 1b, in this build and not yet tested in game, adds the display: any resolution, widescreen, window modes, HUD, movies and cutscene borders. The over-the-shoulder camera, quality settings and Steam006's extras follow. [PLAN.md](PLAN.md) lists every feature of both old patches and where each one stands.
+It lands in phases. Phase 1 makes the game start, pace and sound right, and install with one script. Phase 1b adds the display: any resolution, widescreen, window modes, HUD, movies and cutscene borders. Both are confirmed in game. Phase 2, in this build and not yet tested in game, adds the over-the-shoulder camera. Quality settings and Steam006's extras follow. [PLAN.md](PLAN.md) lists every feature of both old patches and where each one stands.
 
 Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which does everything below for you.
 
@@ -25,6 +25,7 @@ Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which 
 - **Menus stay 4:3.** The title menu, options and other full menus keep their 4:3 shape with black bars at the sides, on purpose, so they are not stretched.
 - **Movies and cutscenes.** Movies keep their intended shape, fitted to the screen or to the 4:3 area. Cutscenes keep their original framing with borders, or fill the screen.
 - **Other frame limits.** Besides the game's own 60 and 30: any number, unlimited, or the monitor's rate. The game then runs on real time instead of fixed ticks. In-engine cutscenes keep the native pacing.
+- **Over-the-shoulder camera.** The same camera as `sh2_ots` for Silent Hill 2: right stick or mouse to look, movement relative to the camera, the camera steering Heather while she walks, collision with walls, a closer framing while aiming, and auto-aim that picks the enemy nearest the centre of the screen. Standing still, Heather turns to face where the camera looks (`GlueToCamera`). Right stick click or the middle mouse button swings it back behind her. Cutscenes, scripted camera moves, item and death cameras and menus keep the game's own camera. F2 switches to the game's camera and back, F3 swaps shoulders.
 - **Gamma in a window**, which Direct3D ignores otherwise, **pause in the background** and **the cursor kept inside the window**.
 
 `SH3Config.exe` is not needed any more: the screen size comes from `sh3_linux.ini`, and the game's own options screen lists every mode the monitor offers.
@@ -45,6 +46,19 @@ Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which 
 | Display | FullscreenImages | 0 | 1 crops full-screen notes and pictures to fill the screen |
 | Display | PauseOnFocusLoss | 1 | Pause while another window is in front |
 | Display | ConfineCursor | 1 | Keep the cursor inside the window while it is in front |
+| Camera | Enabled | 1 | Over-the-shoulder camera on at start; F2 flips it |
+| Camera | Distance | 3.2 | Metres behind Heather, 0.3 to 6 |
+| Camera | Height | 0.25 | Metres above her shoulders, -1 to 1.5 |
+| Camera | Shoulder | 0.45 | Metres to the side, negative for the left shoulder |
+| Camera | AimDistance, AimShoulder | 0.9, 0.55 | Framing while a weapon is readied |
+| Camera | FieldOfView | 0 | Vertical degrees, 30 to 110; 0 keeps the game's own |
+| Camera | Smoothing, SmoothingSpeed | 1, 12 | Ease framing changes, and how fast |
+| Camera | Collision | 1 | Pull the camera in front of walls |
+| Camera | GlueToCamera | 1 | Standing still, Heather turns to face where the camera looks; 0 is a free orbit |
+| Input | MouseSensitivity, StickSensitivity | 1.0 | 0.05 to 10 |
+| Input | InvertX, InvertY | 0 | Invert the look axes |
+| Input | StickDeadzone | 0.18 | Right stick dead zone, 0 to 0.9 |
+| Keys | Toggle, SwapShoulder | F2, F3 | F1-F24, A-Z, 0-9, Insert, Delete, Home, End, PageUp, PageDown, Numpad0-9, Mouse4, Mouse5 |
 | Fixes | FPSLimit | 60 | 60 or 30 keep the game's own pacing; any other number, 0 unlimited or -1 the monitor's rate run on real time |
 | Fixes | MirrorRoomCap | 1 | Hold 30 FPS in the Nightmare Hospital storeroom |
 | Fixes | SkipIntro | 1 | Start at the title menu, no logos or opening movie |
@@ -67,6 +81,7 @@ It removes every file it placed, drops the `dinput8` override, and puts back the
 - **sh3_linux.log says another SH3 patch is installed.** Rerun `sh3_linux.sh`, which moves it aside, or remove the files the log names.
 - **The picture is the wrong size or stretched.** Check the `Widescreen:` and `Display:` lines in `sh3_linux.log`. They give the size the device got and anything that did not go in. Try `WindowMode = 1` with a `Width` and `Height` to rule out the borderless window.
 - **A line in sh3_linux.log says NOT FOUND or NOT SET.** That patch did not go in, usually because the `sh3.exe` is a different build. Send the log.
+- **The camera does not take over.** Look for the `Camera:` lines in `sh3_linux.log`: anything NOT FOUND or NOT SET, and whether it says "driving the view". F2 may have turned it off.
 - **No pad.** Check `sh3_loader.log` says `DirectInput: Xidi.32.dll`. If it says the system dinput8, `Xidi.32.dll` is missing from the game folder; rerun the script.
 - **Silent footsteps or doors.** Check `SoundFixes = 1` and look for the `Sound:` lines in the log.
 
@@ -76,7 +91,7 @@ Open an issue at [github.com/NullAngst/Silent_Hill_Linux_Mods/issues](https://gi
 
 ## Credits
 
-- ThirteenAG and the WidescreenFixesPack contributors: SilentHill3.FusionFix (GPL-3.0) mapped most of the game code this patch changes, and its system fixes are ported here with credit in each source file.
+- ThirteenAG and the WidescreenFixesPack contributors: SilentHill3.FusionFix (GPL-3.0) mapped most of the game code this patch changes. Its system, display and widescreen code is ported here, and its modern camera showed where the camera hooks in, with credit in each source file.
 - Steam006, whose PC Fix showed which problems needed fixing. None of its code is used.
 - Samuel Grossman's Xidi (BSD 3-Clause) for the pad, in ThirteenAG's fork (github.com/ThirteenAG/Xidi), which adds the effects and action mapping SH3 uses.
 - MinHook (BSD 2-Clause) for the hooks.
