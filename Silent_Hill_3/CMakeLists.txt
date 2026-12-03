@@ -34,9 +34,9 @@ set_source_files_properties(src/photo.cpp PROPERTIES
     OBJECT_DEPENDS ${SH3_PHOTO_FONT})
 
 # dinput8.dll: loads scripts\*.asi and hands DirectInput to Xidi
-add_library(sh3_loader SHARED loader/dinput8.cpp loader/dinput8.def)
+add_library(sh3_loader SHARED ${CMAKE_SOURCE_DIR}/common/loader/dinput8.cpp ${CMAKE_SOURCE_DIR}/common/loader/dinput8.def)
 set_target_properties(sh3_loader PROPERTIES PREFIX "" OUTPUT_NAME "dinput8")
 target_compile_definitions(sh3_loader PRIVATE
-    WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE _WIN32_WINNT=0x0601 MODS_VERSION="${MODS_VERSION}")
+    WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE _WIN32_WINNT=0x0601 MODS_VERSION="${MODS_VERSION}" LOADER_LOG=L"sh3_loader.log")
 target_compile_options(sh3_loader PRIVATE -O2 -Wall -Wextra -Wno-cast-function-type)
 target_link_options(sh3_loader PRIVATE -static -static-libgcc -static-libstdc++ -s)

@@ -43,6 +43,7 @@ namespace pad
         float lx = 0, ly = 0, rx = 0, ry = 0;   // -1 .. 1, up positive, dead zone removed
         float lt = 0, rt = 0;                   // 0 .. 1
         bool connected = false;
+        int slot = -1;                          // XInput user index
     };
     Gamepad read(float deadzone);
 }
