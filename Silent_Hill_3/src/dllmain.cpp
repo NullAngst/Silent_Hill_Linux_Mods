@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "addresses.hpp"
+#include "automap.hpp"
 #include "checks.hpp"
 #include "config.hpp"
 #include "crashlog.hpp"
@@ -80,6 +81,7 @@ extern "C" __declspec(dllexport) void WINAPI InitializeASI()
     sh3::install_pad(settings);
     sh3::install_saves(settings);
     sh3::install_photo(settings);
+    sh3::install_minimap(settings, addresses);
     logfile::line(hook::apply() ? "Hooks applied" : "FAILED to apply hooks");
 }
 

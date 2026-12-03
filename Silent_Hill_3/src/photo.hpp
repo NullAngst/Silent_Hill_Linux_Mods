@@ -13,4 +13,6 @@ namespace sh3
 {
     // After install_camera(), install_fixes() and install_widescreen().
     void install_photo(const Settings& s);
+    // Photo mode is open (the minimap hides)
+    bool photo_open();
 }

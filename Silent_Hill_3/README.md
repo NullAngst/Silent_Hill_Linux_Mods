@@ -37,6 +37,7 @@ One patch that makes the PC version of Silent Hill 3 play the way it should on L
 
 - **Over-the-shoulder camera**, the same one as our Silent Hill 2 mod. Look with the mouse or right stick; Heather walks where the camera faces; the camera keeps out of walls and pulls in when you aim; auto-aim picks the enemy nearest the centre of the screen. Cutscenes and menus keep the game's own camera. F2 switches it off and on, F3 swaps shoulders.
 - **Photo mode.** F4, or click both sticks: the game freezes and you fly a free camera, hide the interface, fly through walls, zoom, tilt, and save PNG photos. See [Photo mode](#photo-mode).
+- **Minimap.** An outline of the rooms around you in a corner of the screen, drawn from the game's own walls as you go, turning with the camera. Rooms stay on it once you have been there. See [Minimap](#minimap).
 - **Save backups.** Every save is copied as you go, and the setup script can put any copy back.
 - **Restored audio**: the dialogue the PC release cut from Lisa's scene and the TV scene, from files you supply. See [Restored audio](#restored-audio).
 - **Cheats**, all off by default: god mode, never-ending items and ammo, any password unlocking costumes, and changing a save's difficulty. See [Cheats and costumes](#cheats-and-costumes).
@@ -77,6 +78,13 @@ If something goes wrong, `sh3_linux.log` beside the game says what the patch did
 | Input | SmallMotor | 0.45 | Rumble strength of the small motor, 0 to 1; 0 keeps the game's own, too weak to feel |
 | Keys | Toggle, SwapShoulder | F2, F3 | F1-F24, A-Z, 0-9, Insert, Delete, Home, End, PageUp, PageDown, Numpad0-9, Mouse4, Mouse5 |
 | Keys | PhotoMode | F4 | Opens and closes photo mode; a pad opens it with L3 + R3 |
+| Keys | Minimap | F5 | Shows and hides the minimap |
+| Minimap | Enabled | 1 | The minimap; F5 shows and hides it |
+| Minimap | Position | BottomLeft | TopLeft, TopRight, BottomLeft or BottomRight |
+| Minimap | Size | Medium | Small, Medium or Large |
+| Minimap | Range | 10 | Metres from the middle to the edge, 3 to 100 |
+| Minimap | Opacity | 0.85 | 0.1 to 1 |
+| Minimap | Remember | 1 | Rooms you have been in stay on the map between sessions |
 | Photo | Enabled | 1 | Photo mode available |
 | Photo | Speed | 2.0 | Camera speed in metres per second, 0.1 to 20; Shift is 4 times faster, Ctrl 4 times slower |
 | Photo | Range | 30 | Metres from Heather the camera may fly; 0 = no limit |
@@ -143,6 +151,19 @@ cp _sh3_linux_backup/*/SH3FixData/Sounds/{Lisa,TV,SH3_20016}.mp3 sh3_linux_sound
 It depends on your setup: a non-Flatpak Bottles keeps bottles in `~/.local/share/bottles/bottles/`, your bottle may have another name, and your mp3 files may be somewhere else. Point `cp` at wherever they are.
 
 How it plays them: while one of the two movies runs, the game's own sound is muted and the mp3 plays in its place; when the movie ends or you skip it, the game's sound comes back. Steam006 muted the whole game from a separate program instead, so a crash in that scene could leave the game silent afterwards. `UnmuteAtStart = 1` repairs that if it happened to you. The `Restored audio:` lines in `sh3_linux.log` say what was found and played.
+
+## Minimap
+
+A round map in a corner of the screen: you in the middle, the map turning with the camera so what the camera faces is always up. It is drawn from the game's own collision, the same walls the camera keeps out of, so there is nothing to find or unlock: a room shows on it as soon as you are in it.
+
+- **Walls** are light lines and **floor** a dim fill; furniture and pillars show as their outlines.
+- **Orange lines** are pieces the game adds and removes as things change: doors, barriers and the like. They show only while they are there.
+- **The arrow** is the way Heather faces; the faint wedge above it is what the camera sees.
+- **Floors above and below** stay off it: only what is near your own height is drawn, so stairs and upper storeys do not pile on top of each other.
+- **Remembered.** Rooms you have been in stay on the map, kept in `sh3_linux_minimap.dat` beside `sh3.exe`, and come back next session. Delete that file to start a fresh map. It is one map for the whole install, not one per save.
+- **Hidden** during menus, cutscenes, events and photo mode. F5 shows and hides it any time.
+
+It is not the game's paper map: no names, no marks, and it shows what the game uses for walls, which now and then includes an invisible blocker where there is nothing to see.
 
 ## Photo mode
 
@@ -216,6 +237,7 @@ It removes every file it placed, drops the `dinput8` override, and puts back the
 - **No pad.** Check `sh3_loader.log` says `DirectInput: Xidi.32.dll`. If it says the system dinput8, `Xidi.32.dll` is missing from the game folder; rerun the script.
 - **Silent footsteps or doors.** Check `SoundFixes = 1` and look for the `Sound:` lines in the log.
 - **Photo mode does not open.** Read the `Photo mode:` lines in `sh3_linux.log`. It needs the camera hooks (`Camera:` lines with nothing NOT FOUND) and only opens during free play. "time cannot be stopped" means the frame timing hook is missing: the camera still works but the game keeps running.
+- **The minimap is empty or missing.** Read the `Minimap` lines in `sh3_linux.log`: the lookups, then an `area ..., ... walls` line each time new rooms are read. F5 may have hidden it. If walls show in the wrong place or turn the wrong way, send the log with a screenshot.
 - **A photo did not save.** The panel says so, and the log has a `Photo mode:` line. Check the game folder is writable.
 - **No restored dialogue, or the scene's own audio plays as well.** Read the `Restored audio:` lines in `sh3_linux.log`. "not found" means the mp3 is not in `sh3_linux_sounds`. If both play at once, send the log: the mute did not reach the movie's sound.
 

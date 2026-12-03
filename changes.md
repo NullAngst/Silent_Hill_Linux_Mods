@@ -1,5 +1,15 @@
 # Changes
 
+2026.12.03 - SH3 minimap
+
+* Silent Hill 3 minimap: a round map in a corner, drawn from the game's own collision as you go. Walls as lines, floor as a dim fill, doors and barriers the game adds and removes in orange, an arrow for Heather and a wedge for what the camera sees. It turns with the camera, shows only what is near your height, and fades at the edge
+* Rooms you have been in are remembered per stage in sh3_linux_minimap.dat and come back next session ([Minimap] Remember)
+* Settings: [Minimap] Enabled, Position (four corners), Size (Small, Medium, Large), Range, Opacity, Remember, and Keys.Minimap (F5) to show and hide it. Hidden during menus, cutscenes, events and photo mode
+* common/minimap.cpp holds the drawing and the remembering for every game; Silent_Hill_3/src/automap.cpp reads SH3's collision (RE_NOTES.md, Collision)
+* tests/minimap_test.cpp checks the sorting, the duplicate check, the height filter, the turning and the saved file on Linux, and draws a test picture; the build workflow runs it
+
+Reasons for changes: requested. A map from the game's own walls needs no map art from the game files and no lining up per map, costs next to nothing to draw, and can be done the same way in SH4 and SH2 next.
+
 2026.12.03 - SH4 photo mode and save backups
 
 * SH4 photo mode (F4, or L3 + R3): stops the game, a free camera with walls on or off, field of view, roll, a thirds grid, and PNG photos in sh4_linux_photos. The same panel, controls and font as SH3's. Opens in the apartment and outside during free play

@@ -60,6 +60,7 @@ add_library(mods_common STATIC
     common/ini.cpp
     common/keys.cpp
     common/log.cpp
+    common/minimap.cpp
     common/pad.cpp
     common/pattern.cpp
     common/rawmouse.cpp

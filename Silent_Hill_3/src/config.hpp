@@ -48,11 +48,20 @@ namespace sh3
         int toggleKey = 0x71;           // F2
         int swapShoulderKey = 0x72;     // F3
         int photoKey = 0x73;            // F4
+        int minimapKey = 0x74;          // F5
 
         // [Photo]
         bool photoMode = true;
         float photoSpeed = 2.0f;        // camera speed, metres per second
         float photoRange = 30.0f;       // metres from Heather the camera may go, 0 = no limit
+
+        // [Minimap]
+        bool minimap = true;
+        int minimapCorner = 2;          // 0 top left, 1 top right, 2 bottom left, 3 bottom right
+        float minimapSize = 0.28f;      // diameter as a share of the screen's height
+        float minimapRange = 10.0f;     // metres from the middle to the edge
+        float minimapOpacity = 0.85f;
+        bool minimapRemember = true;    // rooms you have been in stay on the map between sessions
 
         // [Quality] 0 = the game's own
         int shadowResolution = 2048;

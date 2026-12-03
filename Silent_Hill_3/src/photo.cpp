@@ -1051,6 +1051,8 @@ namespace sh3
         }
     }
 
+    bool photo_open() { return active; }
+
     void install_photo(const Settings& s)
     {
         settings = s;
