@@ -14,6 +14,15 @@ The same as SH2: 500 units = 1 m, Y points down, yaw 0 looks along +Z, radians, 
 - `0x6B7100`: stage to area-name index, and `0x6B7128`: area-name strings (`mr`, `mu`, `tr`, `us`, `bc`, `br`, `bu`, `tg`, `am`, `cm`, `ot`, `cc`, `th`, `hp`, `hc`, `hu`, `tp`, `cr`, `cu`, `cz`). These are the `data/bg/` folder prefixes.
 - Room `0xCD` is in stage 32, area `hu`, the Nightmare Hospital, which is where the storeroom with the mirror is. That is the room Steam006's `LimitFPSInStoreroom` caps.
 
+## Collision
+
+What the game's wall query (`0x4B1A10`, the shoulder camera's SegmentQuery) walks. The minimap reads the same.
+
+- **Polygon records**, 0x50 bytes: byte 0 non-zero (in the scripted lists, 0 ends a list), byte 1 = 0 triangle or 1 quad, `+8` a surface type the query's mask tests (`0x200` and `0x800` get special treatment), corners as x, y, z, w at `+0x10`, `+0x20`, `+0x30` and (quads) `+0x40`. World coordinates, y down, 500 units to a metre.
+- **Map blocks:** `0x7128040` non-zero while loaded; 16 slots at `0x7122440` (to `0x7122480`); a block with `+0x1C` = 0 is enabled. `0x4AD390` lists the enabled ones with cell 0 (one area, stage 12, picks cells by position instead, `0x4B1190`). A block has four polygon groups: the array at block + `[block+0x160]`, `+0x164`, `+0x168`, `+0x16C`, and 16 cells of index lists for each at block + `[block+0x20+4*cell]`, `+0x60`, `+0xA0`, `+0xE0`; -1 ends a list. `0x4AECB0` walks one list.
+- **Scripted lists:** two sets of 0x84 bytes at `0x71279A0` (a count, then up to 32 list pointers), flipped each frame by `0x4ACA80` through the selector `0x7127AA8`; room code adds lists with `0x4ACC00` while the frame runs (static tables in the exe, picked by event flags), and the query reads the set the selector does not point at, `0x4AEE10`. A second pair at `0x71206C0` (0x44 bytes, selector `0x7126780`) is walked by `0x4AEFC0`; the minimap does not read it yet.
+- `0x464900(room)` gives the room's stage from the table at `0x6B7080`; the minimap keeps one remembered map per stage.
+
 ## Player
 
 - `0x0712C100`: pointer to Heather's object. Floats: x, y, z at 0, 1, 2; yaw at 5. (FusionFix's pattern.)

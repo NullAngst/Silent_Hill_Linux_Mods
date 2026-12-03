@@ -12,6 +12,7 @@ add_asi_plugin(sh3_linux
     src/ots.cpp
     src/pad_extras.cpp
     src/photo.cpp
+    src/automap.cpp
     src/quality.cpp
     src/restored_audio.cpp
     src/saves.cpp
