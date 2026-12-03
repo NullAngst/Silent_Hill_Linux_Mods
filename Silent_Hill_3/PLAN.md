@@ -79,7 +79,7 @@ Where each one acts in `sh3.exe` comes from our own reading of it and, for some,
 | The typo fixes, the missing sewer text (English) | done (our own review of the text) |
 | Apartment entrance sign typo | done as text, like Steam006 (its DLL names only city_eng for it): "Daisy Villa Apartments". The sign texture's own "DaisyVilla" is left; it is in none of the archives checked |
 | First Aid Kit label ("Fitst", "bandge", a texture) | done, found while looking for the sign (Steam006 never fixed it) |
-| PulseEvent replacement | done |
+| PulseEvent replacement | removed after testing: under Wine it slowed loading and made cutscenes freeze and resume; the game runs right with Wine's PulseEvent |
 | Muted audio after a crash | done (`UnmuteAtStart`); our restored audio never mutes the whole game, so it cannot cause it |
 | Audio sync to frame rate | left out: Steam006 calls it unnecessary on most PCs and it replaces the game's timing for the sound worker; revisit if audio drift shows up |
 | Reverb type and depth per map | dropped: not in Steam006's current version |

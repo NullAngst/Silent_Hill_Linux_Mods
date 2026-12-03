@@ -1,5 +1,11 @@
 # Changes
 
+2026.12.02 - SH3: wake-up fix removed
+
+* AudioWakeFix is gone. It replaced the game's PulseEvent so the sound worker could never miss a wake-up, but in game under Wine it made startup and loading slower and in-engine cutscenes freeze and then resume. With it off, all three were right again. An AudioWakeFix line left in an existing sh3_linux.ini is ignored
+
+Reasons for changes: in-game test. The fix solved a problem the game does not have under Wine and caused one it did not have before.
+
 2026.12.02 - Logs survive a restart
 
 * Both mods keep the previous run's log as <name>.previous.log, so starting the game again after a crash no longer wipes the log of the crash

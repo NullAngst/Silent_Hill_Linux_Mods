@@ -20,35 +20,6 @@ namespace sh3
         Settings settings;
         Addresses addr;
 
-        // ---- Audio wake-ups ----
-        //
-        // The sound worker sleeps on a manual-reset event (WaitForSingleObject,
-        // no timeout) and the game wakes it with PulseEvent. PulseEvent only
-        // wakes threads that are waiting at that instant: a pulse that comes
-        // while the worker is busy is lost, and it sleeps until the next one.
-        // Microsoft documents PulseEvent as unreliable for this reason. Here a
-        // pulse sets the event instead, and the worker's wait clears it once
-        // it wakes, so no wake-up is ever lost.
-
-        HANDLE* audioEvent = nullptr;
-        decltype(&PulseEvent) realPulseEvent = nullptr;
-        decltype(&WaitForSingleObject) realWaitForSingleObject = nullptr;
-
-        BOOL WINAPI pulse_event(HANDLE event)
-        {
-            if (audioEvent && event == *audioEvent && event)
-                return SetEvent(event);
-            return realPulseEvent(event);
-        }
-
-        DWORD WINAPI wait_for_single_object(HANDLE handle, DWORD milliseconds)
-        {
-            const DWORD result = realWaitForSingleObject(handle, milliseconds);
-            if (result == WAIT_OBJECT_0 && audioEvent && handle == *audioEvent && handle)
-                ResetEvent(handle);
-            return result;
-        }
-
         // ---- Message text ----
         //
         // The game keeps the current message files in two fixed buffers
@@ -207,21 +178,6 @@ namespace sh3
         addr = a;
         logfile::line("Extras:");
 
-        bool pulse = false;
-        if (s.audioPulseFix)
-        {
-            if (uint8_t* create = find("AudioEvent", "53 BF 01 00 00 00 53 57 53 89 0D ? ? ? ? 89 15 ? ? ? ? 89 1D ? ? ? ? 89 1D ? ? ? ? FF 15 ? ? ? ? A3"))
-            {
-                audioEvent = pointer_at<HANDLE>(create + 0x28);
-                void* old = nullptr;
-                pulse = hook::patch_slot(hook::iat_slot(nullptr, "kernel32.dll", "PulseEvent"), reinterpret_cast<void*>(&pulse_event), &old);
-                realPulseEvent = reinterpret_cast<decltype(realPulseEvent)>(old);
-                pulse = pulse && hook::patch_slot(hook::iat_slot(nullptr, "kernel32.dll", "WaitForSingleObject"),
-                    reinterpret_cast<void*>(&wait_for_single_object), &old);
-                realWaitForSingleObject = reinterpret_cast<decltype(realWaitForSingleObject)>(old);
-            }
-        }
-
         if (uint8_t* newGame = find("Difficulty", "51 B0 01 A2 ? ? ? ? A2 ? ? ? ? A2 ? ? ? ? 0F B6 05 ? ? ? ? 50 C6 05 ? ? ? ? 02"))
         {
             riddleLevel = pointer_at<uint8_t>(newGame + 4);
@@ -264,9 +220,9 @@ namespace sh3
         display::on_present().push_back(&every_frame);
 
         const bool buffers = messageBuffers[0] && messageBuffers[1];
-        logfile::line("Extras: audio wake-up fix %s, text fixes %s, Wish House %s, god mode %s, infinite items %s, any costume password %s, "
+        logfile::line("Extras: text fixes %s, Wish House %s, god mode %s, infinite items %s, any costume password %s, "
             "menu photo %s, action level %s, riddle level %s",
-            s.audioPulseFix ? (pulse ? "on" : "NOT SET") : "off", s.textFixes ? (buffers ? "on" : "NOT SET") : "off",
+            s.textFixes ? (buffers ? "on" : "NOT SET") : "off",
             s.wishHouse ? (buffers ? "on" : "NOT SET") : "off", s.godMode ? "on" : "off",
             s.infinite ? (infinite ? "on" : "NOT SET") : "off", s.bypassPassword ? (bypass ? "on" : "NOT SET") : "off",
             s.menuPhoto ? (menuPhoto ? "on" : "NOT SET") : "off",

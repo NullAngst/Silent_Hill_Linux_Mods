@@ -109,7 +109,6 @@ namespace sh3
         s.skipIntro = ini.flag(L"Fixes", L"SkipIntro", s.skipIntro);
         s.sh2References = ini.flag(L"Fixes", L"SH2References", s.sh2References);
         s.soundFixes = ini.flag(L"Fixes", L"SoundFixes", s.soundFixes);
-        s.audioPulseFix = ini.flag(L"Extras", L"AudioWakeFix", s.audioPulseFix);
         s.textFixes = ini.flag(L"Extras", L"TextFixes", s.textFixes);
         s.wishHouse = ini.flag(L"Extras", L"WishHouse", s.wishHouse);
         s.godMode = ini.flag(L"Extras", L"GodMode", s.godMode);

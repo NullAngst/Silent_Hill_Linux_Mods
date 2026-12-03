@@ -63,7 +63,6 @@ namespace sh3
         bool soundFixes = true;     // sounds without reverb when Wine has no DirectSound effects
 
         // [Extras]
-        bool audioPulseFix = true;      // the sound worker never misses a wake-up
         bool textFixes = true;          // English text: typos and the missing sewer line
         bool wishHouse = true;          // English text: Hope House becomes Wish House
         bool godMode = false;

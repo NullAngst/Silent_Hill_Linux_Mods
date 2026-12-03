@@ -33,7 +33,7 @@ The same as SH2: 500 units = 1 m, Y points down, yaw 0 looks along +Z, radians, 
 
 - `0x61238D`: `CreateEventA(NULL, TRUE, FALSE, NULL)`, a manual-reset event stored at `0x07175DF8`.
 - The sound worker waits on it with `WaitForSingleObject(event, INFINITE)` at `0x612568`, `0x612AE1` and `0x613018`; the game wakes it with `PulseEvent` at `0x6124CC`, `0x612B7F` and `0x612DFE`.
-- PulseEvent only releases threads waiting at that moment, so a pulse while the worker is busy is lost. The fix turns the pulse into `SetEvent` and clears the event after the worker's wait returns.
+- PulseEvent only releases threads waiting at that moment, so in theory a pulse while the worker is busy is lost. A fix that turned the pulse into `SetEvent` and cleared the event after each wait was tried and removed: under Wine it made startup and loading slower and in-engine cutscenes freeze and resume (confirmed in game by turning it off). The worker is fed by more than these pulses, so leaving the event set made it run when the game did not expect it. Wine's PulseEvent works for this game as it is.
 
 ## Difficulty
 
