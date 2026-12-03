@@ -30,6 +30,8 @@ jobs:
         run: |
           g++ -std=c++20 -O2 -Wall -Wextra -I common tests/camera_test.cpp common/camera.cpp -o camera_test
           ./camera_test
+          g++ -std=c++20 -O2 -Wall -Wextra -I common tests/freecam_test.cpp common/freecam.cpp common/camera.cpp -o freecam_test
+          ./freecam_test
           g++ -std=c++20 -O2 -Wall -Wextra -I common tests/sha256_test.cpp common/sha256.cpp -o sha256_test
           ./sha256_test
           g++ -std=c++20 -O2 -Wall -Wextra -I common -I Silent_Hill_3/src \

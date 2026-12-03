@@ -29,6 +29,7 @@
 #include "log.hpp"
 #include "pad.hpp"
 #include "pattern.hpp"
+#include "widescreen.hpp"
 
 // 512 x 512 alpha bytes of icons, built into the plugin
 asm(".section .rdata,\"dr\"\n"
@@ -257,6 +258,8 @@ namespace sh3
                 return;
             std::vector<Icon> icons;
             icons.swap(pending);
+            if (interface_hidden())
+                return;     // photo mode hid the text they belong to
             IDirect3DSurface8* target = nullptr;
             if (FAILED(device->GetRenderTarget(&target)) || !target)
                 return;

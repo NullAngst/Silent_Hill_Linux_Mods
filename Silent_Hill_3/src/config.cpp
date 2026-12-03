@@ -92,6 +92,11 @@ namespace sh3
         };
         key(L"Toggle", s.toggleKey);
         key(L"SwapShoulder", s.swapShoulderKey);
+        key(L"PhotoMode", s.photoKey);
+
+        s.photoMode = ini.flag(L"Photo", L"Enabled", s.photoMode);
+        s.photoSpeed = ini.number(L"Photo", L"Speed", s.photoSpeed, 0.1f, 20.0f);
+        s.photoRange = ini.number(L"Photo", L"Range", s.photoRange, 0.0f, 1000.0f);
 
         s.shadowResolution = ini.integer(L"Quality", L"ShadowResolution", s.shadowResolution, 0, 8192);
         s.blurResolution = ini.integer(L"Quality", L"BlurResolution", s.blurResolution, 0, 4096);

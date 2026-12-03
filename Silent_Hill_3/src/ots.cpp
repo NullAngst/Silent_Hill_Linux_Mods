@@ -75,6 +75,7 @@ namespace sh3
         // ---- Game functions and variables ----
 
         void(__cdecl* setCameraMatrix)(int parent, const float* matrix) = nullptr;
+        const float* gameMatrix = nullptr;     // the camera matrix the frame is drawn with
         void(__cdecl* setProjection)(float distance) = nullptr;
         int*(__cdecl* segmentQuery)(int* result, void* ignore, const float* from, const float* to, int mask) = nullptr;
         float* playerDt = nullptr;
@@ -113,9 +114,15 @@ namespace sh3
             GetDataFn getData;
         };
         std::vector<DeviceTable> tables;
-        std::vector<IDirectInputDevice8A*> mice;
-        long mouseX = 0, mouseY = 0;
+        struct Device
+        {
+            IDirectInputDevice8A* device;
+            BYTE type;      // DI8DEVTYPE_*
+        };
+        std::vector<Device> devices;
+        long mouseX = 0, mouseY = 0, mouseWheel = 0;
         bool hideMouse = false;
+        bool blockInput = false;    // photo mode: the game sees no keys, buttons or sticks
 
         // {BF798030-483A-4DA2-AA99-5D64ED369700}
         constexpr GUID IIDDirectInput8A = { 0xBF798030, 0x483A, 0x4DA2, { 0xAA, 0x99, 0x5D, 0x64, 0xED, 0x36, 0x97, 0x00 } };
@@ -131,23 +138,62 @@ namespace sh3
             return nullptr;
         }
 
-        bool is_mouse(IDirectInputDevice8A* device)
+        BYTE type_of(IDirectInputDevice8A* device)
         {
-            return std::find(mice.begin(), mice.end(), device) != mice.end();
+            for (const auto& d : devices)
+            {
+                if (d.device == device)
+                    return d.type;
+            }
+            return 0;
+        }
+
+        // A stick at rest: every axis in the middle of the range the game set, no buttons, no hat
+        void neutral_joystick(IDirectInputDevice8A* device, DWORD size, void* data)
+        {
+            if (size < sizeof(DIJOYSTATE))
+                return;
+            auto& joy = *static_cast<DIJOYSTATE*>(data);
+            LONG* axes[] = { &joy.lX, &joy.lY, &joy.lZ, &joy.lRx, &joy.lRy, &joy.lRz, &joy.rglSlider[0], &joy.rglSlider[1] };
+            const DWORD offsets[] = { DIJOFS_X, DIJOFS_Y, DIJOFS_Z, DIJOFS_RX, DIJOFS_RY, DIJOFS_RZ, DIJOFS_SLIDER(0), DIJOFS_SLIDER(1) };
+            for (size_t i = 0; i < std::size(axes); ++i)
+            {
+                DIPROPRANGE range{};
+                range.diph.dwSize = sizeof(range);
+                range.diph.dwHeaderSize = sizeof(range.diph);
+                range.diph.dwObj = offsets[i];
+                range.diph.dwHow = DIPH_BYOFFSET;
+                if (SUCCEEDED(device->GetProperty(DIPROP_RANGE, &range.diph)))
+                    *axes[i] = range.lMin + (range.lMax - range.lMin) / 2;
+            }
+            for (auto& pov : joy.rgdwPOV)
+                pov = 0xFFFFFFFF;
+            const size_t buttons = size == sizeof(DIJOYSTATE2) ? sizeof(DIJOYSTATE2::rgbButtons) : sizeof(joy.rgbButtons);
+            std::memset(reinterpret_cast<uint8_t*>(&joy) + offsetof(DIJOYSTATE, rgbButtons), 0, buttons);
         }
 
         HRESULT STDMETHODCALLTYPE get_device_state(IDirectInputDevice8A* device, DWORD size, LPVOID data)
         {
             const DeviceTable* t = table_of(device);
             const HRESULT result = t ? t->getState(device, size, data) : DIERR_GENERIC;
-            if (SUCCEEDED(result) && data && is_mouse(device) && (size == sizeof(DIMOUSESTATE) || size == sizeof(DIMOUSESTATE2)))
+            if (FAILED(result) || !data)
+                return result;
+            const BYTE type = type_of(device);
+            if (type == DI8DEVTYPE_MOUSE && (size == sizeof(DIMOUSESTATE) || size == sizeof(DIMOUSESTATE2)))
             {
                 auto& mouse = *static_cast<DIMOUSESTATE*>(data);
                 mouseX += mouse.lX;
                 mouseY += mouse.lY;
-                if (hideMouse)
+                mouseWheel += mouse.lZ;
+                if (hideMouse || blockInput)
                     mouse.lX = mouse.lY = 0;
+                if (blockInput)
+                    std::memset(data, 0, size);
             }
+            else if (blockInput && type == DI8DEVTYPE_KEYBOARD)
+                std::memset(data, 0, size);
+            else if (blockInput && type != 0)
+                neutral_joystick(device, size, data);
             return result;
         }
 
@@ -155,19 +201,42 @@ namespace sh3
         {
             const DeviceTable* t = table_of(device);
             const HRESULT result = t ? t->getData(device, size, data, count, flags) : DIERR_GENERIC;
-            if (SUCCEEDED(result) && data && count && !(flags & DIGDD_PEEK) && is_mouse(device))
+            if (FAILED(result) || !data || !count || (flags & DIGDD_PEEK))
+                return result;
+            const BYTE type = type_of(device);
+            if (type == 0)
+                return result;
+            auto item = [&](DWORD i) -> DIDEVICEOBJECTDATA&
             {
-                for (DWORD i = 0; i < *count; ++i)
+                return *reinterpret_cast<DIDEVICEOBJECTDATA*>(reinterpret_cast<uint8_t*>(data) + i * size);
+            };
+            DWORD kept = 0;
+            for (DWORD i = 0; i < *count; ++i)
+            {
+                DIDEVICEOBJECTDATA& in = item(i);
+                bool keep = true;
+                if (type == DI8DEVTYPE_MOUSE && (in.dwOfs == DIMOFS_X || in.dwOfs == DIMOFS_Y || in.dwOfs == DIMOFS_Z))
                 {
-                    auto& item = *reinterpret_cast<DIDEVICEOBJECTDATA*>(reinterpret_cast<uint8_t*>(data) + i * size);
-                    if (item.dwOfs == DIMOFS_X || item.dwOfs == DIMOFS_Y)
-                    {
-                        (item.dwOfs == DIMOFS_X ? mouseX : mouseY) += LONG(item.dwData);
-                        if (hideMouse)
-                            item.dwData = 0;
-                    }
+                    (in.dwOfs == DIMOFS_X ? mouseX : in.dwOfs == DIMOFS_Y ? mouseY : mouseWheel) += LONG(in.dwData);
+                    if (in.dwOfs != DIMOFS_Z && (hideMouse || blockInput))
+                        in.dwData = 0;
+                    if (blockInput)
+                        keep = false;
+                }
+                else if (blockInput)
+                {
+                    // Releases still reach the game, so nothing is left held down after photo mode; presses do not
+                    const bool press = type != DI8DEVTYPE_MOUSE && type != DI8DEVTYPE_KEYBOARD ? true : (in.dwData & 0x80) != 0;
+                    keep = !press;
+                }
+                if (keep)
+                {
+                    if (kept != i)
+                        std::memcpy(&item(kept), &in, size);
+                    ++kept;
                 }
             }
+            *count = kept;
             return result;
         }
 
@@ -179,9 +248,10 @@ namespace sh3
             IDirectInputDevice8A* device = *out;
             DIDEVICEINSTANCEA info{};
             info.dwSize = sizeof(info);
-            if (FAILED(device->GetDeviceInfo(&info)) || GET_DIDEVICE_TYPE(info.dwDevType) != DI8DEVTYPE_MOUSE)
+            if (FAILED(device->GetDeviceInfo(&info)))
                 return result;
-            mice.push_back(device);
+            const BYTE type = BYTE(GET_DIDEVICE_TYPE(info.dwDevType));
+            devices.push_back({ device, type });
             void** vtable = *reinterpret_cast<void***>(device);
             if (!table_of(device))
             {
@@ -191,7 +261,8 @@ namespace sh3
                 hook::write(&vtable[9], &state, sizeof(state));
                 hook::write(&vtable[10], &data, sizeof(data));
             }
-            logfile::line("Camera: the game's mouse is a DirectInput device; its movement drives the camera while it runs");
+            if (type == DI8DEVTYPE_MOUSE)
+                logfile::line("Camera: the game's mouse is a DirectInput device; its movement drives the camera while it runs");
             return result;
         }
 
@@ -208,10 +279,28 @@ namespace sh3
             return result;
         }
 
+        // The game reads the mouse buttons for its menu cursor with GetKeyState
+        using GetKeyStateFn = SHORT(WINAPI*)(int);
+        GetKeyStateFn realGetKeyState = nullptr;
+
+        SHORT WINAPI get_key_state(int vk)
+        {
+            if (blockInput)
+                return 0;
+            return realGetKeyState ? realGetKeyState(vk) : GetKeyState(vk);
+        }
+
         std::pair<long, long> take_mouse()
         {
             std::pair<long, long> out{ mouseX, mouseY };
             mouseX = mouseY = 0;
+            return out;
+        }
+
+        long take_wheel()
+        {
+            const long out = mouseWheel;
+            mouseWheel = 0;
             return out;
         }
 
@@ -418,8 +507,18 @@ namespace sh3
             hideMouse = true;
         }
 
+        bool (*photoFrame)() = nullptr;     // photo mode, when it has the camera
+        bool tailRan = false;
+
         void __cdecl camera_tail(hook::Regs*)
         {
+            tailRan = true;
+            if (photoFrame && photoFrame())
+            {
+                for (auto& k : keyWasDown)      // no stale presses when the camera comes back
+                    k = false;
+                return;
+            }
             update();
         }
 
@@ -573,6 +672,7 @@ namespace sh3
         }
 
         setCameraMatrix = reinterpret_cast<decltype(setCameraMatrix)>(matrix);
+        gameMatrix = pointer_at<float>(matrix + 11);    // where it copies the matrix to
         setProjection = reinterpret_cast<decltype(setProjection)>(addr.setProjection);
         segmentQuery = reinterpret_cast<decltype(segmentQuery)>(segment);
         playerDt = dt ? pointer_at<float>(dt + 18) : nullptr;
@@ -620,6 +720,9 @@ namespace sh3
             reinterpret_cast<void*>(&direct_input8_create), &old);
         realDirectInput8Create = reinterpret_cast<Create8Fn>(old);
         check(mouse, "Mouse");
+        old = nullptr;
+        if (hook::patch_slot(hook::iat_slot(nullptr, "user32.dll", "GetKeyState"), reinterpret_cast<void*>(&get_key_state), &old))
+            realGetKeyState = reinterpret_cast<GetKeyStateFn>(old);
 
         logfile::line("Camera: %s at start, %.2f m back, %.2f m %s shoulder, aim %.2f m, glue %s, collision %s, pad %s, %d problem(s). "
                       "%s toggles, %s swaps shoulders",
@@ -627,5 +730,45 @@ namespace sh3
             settings.glueToCamera ? "on" : "off", settings.collision && segmentQuery ? "on" : "off",
             pad::available() ? "right stick through XInput" : "NOT AVAILABLE (no xinput1_3)", problems,
             settings.toggleKey == 0x71 ? "F2" : "the Toggle key", settings.swapShoulderKey == 0x72 ? "F3" : "the SwapShoulder key");
+    }
+
+    namespace camera_link
+    {
+        bool available() { return setCameraMatrix != nullptr; }
+        void set_frame_callback(bool (*frame)()) { photoFrame = frame; }
+        bool tail_ran()
+        {
+            const bool ran = tailRan;
+            tailRan = false;
+            return ran;
+        }
+        float* player() { return sh3::player(); }
+        const float* game_matrix() { return gameMatrix; }
+        void set_matrix(const float* world)
+        {
+            if (setCameraMatrix)
+                setCameraMatrix(0, world);
+        }
+        float projection() { return addr.projectionDistance ? *addr.projectionDistance : 0.0f; }
+        void set_projection(float distance)
+        {
+            if (setProjection && distance > 0.0f)
+                setProjection(distance);
+        }
+        float free_fraction(const ots::Vec3& from, const ots::Vec3& to) { return sh3::free_fraction(from, to); }
+        std::pair<long, long> take_mouse() { return sh3::take_mouse(); }
+        long take_wheel() { return sh3::take_wheel(); }
+        void block_game_input(bool block)
+        {
+            blockInput = block;
+            if (stickRX && stickRY && block)
+                *stickRX = *stickRY = 0.5f;
+        }
+        void release_camera() { stop(); }
+        bool can_open()
+        {
+            return player() && !(addr.pauseActive && *addr.pauseActive) && !(addr.renderMode && *addr.renderMode == 2) &&
+                !(addr.eventId && *addr.eventId != -1);
+        }
     }
 }

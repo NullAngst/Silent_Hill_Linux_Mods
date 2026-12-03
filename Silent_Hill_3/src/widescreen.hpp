@@ -10,4 +10,10 @@ namespace sh3
     // Call after display::install(). Patches at once; MinHook hooks are
     // queued for hook::apply().
     void install_widescreen(const Settings& s, const Addresses& a);
+
+    // Photo mode: moves the 4:3 interface (text, prompts, markers, cursor)
+    // off the screen. Fades, effects and full-screen pictures stay. False if
+    // the 2D conversion was not found, so it cannot be hidden.
+    bool hide_interface(bool hide);
+    bool interface_hidden();
 }
