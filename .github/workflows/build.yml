@@ -26,11 +26,17 @@ jobs:
       - name: Shellcheck every script
         run: find . -name '*.sh' -not -path './build/*' -exec shellcheck {} +
 
-      - name: Camera math test (runs on Linux, no game needed)
+      - name: Logic tests (run on Linux, no game needed)
         run: |
-          g++ -std=c++20 -O2 -Wall -Wextra -I Silent_Hill_2_EE/src \
-            Silent_Hill_2_EE/tests/camera_test.cpp Silent_Hill_2_EE/src/camera.cpp -o camera_test
+          g++ -std=c++20 -O2 -Wall -Wextra -I common tests/camera_test.cpp common/camera.cpp -o camera_test
           ./camera_test
+          g++ -std=c++20 -O2 -Wall -Wextra -I common tests/sha256_test.cpp common/sha256.cpp -o sha256_test
+          ./sha256_test
+          g++ -std=c++20 -O2 -Wall -Wextra -I common -I Silent_Hill_3/src \
+            Silent_Hill_3/tests/logic_test.cpp Silent_Hill_3/src/logic.cpp common/camera.cpp -o sh3_logic_test
+          ./sh3_logic_test
+          g++ -std=c++20 -O2 -Wall -Wextra -I Silent_Hill_3/src Silent_Hill_3/tests/text_test.cpp Silent_Hill_3/src/text.cpp -o sh3_text_test
+          ./sh3_text_test
 
       - name: Build plugins
         run: |
@@ -40,8 +46,18 @@ jobs:
       - name: Check exports and imports
         run: bash tools/check_exports.sh build
 
-      - name: Check packaging
+      - name: Package
         run: bash tools/package.sh build dist
+
+      # Every push and pull request leaves its zips and sh3_linux.sh as a
+      # download on the run's page (Actions, the run, Artifacts), for testing
+      # before a release
+      - name: Keep the test build
+        uses: actions/upload-artifact@v4
+        with:
+          name: test_build_${{ github.sha }}
+          path: dist/*
+          retention-days: 30
 
   release:
     if: github.event_name == 'workflow_dispatch'
@@ -78,4 +94,4 @@ jobs:
         run: bash tools/package.sh build dist
 
       - name: Attach to the release
-        run: gh release upload "$GITHUB_REF_NAME" dist/*.zip --clobber --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$GITHUB_REF_NAME" dist/* --clobber --repo "$GITHUB_REPOSITORY"

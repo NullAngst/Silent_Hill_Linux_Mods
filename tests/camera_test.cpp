@@ -1,5 +1,5 @@
 // Checks the camera math on the build machine, no game needed.
-// Build and run: g++ -std=c++20 -O2 -I src tests/camera_test.cpp src/camera.cpp -o camera_test && ./camera_test
+// Build and run: g++ -std=c++20 -O2 -I common tests/camera_test.cpp common/camera.cpp -o camera_test && ./camera_test
 
 #include <cmath>
 #include <cstdio>
@@ -161,6 +161,21 @@ int main()
     // dt spikes are clamped
     View spike = OtsCamera().update(framing(), s, none, 5.0f, true, nullptr);
     check(std::isfinite(spike.eye.x) && std::isfinite(spike.view[12]), "huge dt stays finite");
+
+    // Absolute look (sh3_linux): the orbit is whatever the other camera says,
+    // every frame, with no snap from the game camera and no recentre
+    OtsCamera owned;
+    Look given;
+    given.absolute = true;
+    given.yaw = 1.2f;
+    given.pitch = -0.3f;
+    given.recentre = true;
+    View ab = owned.update(framing(), st, given, 1.0f / 60, true, nullptr);
+    check(near(ab.yaw, 1.2f) && near(ab.pitch, -0.3f), "absolute look sets the orbit as given");
+    given.yaw = -2.0f;
+    given.pitch = 5.0f;
+    View ab2 = owned.update(framing(), st, given, 1.0f / 60, true, nullptr);
+    check(near(ab2.yaw, -2.0f) && ab2.pitch <= 1.0f + 1e-4f, "absolute look follows at once and still clamps pitch");
 
     std::printf("%d failure(s)\n", failures);
     return failures ? 1 : 0;

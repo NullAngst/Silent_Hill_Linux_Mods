@@ -28,6 +28,12 @@ namespace logfile
         }
         if (file != INVALID_HANDLE_VALUE)
             return true;
+        // Keep the last run's log as <name>.previous.log, so a crash is not
+        // lost when the game is started again right after it
+        std::wstring previous = path;
+        const auto dot = previous.find_last_of(L'.');
+        previous = (dot == std::wstring::npos ? previous : previous.substr(0, dot)) + L".previous.log";
+        MoveFileExW(path.c_str(), previous.c_str(), MOVEFILE_REPLACE_EXISTING);
         file = CreateFileW(path.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
         return file != INVALID_HANDLE_VALUE;
     }

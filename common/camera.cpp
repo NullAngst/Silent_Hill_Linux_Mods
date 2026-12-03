@@ -89,11 +89,20 @@ namespace ots
         }
 
         // Input
-        yaw_ = wrap_angle(yaw_ + look.yaw);
-        pitch_ = std::clamp(pitch_ + look.pitch, PitchDown, PitchUp);
+        if (look.absolute)
+        {
+            yaw_ = wrap_angle(look.yaw);
+            pitch_ = std::clamp(std::isfinite(look.pitch) ? look.pitch : RestPitch, PitchDown, PitchUp);
+            recentre_ = 0.0f;
+        }
+        else
+        {
+            yaw_ = wrap_angle(yaw_ + look.yaw);
+            pitch_ = std::clamp(pitch_ + look.pitch, PitchDown, PitchUp);
+        }
 
-        // Right stick click or middle mouse: swing back behind James
-        if (look.recentre)
+        // Right stick click or middle mouse: swing back behind the character
+        if (look.recentre && !look.absolute)
             recentre_ = RecentreSeconds;
         if (recentre_ > 0.0f)
         {
@@ -127,7 +136,7 @@ namespace ots
         basis(yaw_, pitch_, v.right, v.up, v.forward);
 
         // Pivot over the shoulder. The side offset fades a little when looking
-        // steeply up or down, so James does not slide off screen.
+        // steeply up or down, so the character does not slide off screen.
         const Vec3 centre = add(s.position, mul(WorldUp, height_));
         const float shoulderAmount = shoulder_ * (0.6f + 0.4f * std::cos(pitch_));
         Vec3 pivot = add(centre, mul(v.right, shoulderAmount));

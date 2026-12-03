@@ -60,19 +60,26 @@ if [ -n "$sh2_asi" ]; then
     made=$((made + 1))
 fi
 
-# SH3 Linux Modernization (Run 2). The script and docs stay in the repo; the
-# zip carries only what goes into the game folder.
+# SH3 Linux Modernization. Everything in the zip goes straight into the game
+# folder: our loader as dinput8.dll, the patch and its settings in scripts\,
+# and our Xidi.ini (Xidi itself comes from its own release, fetched by
+# sh3_linux.sh). The installer script ships beside the zip.
 sh3_asi=$(find_one sh3_linux.asi)
 if [ -n "$sh3_asi" ]; then
+    sh3_loader=$(find_one dinput8.dll)
+    [ -n "$sh3_loader" ] || die "sh3_linux.asi was built but dinput8.dll was not"
     dir=$stage/sh3
     mkdir -p -- "$dir/scripts"
+    cp -- "$sh3_loader" "$dir/dinput8.dll"
     cp -- "$sh3_asi" "$dir/scripts/sh3_linux.asi"
-    cp -- "$root/Silent_Hill_3/sh3_linux.ini" "$dir/sh3_linux.ini"
-    cp -- "$root/LICENSE" "$dir/LICENSE"
-    cp -- "$minhook_license" "$dir/LICENSE_MinHook.txt"
+    cp -- "$root/Silent_Hill_3/sh3_linux.ini" "$dir/scripts/sh3_linux.ini"
+    cp -- "$root/Silent_Hill_3/Xidi.ini" "$dir/Xidi.ini"
+    cp -- "$root/LICENSE" "$dir/sh3_linux_LICENSE.txt"
+    cp -- "$minhook_license" "$dir/sh3_linux_LICENSE_MinHook.txt"
     rm -f -- "$out/SH3_Linux_Modernization.zip"
     (cd "$dir" && zip -q -X -r "$out/SH3_Linux_Modernization.zip" .) || exit 1
-    printf 'made %s\n' "$out/SH3_Linux_Modernization.zip"
+    cp -- "$root/Silent_Hill_3/sh3_linux.sh" "$out/sh3_linux.sh"
+    printf 'made %s and %s\n' "$out/SH3_Linux_Modernization.zip" "$out/sh3_linux.sh"
     made=$((made + 1))
 fi
 

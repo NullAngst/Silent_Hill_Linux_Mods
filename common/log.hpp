@@ -6,8 +6,8 @@
 
 namespace logfile
 {
-    // Truncates and opens the file. path is UTF-16 since game folders can
-    // hold any characters.
+    // Opens the file fresh; the last run's log is kept as <name>.previous.log.
+    // path is UTF-16 since game folders can hold any characters.
     bool open(const std::wstring& path);
     bool is_open();
 

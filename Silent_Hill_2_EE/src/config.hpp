@@ -21,6 +21,7 @@ namespace ots
         bool smoothing = true;
         float smoothingSpeed = 12.0f;
         bool collision = true;
+        bool force2D = true;          // camera-relative 2D controls while the camera runs
         bool glueToCamera = true;     // James always faces the camera's direction (3D controls)
         bool turnWithCamera = true;   // steer James with the camera while he moves and it is behind him
         float turnWithCameraAngle = 30.0f;   // degrees either side of his back that count as "behind"
@@ -46,7 +47,4 @@ namespace ots
     // Reads the INI beside the plugin. Missing file or keys keep the defaults.
     // problems lists keys that were out of range or unreadable.
     Settings load(const std::wstring& path, std::vector<std::wstring>& problems);
-
-    // "F2", "Q", "5", "Insert" and so on to a virtual-key code. 0 if unknown.
-    int key_from_name(const std::wstring& name);
 }

@@ -1,3 +1,5 @@
+<p align="center"><img src="art/banner.png" alt="Silent Hill 2, Linux Friendly" width="800"></p>
+
 # SH2EE OTS Camera
 
 An over-the-shoulder camera for Silent Hill 2 Enhanced Edition, made to run under Wine in Bottles first and on Windows too. It is for people who want to play SH2 with a third-person camera behind James instead of the fixed angles, without the crashes sh2cammod has under Wine.
@@ -10,8 +12,8 @@ On v1.0 of `sh2pc.exe` everything below runs and has been played: the camera, gl
 
 - The camera sits over James's right shoulder. The mouse or the right stick turns it.
 - Right-stick click or middle mouse swings it back behind James.
-- With 3D controls James faces where the camera looks, so the mouse or right stick steers him and forward walks that way (`GlueToCamera = 1`). Set it to 0 for a free orbit around him: then he turns to the camera's direction as he starts walking and the camera steers him while he walks (`TurnWithCamera`). In free orbit, starting from pressed against a wall does not turn him, since he does not move.
-- With 2D controls, the stick moves James relative to this camera. SH2's 2D mode keeps the direction you started walking in until you change the stick, so turning the camera mid-walk does not steer him there.
+- While the camera runs, controls are 2D (camera-relative) by default, whatever the game's own option says (`Force2DControls = 1`): standing still the camera orbits James, and walking he goes where the camera faces. Nothing to set in the game. Your own control option comes back whenever the game's camera takes over (cutscenes, menus, F2), so the options screen and your saves keep it. SH2's 2D mode keeps the direction you started walking in until you change the stick, so turning the camera mid-walk does not steer him; let go and push again.
+- With `Force2DControls = 0` the game's own option decides. With 3D controls James then faces where the camera looks, so the mouse or right stick steers him and forward walks that way (`GlueToCamera = 1`). Set that to 0 for a free orbit around him: he turns to the camera's direction as he starts walking and the camera steers him while he walks (`TurnWithCamera`). In free orbit, starting from pressed against a wall does not turn him, since he does not move.
 - Readying a weapon pulls the camera in to aim distance. With no target locked, James turns to face where the camera looks.
 - Auto-aim picks the enemy nearest the middle of your view instead of the one nearest James. Switching targets works as before.
 - The game's own camera takes over for cutscenes, FMVs, menus, inventory, map, memos, save screens, item pickups, death, scripted camera moves, the boat, the game's search view and any room on your exclusion list.
@@ -69,8 +71,9 @@ All in `sh2_ots.ini`, read once when the game starts. Values outside the range g
 | `Smoothing` | 1 | 0, 1 | Ease distance, side and height changes |
 | `SmoothingSpeed` | 12 | 1 to 60 | How quickly the easing settles |
 | `Collision` | 1 | 0, 1 | Pull in front of walls. Turn off if it ever crashes |
-| `GlueToCamera` | 1 | 0, 1 | 3D controls. James always faces where the camera looks, standing or walking, with a quick turn; the mouse or right stick steers him and forward walks that way, even from against a wall. Entering a room, the camera starts behind him. A locked target still turns him to it. 0 = free orbit, see TurnWithCamera |
-| `TurnWithCamera` | 1 | 0, 1 | Only with GlueToCamera = 0. 3D controls. Forward walks where the camera faces: when James starts walking forward he turns quickly to the camera's direction, then turning the camera steers him. Also locks on when you recentre while he walks. Swinging the camera behind him mid-walk does not lock it on, so you can look around freely. Backing up and turning in place work as usual |
+| `Force2DControls` | 1 | 0, 1 | 2D (camera-relative) controls while the camera runs: standing still the camera orbits James, walking he goes where it faces. Your own option returns with the game's camera. 0 = the game's own option decides, and the two settings below apply to 3D |
+| `GlueToCamera` | 1 | 0, 1 | Only with Force2DControls = 0 and 3D controls. James always faces where the camera looks, standing or walking, with a quick turn; the mouse or right stick steers him and forward walks that way, even from against a wall. Entering a room, the camera starts behind him. A locked target still turns him to it. 0 = free orbit, see TurnWithCamera |
+| `TurnWithCamera` | 1 | 0, 1 | Only with Force2DControls = 0, GlueToCamera = 0 and 3D controls. Forward walks where the camera faces: when James starts walking forward he turns quickly to the camera's direction, then turning the camera steers him. Also locks on when you recentre while he walks. Swinging the camera behind him mid-walk does not lock it on, so you can look around freely. Backing up and turning in place work as usual |
 | `TurnWithCameraAngle` | 30 | 5 to 90 | Degrees either side of his back that count as behind |
 | `[Input] MouseSensitivity` | 1.0 | 0.05 to 10 | |
 | `StickSensitivity` | 1.0 | 0.05 to 10 | |
@@ -85,8 +88,8 @@ The distances are starting points to tune in testing. The first rooms to check f
 
 ## Controls advice
 
-- 3D controls with `TurnWithCamera = 1` play like a modern third-person game: forward goes where the camera looks and the camera steers. 2D controls also follow this camera, with SH2's own rules. Try both. The plugin never changes this option for you, since the game saves it.
-- SH2EE's "Enhance mouse input" lets the mouse turn James in 3D controls. With this camera on, the mouse then turns both James and the camera. If that bothers you, turn "Enhance mouse input" off in `SH2EEconfig.exe` and turn James with the keyboard or the pad.
+- The camera switches controls to 2D only while it runs and puts your own option back when the game's camera takes over, so a save never stores the change. Prefer 3D? Set `Force2DControls = 0` and pick 3D in the game.
+- SH2EE's "Enhance mouse input" lets the mouse turn James in 3D controls (only with `Force2DControls = 0`). With this camera on, the mouse then turns both James and the camera. If that bothers you, turn "Enhance mouse input" off in `SH2EEconfig.exe` and turn James with the keyboard or the pad.
 - Set SH2EE's "Controller type for search cam movement" to Disable. Otherwise the right stick also opens the game's search view, which hands the view back to the game's camera.
 - If you launch through Steam, turn Steam Input off for the game, or set the right stick to act as a joystick. Steam Input can turn the right stick into mouse movement, which then reaches the game twice.
 
@@ -121,3 +124,5 @@ Not tested yet: DXVK, Windows 10 or 11, v1.1, the Director's Cut, Steam Deck, Nv
 ## Credits and license
 
 Address patterns and version detection come from Silent Hill 2 Enhancements (zlib). The camera's design follows ThirteenAG's SilentHill3.FusionFix modern camera (GPL-3.0). Hooks use MinHook (BSD-2-Clause, license in the zip). This mod is GPL-3.0.
+
+The banner is ours, drawn by `art/make_banners.py` in the repo root with the Anton and Cardo fonts (SIL Open Font License).

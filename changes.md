@@ -1,5 +1,153 @@
 # Changes
 
+2026.12.02 - SH3: wake-up fix removed
+
+* AudioWakeFix is gone. It replaced the game's PulseEvent so the sound worker could never miss a wake-up, but in game under Wine it made startup and loading slower and in-engine cutscenes freeze and then resume. With it off, all three were right again. An AudioWakeFix line left in an existing sh3_linux.ini is ignored
+
+Reasons for changes: in-game test. The fix solved a problem the game does not have under Wine and caused one it did not have before.
+
+2026.12.02 - Logs survive a restart
+
+* Both mods keep the previous run's log as <name>.previous.log, so starting the game again after a crash no longer wipes the log of the crash
+* SH3 crash dumps carry the date and time in their name, one file per crash
+
+Reasons for changes: a startup crash left a dump but its log was overwritten by the next start.
+
+2026.12.02 - SH3: First Aid Kit label and apartment sign text
+
+* The First Aid Kit box texture's "Fitst Aid Kit" now reads First Aid Kit, and "Emergency bandge" reads Emergency bandage. Fixed at load time from the texture's own texels plus our own drawn r, so no game art is shipped. Part of TextFixes
+* The city text's "Daisy Villa Apartment" now reads Daisy Villa Apartments, as the building's sign does; the same fix Steam006's ApartmentsSignTypo makes
+* RE_NOTES.md: the item texture page and the label's place on it
+
+Reasons for changes: the texture typos found while looking for the apartment sign. The missing space in the sign's own "DaisyVilla" is left: its texture is not in any of the archives checked (am, cc, cu, bu, tg).
+
+2026.12.02 - SH3 phase 4: cheats, restored audio, saves, rumble, button icons; README banners
+
+* Infinite (off): items and ammo are never used up. AnyCostumePassword (off): any password on the Extra Costume screen gives the next costume
+* RestoredDialogue (on): Lisa.mp3 and TV.mp3 from sh3_linux_sounds play in their scenes while only the game's own sound buffers are muted. EndingBetaSound (off): SH3_20016.mp3 95 seconds into the ending. Decoded with minimp3 (CC0, fetched at build, unpinned). The mp3 files are never shipped
+* sh3_linux.sh copies those mp3 files from Steam006's SH3FixData/Sounds, in the game folder or a backup, into sh3_linux_sounds
+* UnmuteAtStart (on): puts the game's volume back if a crash during Steam006's muted scenes left it at 0
+* SaveBackups (10): every save the game writes is copied to sh3_linux_backup in the save folder, newest 10 of each kept. Save format unchanged
+* CrashDump (on): sh3_linux_crash.dmp when the game crashes
+* MenuPhoto (off): the Harry and Heather photo as the main menu background
+* SmallMotor (0.45): the rumble's small motor at a strength you can feel, through the Xidi fork, ported from FusionFix
+* ButtonIcons (1): where the text says L1 or R1, shoulder icons after pad input, Page Up/Page Down after keyboard input. Ported from FusionFix with our own icon art (Silent_Hill_3/art/make_button_icons.py), built into the plugin
+* README banners for both mods, our own art (art/make_banners.py); SH3 README sections on cheats, costumes, restored audio and saves
+* PLAN.md and RE_NOTES.md: every Steam006 feature marked done, covered or left out with the reason; where each extra acts in sh3.exe
+
+Reasons for changes: the rest of phase 4. Unencrypted saves, the extra options unlock, the inventory resolution, audio sync and the Hilltop and result beta sounds stay out: the first two would replace the save format, the third could not be done safely without testing, and the last are off by default in Steam006 and unneeded so far.
+
+2026.12.02 - SH3 phase 4: English text fixes
+
+* New setting TextFixes (on): typo fixes in the English text, from our own read of all 46 English message files:
+  * subway station: "to the other side of the turnstile", "stepladders and wheelbarrows"
+  * apartment: "whose stuff", "None of it can really help me out", "makes my head hurt" (at the mark by the save point)
+  * hospital, 2F: "a man's corpse laid out"
+  * item text: Seal of Metatron
+  * every area file: the double space in "You  cannot load"
+* The sewer line the English release left out: one message repeated the crushed-body line where the Japanese has Heather passing on the full wine bottles; our translation goes in its place
+* Wish House now goes through the same rewrite. Each message file is recognised by its size and hash, so only the original English files are ever changed, and the file is rebuilt with its offset table redone, which lets a fix change a line's length
+* New test, text_test, runs in CI on a made-up message file (no game data)
+* RE_NOTES.md: data/arc.arc, the message page format, which file holds what
+
+Reasons for changes: phase 4 of the plan. arc.arc names the message files, so the text fixes could be placed; the rewrite works by hash rather than by scanning, so other languages and other patches' text are never touched.
+
+2026.12.02 - SH3 phase 4 begins: audio wake-ups, god mode, difficulty; Menus option
+
+* AudioWakeFix (on): the game's sound worker sleeps on a manual-reset event the game wakes with PulseEvent, which loses wake-ups that come while the worker is busy. A pulse now sets the event and the worker's wait clears it
+* GodMode: Heather's health never goes down
+* ActionLevel and RiddleLevel set the levels of a loaded game; later saves keep them. The log names the game's levels whenever they change
+* Display: Menus = Normal or Fill (crops the main menu, pause, inventory and save/load to fill the screen); FullscreenImages now also takes Normal or Fill. Both stay Normal by default
+* WishHouse (on): the English text's "Hope House" becomes Wish House, rewritten in the game's two message buffers after each file loads
+* The camera logs only its first hand-off instead of every door and cutscene
+* RE_NOTES.md: the sound worker's event, the difficulty bytes, health, the message archive and text encoding
+
+Reasons for changes: phase 4 of the plan, from our own reverse engineering of sh3.exe; the menu bars stay by choice after the in-game test, with the fill option there for anyone who wants it.
+
+2026.12.02 - SH3 phase 3: quality and sticks
+
+* New Quality settings: shadow, blur and pause screen resolution, fog detail, anisotropic filtering, ported from SilentHill3.FusionFix's Quality module (GPL-3.0)
+* The texture flaw on Father Vincent's glasses is painted over when the game loads it
+* Sticks: the game's two square dead zones go; one round dead zone with smooth response (StickDeadzone, now for both sticks) replaces them
+* The button configuration screen names pad buttons and stick axes instead of btn02 and the like
+* The stick hook lives in one place now, shared by the dead zone and the camera
+
+Reasons for changes: phase 3 of the plan. The in-game test confirmed sharper shadows and textures, the fog, the sticks, and the camera pulling in against a fence.
+
+2026.12.02 - SH2 2D controls by default
+
+* New setting Force2DControls, on by default: while the OTS camera runs, SH2's controls are 2D (camera-relative). Standing still the camera orbits James, walking he goes where it faces. The player's own option comes back whenever the game's camera takes over (cutscenes, menus, F2, unloading), so the options screen and saves keep it
+* With Force2DControls on and no target locked, James turns to the camera's direction while aiming
+* README and sh2_ots.ini explain it; GlueToCamera and TurnWithCamera now apply only with Force2DControls = 0 and 3D controls
+
+Reasons for changes: in-game test. 2D controls with this camera play better than the glued 3D setup, and they should not need a trip to the options screen.
+
+2026.12.02 - SH3 vsync, glue off by default
+
+* New Display setting VSync (off by default): the copy-with-vsync swap effect in a window or borderless, presentation interval one in full screen
+* GlueToCamera now defaults to 0 in SH3: standing still the camera orbits Heather, moving she goes where it faces. 1 also turns her while standing
+* PLAN.md and the README record the camera, movies and borderless cutscenes as confirmed in game
+
+Reasons for changes: in-game test of the camera. The free orbit while standing, with camera-relative movement, is the feel that was wanted; vsync was asked for.
+
+2026.12.02 - SH3 phase 2: over-the-shoulder camera
+
+* sh2_ots's camera now drives SH3, with the same settings: distance, height, shoulder, aim framing, FOV, smoothing, collision, glue, mouse and stick sensitivity, invert, dead zone, F2 toggle and F3 shoulder swap
+* Hooks at the places SilentHill3.FusionFix's modern camera found: the end of the game's camera update, camera-relative controls and heading, auto-aim nearest the screen's centre, facing while aiming with no target, the game's segment query for collision
+* The mouse comes from the game's own DirectInput mouse, whose movement the game stops seeing while the camera runs; the right stick from XInput, centred for the game's search view; the search view button is the camera's recentre
+* Glue: standing still, Heather turns to face where the camera looks, backing off whenever she moves, the stick is pushed or the game turns her itself; the log notes it if the game keeps undoing it
+* The cutscene, scripted, item, death and menu cameras stay the game's own
+
+Reasons for changes: phase 2 of the plan, the same camera style as the SH2 mod.
+
+2026.12.02 - SH3 display test results
+
+* The Display log line no longer reports "PARTLY SET" for MoveWindow, which sh3.exe never imports
+* README: Alt+Enter at the desktop's size only blinks the screen (borderless and full screen look the same there); menus stay 4:3 on purpose
+* PLAN.md marks what the 1b test confirmed: widescreen at 1920x1200, 4:3 menus, cursor, cutscene borders, gamma, Alt+Enter
+
+Reasons for changes: first in-game test of phase 1b.
+
+2026.12.02 - SH3 phase 1b: display and widescreen
+
+* Any resolution with Hor+ widescreen, an optional gameplay FOV multiplier, and a separate 3D render size
+* Borderless (default), window or full screen, with Alt+Enter through the game's own reset; the game's own window moves and display mode changes are kept from fighting it
+* Menus, text and the HUD in a centred 4:3 area, with the side HUD at the screen edge or a chosen ratio; fades, particles, blood, lens flares, light haze and fog across the whole screen
+* Movies in their intended shape, in the 4:3 area or fitted to the screen; cutscene borders off, letterbox, pillarbox or both; full-screen notes and pictures as released or cropped to fill
+* The mouse cursor mapped to the 4:3 area, the low-health cross in its corner, logos and credits in 4:3, a wide inventory backdrop, half-pixel alignment of the final picture
+* Every frame limit: 60 and 30 keep the native pacing, any other number, unlimited and the monitor's rate run on real time with a Present limiter; cutscenes keep native pacing; the mirror room still holds 30
+* Gamma in a window, anisotropic filtering plumbing for phase 3, pause in the background, cursor kept in the window
+* The options screen lists every mode the monitor offers
+* hook: a stub builder for patches in the middle of game code, with register access
+* CI keeps each run's zips and sh3_linux.sh as a downloadable artifact for 30 days
+
+Reasons for changes: phase 1b of the plan, ported from SilentHill3.FusionFix's widescreen and shared display code (GPL-3.0). Builds from GitHub Actions on every push, so test builds no longer have to come from a chat.
+
+2026.12.02 - SH3 pad crash fix
+
+* sh3_linux.sh now installs Xidi from ThirteenAG's fork (releases/download/latest/Xidi.zip on github.com/ThirteenAG/Xidi) instead of upstream Xidi. No GitHub API call is needed any more
+* Docs, PLAN.md and maintenance.md say why, and when to switch back to upstream
+* PLAN.md marks what the phase 1 test confirmed: loader, install paths, saving and loading, sound, steady 60 FPS, pad and keyboard, installer
+
+Reasons for changes: in-game test. With upstream Xidi any pad input closed the game, with nothing logged; the keyboard was fine. The fork's build (byte for byte the one FusionFix ships) worked. The fork adds force-feedback condition effects and action mapping; the missing effects are the likely cause.
+
+2026.12.02 - SH3 crash log
+
+* sh3_linux.log now records any crash: the exception, the DLL and offset it happened in, the registers, and the return addresses on the stack with their DLLs. Off with the log ([Log] Enabled = 0)
+
+Reasons for changes: the first in-game test crashed on any pad button press with nothing in the logs. This names the DLL that crashed without a debugger or a terminal.
+
+2026.12.02 - SH3 phase 1: our own patch
+
+* New sh3_linux.asi for Silent Hill 3, replacing Steam006's PC Fix and SilentHill3.FusionFix with one patch of our own. Phase 1: install paths without the registry, no safe mode reset, no white window edge, steady 60 FPS, a 30 FPS option, 30 FPS in the mirror room (room 0xCD, found from the game's own mirror check), intro skip, SH2 references, sounds without reverb when Wine has no DirectSound effects, startup sound waits, audio thread affinity
+* New dinput8.dll: our own loader. It loads scripts\*.asi at the game's entry point and hands DirectInput to Xidi
+* New sh3_linux.sh: finds or creates the bottle, finds or copies the game, checks sh3.exe's SHA-256, moves other patches' files into a dated backup, installs the patch and the newest Xidi, sets the dinput8 override and the install paths, adds shortcuts, writes a manifest, and undoes all of it with -u
+* sh3_linux.log records Wine, the Direct3D 8 path, the loader, Xidi and the sh3.exe hash; a conflict check logs other patches' files and shows one message box
+* Shared code: the OTS camera, key names and a SHA-256 moved into common/, with an absolute-orbit mode for the SH3 camera and new tests in the check job
+* Silent_Hill_3/PLAN.md lists every feature of both old patches with its phase
+
+Reasons for changes: the SH3 patch is now ours instead of a setup around other patches. FusionFix's code is GPL-3.0 like this repo, so its fixes are ported with credit; Steam006's is closed, so its features come from our own reverse engineering in later phases.
+
 2026.12.02 - Docs and log
 
 * The re-orbit log line says "behind James" in glued mode instead of claiming it starts from the game camera's view
