@@ -80,6 +80,13 @@ namespace sh4
             find("SetEye", "55 8B EC 8B 45 08 85 C0 74 23 8B 08 89 0D ? ? ? ? 8B 50 04 89 15 ? ? ? ? 8B 40 08 A3"));
         g.setTarget = reinterpret_cast<decltype(g.setTarget)>(
             find("SetTarget", "55 8B EC 8B 45 08 85 C0 74 24 8B 08 89 0D ? ? ? ? 8B 50 04 89 15 ? ? ? ? 8B 48 08 89 0D"));
+        m = find("SetFov", "55 8B EC 8B 45 08 8B 0D ? ? ? ? 50 51 E8 ? ? ? ? A1 ? ? ? ? 83 C4 08 83 C8 01 A3 ? ? ? ? 5D C3 "
+                           "90 90 90 90 90 90 90 90 90 90 90 A1 ? ? ? ? 50 E8 ? ? ? ? 59 C3");
+        g.setFov = reinterpret_cast<decltype(g.setFov)>(m);
+        g.renderer = pointer_at<uint8_t*>(m, 8);
+        // Main loop: cmp [debug pause], esi / jne / call update / call / call / cmp [debug pause], esi / jne / call draw
+        m = find("UpdateCall", "39 35 ? ? ? ? 75 05 E8 ? ? ? ? E8 ? ? ? ? E8 ? ? ? ? 39 35 ? ? ? ? 75 05 E8");
+        g.updateCall = m ? m + 8 : nullptr;
         g.moveIntentFunction = find("MoveIntentFn", "55 8B EC 83 E4 F0 83 EC 24 A1 ? ? ? ? 8B 0D ? ? ? ? 53 8B 1D ? ? ? ? 56 8B 35");
 
         g.inputFrame = find("InputFrame", "E8 ? ? ? ? 8B C8 E9 ? ? ? ? 90 90 90 90 55 8B EC 83 E4 F8 81 EC 1C 02 00 00");

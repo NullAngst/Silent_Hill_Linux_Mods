@@ -62,6 +62,7 @@ It downloads the newest patch and Xidi, keeps your `scripts/sh4_linux.ini` and `
 -r NAME   renderer for a new bottle: dxvk (default) or wined3d
 -z PATH   install from a local SH4_Linux_Modernization.zip
 -x PATH   install Xidi from a local Xidi.zip
+-s        put back a save backup (README, Saves)
 -u        uninstall, and put GOG's dinput8.dll back
 -y        no prompts, take the defaults
 -h        help

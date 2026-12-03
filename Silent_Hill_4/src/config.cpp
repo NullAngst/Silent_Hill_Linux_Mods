@@ -54,6 +54,14 @@ namespace sh4
         };
         key(L"Toggle", s.toggleKey);
         key(L"SwapShoulder", s.swapShoulderKey);
+        key(L"PhotoMode", s.photoKey);
+
+        s.photoMode = ini.flag(L"Photo", L"Enabled", s.photoMode);
+        s.photoSpeed = ini.number(L"Photo", L"Speed", s.photoSpeed, 0.1f, 20.0f);
+        s.photoRange = ini.number(L"Photo", L"Range", s.photoRange, 0.0f, 1000.0f);
+        s.photoStopTime = ini.flag(L"Photo", L"StopTime", s.photoStopTime);
+
+        s.saveBackups = ini.integer(L"Saves", L"Backups", s.saveBackups, 0, 1000);
 
         s.log = ini.flag(L"Log", L"Enabled", s.log);
         s.crashDump = ini.flag(L"Log", L"CrashDump", s.crashDump);

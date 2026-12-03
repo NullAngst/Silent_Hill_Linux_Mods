@@ -3,12 +3,22 @@ add_asi_plugin(sh4_linux
     src/dllmain.cpp
     src/checks.cpp
     src/config.cpp
+    src/display.cpp
     src/game.cpp
     src/input.cpp
     src/ots.cpp
+    src/photo.cpp
     src/registry.cpp
+    src/saves.cpp
 )
 target_include_directories(sh4_linux PRIVATE src)
+target_include_directories(sh4_linux SYSTEM PRIVATE ${stb_SOURCE_DIR})
+
+# Photo mode's panel font: the same atlas as SH3's (Silent_Hill_3/art/make_photo_font.py)
+set(SH4_PHOTO_FONT ${CMAKE_SOURCE_DIR}/Silent_Hill_3/art/photo_font.a8)
+set_source_files_properties(src/photo.cpp PROPERTIES
+    COMPILE_DEFINITIONS "PHOTO_FONT_FILE=\"${SH4_PHOTO_FONT}\""
+    OBJECT_DEPENDS ${SH4_PHOTO_FONT})
 
 # dinput8.dll: the same loader as SH3, writing sh4_loader.log
 add_library(sh4_loader SHARED ${CMAKE_SOURCE_DIR}/common/loader/dinput8.cpp ${CMAKE_SOURCE_DIR}/common/loader/dinput8.def)

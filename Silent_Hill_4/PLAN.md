@@ -2,19 +2,24 @@
 
 The GOG release (1.0 v7) is the target. GOG fixed a lot already (hauntings, 30 FPS cutscenes, widescreen resolutions, movie playback, controller list), so this patch covers what it did not, and is checked in game before going further.
 
+Status: **confirmed in game** means played through Heroic on Kubuntu with GOG v7. **Built** means in the zip, not yet checked in game.
+
 | Feature | Status |
 |---|---|
-| Loader (`dinput8.dll`, shared with SH3), log, crash dumps, exe check | built |
-| Setup script: Heroic, Steam (Proton), Bottles; GOG's controller wrapper swapped for Xidi | built, tested on a fake game folder |
-| Update script (`sh4_update.sh`) | built, tested on a fake game folder |
+| Loader (`dinput8.dll`, shared with SH3), log, crash dumps, exe check | confirmed in game |
+| Setup script, Heroic (`-p`) | confirmed in game |
+| Setup script, Steam (Proton) and Bottles | built, tested on a fake game folder |
+| Update script (`sh4_update.sh`) | confirmed on a real install |
 | Runs from a copied folder (GOG's registry key answered when missing) | built |
-| Analog sticks (the PS2 analog code fed the real stick) | built |
-| First person pitch linear | built |
-| Rumble through Xidi | built |
-| Over-the-shoulder camera outside the apartment | built |
-| Widescreen, picture and sound | in-game checks first (README), fixes after |
-| Save backups and restore, as in SH3 | next, once the game runs |
-| Photo mode, as in SH3 | later |
+| Analog sticks (the PS2 analog code fed the real stick) | confirmed in game |
+| First person pitch linear | confirmed in game |
+| Rumble through Xidi | confirmed in game |
+| Over-the-shoulder camera outside the apartment | confirmed in game |
+| Widescreen | confirmed in game: GOG's own works, nothing to fix |
+| Picture and sound | in-game checks below, fixes after if needed |
+| Save backups (`[Saves] Backups`) and restore (`sh4_linux.sh -s`) | built; restore tested on a fake game folder |
+| Photo mode: free camera, stopped time, field of view, roll, walls, thirds grid, PNG photos | built |
+| Photo mode: hiding the interface | not yet: the game's 2D drawing is not mapped |
 
 ## Not planned
 
@@ -25,16 +30,7 @@ The GOG release (1.0 v7) is the target. GOG fixed a lot already (hauntings, 30 F
 
 GOG's release already does widescreen, its own picture settings and new movie playback, and changed the sound in v5. Whether anything there still needs fixing has to be seen and heard. Play a little in each place below and report what you find, with `sh4_linux.log` attached.
 
-**Widescreen** (16:9 or wider):
-
-1. The apartment, first person: are the room's sides cut off or stretched compared with 4:3? Circles (the hole in the wall, the peephole) should be round.
-2. Outside, third person: is the view wider than 4:3 (more on the sides), or the same picture cropped top and bottom?
-3. A cutscene: black bars at top and bottom? Anything stretched?
-4. The map and the item ring: stretched sideways?
-5. The pause menu, the scrapbook, a document: stretched, or centred at 4:3?
-6. A movie (the opening): its own shape, or stretched?
-
-The log's `Check:` line gives the game's display size, the 3D camera's aspect constant and angle; set `CheckSeconds = 10` under `[Log]` for a line every 10 seconds while you look.
+**Widescreen:** confirmed working with GOG's own code; nothing to fix.
 
 **Picture:**
 
@@ -54,3 +50,15 @@ The log's `Check:` line gives the game's display size, the 3D camera's aspect co
 The log names the DirectSound, Direct3D and movie DLLs in use, so a difference between Proton, Heroic's Wine and Bottles shows up.
 
 **Controls**, while you are there: Henry should walk slowly with a light push and run with a full one; turning should follow the stick; the shoulder camera should turn smoothly and stop at walls; rumble should come through.
+
+**Photo mode** (F4, or L3 + R3):
+
+1. Outside, during free play: does it open, does the scene stay drawn with time stopped, and does the camera move and look with the mouse, keys and pad?
+2. The same in the apartment, first person.
+3. Field of view and roll: does the picture change? Walls: Solid stops the camera, Pass through does not.
+4. Time: Running lets enemies move while Henry ignores input; Stopped holds everything.
+5. Take a photo: a PNG in `sh4_linux_photos`, without the panel.
+6. Leave: the game's camera and field of view come back as they were, and Esc or B does not also open the menu.
+7. One stick click alone still evades or opens the map.
+
+**Saves:** save in game, then look for `Saves: backed up sh4.sav` in the log and a copy in `save/sh4_linux_backup`. Close the game and try `sh4_linux.sh -s`.

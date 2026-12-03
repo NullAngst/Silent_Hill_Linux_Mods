@@ -18,4 +18,8 @@
 namespace sh4
 {
     void install_camera(const Settings& s, const Game& g);
+
+    // Photo mode holds the shoulder camera off while it is open; the camera
+    // starts again from the game's view afterwards
+    void suspend_camera(bool suspend);
 }

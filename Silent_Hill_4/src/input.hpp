@@ -41,4 +41,16 @@ namespace sh4::input
 
     // Called once a frame after the input is read (the display checks use it)
     void on_frame(void (*callback)());
+
+    // Photo mode. The game's DirectInput devices are watched: while blocked,
+    // the game sees no keys, buttons, sticks or mouse (releases still reach
+    // it, so nothing stays held). The mouse movement and wheel collect here
+    // either way.
+    void block_game(bool block);
+    std::pair<long, long> take_mouse();
+    long take_wheel();
+    // L3 and R3 together open photo mode, but alone they are the game's evade
+    // and map. With this on, a stick click reaches the game a moment late
+    // (0.15 s) unless the other joins it, which the game then never sees.
+    void hold_stick_clicks(bool hold);
 }

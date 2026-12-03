@@ -33,6 +33,7 @@ namespace sh4
         Game game;
         ots::OtsCamera camera;
         bool enabled = true;
+        bool suspended = false;
         bool rightShoulder = true;
         bool active = false;
         float yaw = 0.0f;
@@ -78,7 +79,7 @@ namespace sh4
         // locked controls, auto walk or game over
         bool can_run()
         {
-            if (!enabled || !*game.thirdPerson || !*game.character)
+            if (!enabled || suspended || !*game.thirdPerson || !*game.character)
                 return false;
             if (*game.gameMode != 0 || (*game.sceneFlags & 1) || *game.sceneFlag2 || *game.controlLocked ||
                 *game.scriptedCamera || *game.autoWalk || *game.cameraOverride || *game.gameOver)
@@ -234,6 +235,16 @@ namespace sh4
             }
             return result;
         }
+    }
+
+    void suspend_camera(bool suspend)
+    {
+        if (suspend && active)
+        {
+            active = false;     // no hand-off: photo mode puts the game's view back itself
+            input::camera_owns_look(false);
+        }
+        suspended = suspend;
     }
 
     void install_camera(const Settings& s, const Game& g)
