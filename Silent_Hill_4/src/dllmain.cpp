@@ -1,6 +1,7 @@
 // sh4_linux.asi: Silent Hill 4 (GOG) patched for Linux (and Windows):
 // analog sticks, rumble through Xidi, an over-the-shoulder camera outside
-// the apartment, and the log lines the in-game checks need.
+// the apartment, photo mode, save backups, and the log lines the in-game
+// checks need.
 //
 // Loaded from scripts\ by this repo's dinput8.dll, which calls InitializeASI()
 // at the game's entry point: every DLL is loaded, no game code has run, and
@@ -14,13 +15,16 @@
 #include "checks.hpp"
 #include "config.hpp"
 #include "crashlog.hpp"
+#include "display.hpp"
 #include "game.hpp"
 #include "hook.hpp"
 #include "ini.hpp"
 #include "input.hpp"
 #include "log.hpp"
 #include "ots.hpp"
+#include "photo.hpp"
 #include "registry.hpp"
+#include "saves.hpp"
 
 namespace
 {
@@ -49,6 +53,7 @@ extern "C" __declspec(dllexport) void WINAPI InitializeASI()
         logfile::line("Config: %s", narrow(p).c_str());
 
     sh4::install_registry();
+    sh4::install_saves(settings);
 
     logfile::line("Finding the game's code:");
     sh4::Game game;
@@ -58,7 +63,9 @@ extern "C" __declspec(dllexport) void WINAPI InitializeASI()
 
     sh4::install_checks(settings, game);
     sh4::input::install(settings, game);
+    sh4::display::install();
     sh4::install_camera(settings, game);
+    sh4::install_photo(settings, game);
     logfile::line(hook::apply() ? "Hooks applied" : "FAILED to apply hooks");
 }
 

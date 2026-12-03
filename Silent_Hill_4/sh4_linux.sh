@@ -12,10 +12,11 @@
 #
 # GOG's d3d8.dll (graphics) and dshow.dll (movies) stay and are used.
 # Rerunning it updates in place. -u undoes it and puts GOG's file back.
+# -s puts back a save backup the patch made.
 #
 # Usage: ./sh4_linux.sh [-b "Bottle Name"] [-c /path/to/drive_c] [-g /path/to/game]
 #                       [-p] [-r dxvk|wined3d] [-z patch.zip] [-x xidi.zip]
-#                       [-u] [-y] [-h]
+#                       [-s] [-u] [-y] [-h]
 
 set -euo pipefail
 export LC_ALL=C
@@ -67,6 +68,7 @@ renderer=dxvk
 local_zip=
 local_xidi=
 uninstall=0
+restore=0
 assume_yes=0
 proton=0
 
@@ -119,6 +121,8 @@ with -g, or used in place with -p.
             latest release
   -x PATH   install Xidi from a local Xidi.zip instead of downloading the
             newest build of ThirteenAG's fork
+  -s        restore a save: lists the backups sh4_linux made of your save
+            file, newest first, and puts back the one you pick
   -u        uninstall: remove what the manifest lists, put GOG's files back,
             drop the DLL overrides
   -y        no prompts, take the defaults
@@ -126,7 +130,7 @@ with -g, or used in place with -p.
 EOF
 }
 
-while getopts ':b:c:g:r:z:x:puyh' opt; do
+while getopts ':b:c:g:r:z:x:psuyh' opt; do
     case $opt in
         b) bottle_name=$OPTARG; name_given=1 ;;
         c) drive_c=$OPTARG ;;
@@ -135,6 +139,7 @@ while getopts ':b:c:g:r:z:x:puyh' opt; do
         z) local_zip=$OPTARG ;;
         x) local_xidi=$OPTARG ;;
         p) proton=1 ;;
+        s) restore=1 ;;
         u) uninstall=1 ;;
         y) assume_yes=1 ;;
         h) usage; exit 0 ;;
@@ -144,6 +149,9 @@ while getopts ':b:c:g:r:z:x:puyh' opt; do
 done
 shift $((OPTIND - 1))
 [ "$#" -eq 0 ] || die "unexpected argument: $1 (see -h)"
+if [ "$restore" -eq 1 ] && [ "$proton" -eq 0 ] && [ -n "$game_src" ]; then
+    die "-s finds the game in the bottle; leave out -g (with -p, -g is the game folder)"
+fi
 case $renderer in
     dxvk | wined3d) ;;
     *) die "-r takes dxvk or wined3d, not $renderer" ;;
@@ -273,7 +281,7 @@ if [ -n "$drive_c" ]; then
     fi
 elif ! drive_c=$(find_bottle_by_name "$bottle_name"); then
     drive_c=
-    if [ "$uninstall" -eq 1 ]; then
+    if [ "$uninstall" -eq 1 ] || [ "$restore" -eq 1 ]; then
         die "no bottle named \"$bottle_name\" found; pass -b or -c"
     fi
     say "No bottle named \"$bottle_name\" found."
@@ -349,6 +357,52 @@ step "Game: $game"
 fi  # Bottles
 
 manifest=$game/$MANIFEST_NAME
+
+# ---- Restore a save backup ----
+
+if [ "$restore" -eq 1 ]; then
+    saves=$game/save
+    for d in "$game"/*/; do
+        [ "$(basename -- "$d" | tr '[:upper:]' '[:lower:]')" = save ] && saves=${d%/}
+    done
+    backups=$saves/sh4_linux_backup
+    [ -d "$backups" ] || die "no save backups in $backups yet; the patch makes them each time the game saves"
+    list=()
+    while IFS= read -r f; do
+        list+=("$f")
+    done < <(find "$backups" -maxdepth 1 -type f -name '*.*-*' | awk -F. '{ print $NF "\t" $0 }' | sort -r | cut -f2-)
+    [ "${#list[@]}" -gt 0 ] || die "no save backups in $backups"
+    if [ "$assume_yes" -eq 1 ] || [ ! -t 0 ]; then
+        die "-s needs a terminal to pick from; run it without -y"
+    fi
+    step "Save backups in $backups, newest first:"
+    i=1
+    for f in "${list[@]}"; do
+        b=${f##*/}
+        stamp=${b##*.}
+        printf '  %3d  %-10s %s-%s-%s %s:%s:%s\n' "$i" "${b%.*}" "${stamp:0:4}" "${stamp:4:2}" "${stamp:6:2}" "${stamp:9:2}" "${stamp:11:2}" "${stamp:13:2}"
+        i=$((i + 1))
+    done
+    say "The file holds every save slot, so a backup puts all of them back as they were then."
+    answer=$(ask "Number to restore (Enter to cancel):" "")
+    [ -n "$answer" ] || { say "Nothing restored."; exit 0; }
+    case $answer in
+        *[!0-9]*) die "not a number: $answer" ;;
+    esac
+    if [ "$answer" -lt 1 ] || [ "$answer" -gt "${#list[@]}" ]; then
+        die "no backup number $answer"
+    fi
+    chosen=${list[$((answer - 1))]}
+    b=${chosen##*/}
+    name=${b%.*}
+    if [ -f "$saves/$name" ]; then
+        # the save being replaced is kept too, so a restore can be undone with -s
+        cp -- "$saves/$name" "$backups/$name.$(date +%Y%m%d-%H%M%S)"
+    fi
+    cp -- "$chosen" "$saves/$name"
+    step "Restored $name from ${b##*.}. The save it replaced is in the backup list too, so -s can undo this."
+    exit 0
+fi
 
 # ---- Registry helpers ----
 

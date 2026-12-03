@@ -32,6 +32,22 @@ Most of the patterns and their meaning come from ThirteenAG's SilentHill4.Fusion
 - Collision: SegmentHit `0x561CD0(segment, plane)` and HitDistance `0x5042D0(t, segment, plane)`.
 - State the shoulder camera waits on: game mode `0xFD5C20`, scene flags `0x10775DC` (bit 0) and `0x1077550`, control lock `0x10A1914`, third person `0xFD5BA4`, scripted camera `0x10835D8`, auto walk `0x10A1A80`, camera override `0x1084350`, game over `0xFD5BB0`, current character `0xFD5BA0` (+0x23C locked target).
 
+## Main loop
+
+- `0x414F61` on: the fixed-step main loop (FusionFix's message pump pattern sits in it). Each frame: `BeginScene` (device at `0x6E7D94`, vtable `+0x88`), `0x554390` (reads input through `0x407C00`), then `cmp [0xED576C], 0 / jne / call 0x42D1A0` and `cmp [0xED576C], 0 / jne / call 0x4EFBC0`, then sound streaming (`0x5697C0`, `0x56E950`), the fade, and `0x55ABF0` (end of frame, Present).
+- `0x42D1A0`: the game update. Calls the mode function from the table at `0x611964` (mode 6 is in game, which runs `0x4EFB80` and its sub-mode table at `0x62BC64`), then the task list (`0x553850`), which holds the camera dispatch `0x4FF900` among the other tasks.
+- `0x4EFBC0`: the scene drawing and what goes with it.
+- `0xED576C` is only ever read, never written: a debug pause left in the build, which would skip both calls. Photo mode's stopped time skips only the update call (pattern `39 35 ? ? ? ? 75 05 E8`, the call at `+8`) and hands its own view to the renderer through ApplyCamera before the drawing.
+- `0x55BE50` (SetFov, pattern from its start): stores the renderer's angle, clamped to 0.01 to 3.13 radians, at `[0x12E4160] + 0x40`; `0x55BE80` reads it. ApplyCamera passes `0xFD5B80` to it; the first person path (`0x4EF7F0`) only does when its angle is above 0, which is why `0xFD5B80` reads 0 there.
+
+## Saves
+
+- `0x407C10` builds the path: the exe's folder (`GetModuleFileNameA`), then `save\`, then `sh4.sav`, a single file holding every slot. `0x407DF0` opens it with read and write access for loading and saving alike, so the backups only follow files the game actually wrote to (`WriteFile`).
+
+## DirectInput
+
+- The input object (`0x406920` returns it) holds the keyboard at `+4` (256-byte `GetDeviceState`), the mouse at `+8` (`GetDeviceState`, 0x14 bytes, deltas to `0x5FF270`/`0x5FF274`) and the pad (`DIJOYSTATE2`). Photo mode's blocking takes `GetDeviceState` and `GetDeviceData` from the devices' vtables when the game makes them, as in SH3. With our `Xidi.ini`, L3 and R3 are buttons 10 and 11.
+
 ## Registry
 
 The exe reads `HKLM\SOFTWARE\Konami\SILENT HILL 4\1.00.000` (`Install Path`, `Movie Install`, `Install Language`) through `RegOpenKeyA`/`RegQueryValueExA`, and stops with "The game is not properly installed." when it is missing. Its own paths are relative (`.\data\`, `.\movie\`, `save\`).

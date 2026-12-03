@@ -2,7 +2,7 @@
 
 # Silent Hill 4: The Room, Linux Friendly
 
-A patch for the GOG release of Silent Hill 4: The Room that brings back what the PC port lost and makes it play well on Linux through Heroic, Bottles or Steam's Proton, and on Windows too. Henry walks and runs by how far you push the stick again, any XInput pad works with rumble, and outside the apartment you get an over-the-shoulder camera.
+A patch for the GOG release of Silent Hill 4: The Room that brings back what the PC port lost and makes it play well on Linux through Heroic, Bottles or Steam's Proton, and on Windows too. Henry walks and runs by how far you push the stick again, any XInput pad works with rumble, outside the apartment you get an over-the-shoulder camera, and there is a photo mode and save backups.
 
 ## Install
 
@@ -19,6 +19,8 @@ Played and working through Heroic on Linux. [SETUP_GAME.md](SETUP_GAME.md) cover
 - **First person looking.** Looking up and down responds the same way as turning (the port squared it, so small moves did almost nothing).
 - **Xidi instead of GOG's controller wrapper.** GOG's wrapper only knows the pads on its list; Xidi takes anything XInput. Rumble goes to the pad through Xidi.
 - **Over-the-shoulder camera** in the third person sections, turned with the right stick or the mouse, the same camera as our SH2 and SH3 mods. Henry walks where the camera faces. Readying a weapon pulls it in; with no enemy locked on, Henry turns to where the camera looks. The apartment's first person views, cutscenes, scripted cameras, menus, the item ring and the map stay the game's own. F2 turns it off and on, F3 swaps shoulders, LT or a right stick click puts it behind Henry.
+- **Photo mode.** F4, or click both sticks: the game freezes and you fly a free camera, zoom, tilt, and save PNG photos. Works in the apartment too. See [Photo mode](#photo-mode).
+- **Save backups.** Every time the game saves, a copy of the save file is kept, and the setup script can put any copy back. See [Saves](#saves).
 - **Runs from a copied folder.** The game refuses to start without GOG's registry entries; when they are missing, the patch answers for them.
 - **A log** in `sh4_linux.log` beside the game that says what the patch did, and a crash report if the game crashes.
 
@@ -46,6 +48,12 @@ GOG's own widescreen, graphics settings (`dxcfg.ini`) and movie player stay as t
 | Camera | Collision | 1 | Pull the camera in front of walls |
 | Camera | AimWhereLooking | 1 | Readying a weapon with no target turns Henry to the camera's view |
 | Keys | Toggle, SwapShoulder | F2, F3 | F1-F24, A-Z, 0-9 and the other names SH3's README lists |
+| Keys | PhotoMode | F4 | Opens and closes photo mode; a pad opens it with L3 + R3 |
+| Photo | Enabled | 1 | Photo mode available |
+| Photo | Speed | 2.0 | Camera speed in metres per second, 0.1 to 20; Shift is 4 times faster, Ctrl 4 times slower |
+| Photo | Range | 30 | Metres from Henry the camera may fly; 0 = no limit |
+| Photo | StopTime | 1 | Opening photo mode stops the game; 0 keeps it running. T switches it either way |
+| Saves | Backups | 10 | Copies kept of the save file, in `save/sh4_linux_backup`; 0 = no backups |
 | Log | Enabled, CrashDump | 1, 1 | `sh4_linux.log`, and a dump if it crashes |
 | Log | CheckSeconds | 0 | Write the display details to the log every N seconds, handy for bug reports; 0 = only when the screen size changes |
 
@@ -60,12 +68,68 @@ GOG's own widescreen, graphics settings (`dxcfg.ini`) and movie player stay as t
 | Start | Pause, skip | LS click | Evade |
 | RS click | Map | Sticks | Move and turn / camera |
 
+## Photo mode
+
+Press F4 during play, or click both sticks (L3 and R3) on a pad. It opens whenever Henry is free to move, in the apartment or out: not in menus, cutscenes or scripted moments. The game stops, a panel opens at the top left, and the camera is yours. Press F4, Esc, B, or L3 and R3 again to go back to the game where you left it.
+
+The panel works with the mouse (click a row, click or hold its arrows), the arrow keys and Enter, or the D-pad and A:
+
+| Row | What it does |
+|---|---|
+| Camera speed | How fast the camera flies |
+| Field of view | Zoom, 10 to 110 degrees (the mouse wheel does it too) |
+| Roll | Tilts the camera up to 45 degrees either way |
+| Walls | Solid stops the camera at walls; Pass through flies through them |
+| Time | Stopped, or Running to catch things moving. Henry still ignores your input |
+| Grid | Rule-of-thirds lines. Never in the photo |
+| Reset camera | Back to where photo mode opened |
+| Take photo | Saves the frame, without the panel or grid |
+| Exit photo mode | Back to the game |
+
+| Keyboard and mouse | Pad | Does |
+|---|---|---|
+| Hold right mouse button and move | Right stick | Look |
+| W, A, S, D | Left stick | Move |
+| Q, E | LT, RT | Down, up |
+| Shift, Ctrl (held) | | Faster, slower |
+| Z, C | LB, RB | Roll |
+| X | | Level the roll |
+| Mouse wheel | | Zoom |
+| P | X | Take photo |
+| H | Y | Hide or show the panel |
+| V, T, G | | Walls, Time, Grid |
+| R or Backspace | View (Back) | Reset camera |
+| F4 or Esc | B, or L3 + R3 | Leave photo mode |
+
+Photos go to `sh4_linux_photos` beside `SILENT HILL 4.exe` as `sh4_<date>_<time>.png`, at the game's full screen size. The status line on the panel names each one when it is written. The camera stays within `Range` metres of where Henry stands, so it cannot wander into parts of the map that are not loaded.
+
+A few things to know:
+
+- The game hears none of your keys, buttons or sticks while photo mode is open, and none until you let go of everything after leaving, so Esc does not also open the menu.
+- Clicking just one stick still evades or opens the map as always; it reaches the game a moment later (0.15 s) so the patch can tell it apart from both sticks together.
+- Sound keeps playing while time is stopped.
+- The game's text and markers cannot be hidden yet. Outside menus there is little of it.
+- If the picture goes black or freezes while time is stopped, press T to let time run, and report it with `sh4_linux.log`: stopping time skips the game's update while still drawing the scene, which needs checking in every part of the game. `StopTime = 0` makes photo mode open with time running.
+
+## Saves
+
+Every time the game writes its save file, a copy goes to `save/sh4_linux_backup` in the game folder, named after the file with the date and time added. Silent Hill 4 keeps every slot in one file, `save/sh4.sav`, so each copy holds all your slots as they were at that moment. The newest 10 copies stay (`Backups`).
+
+To put one back, close the game and run the setup script with `-s` and the same `-p -g` or `-b` you installed with:
+
+1. `./sh4_linux.sh -s -p -g ~/Games/Heroic/Silent\ Hill\ 4` (that is where Heroic put mine; use yours)
+2. It lists every backup, newest first, with its date and time. Type the number of the one you want.
+
+The save file it replaces is backed up first, so running `-s` again can undo a restore. The saves stay in the game's own format, so they keep working with the plain game. Uninstalling leaves the backups and your photos where they are.
+
 ## Troubleshooting
 
 - **No `sh4_linux.log` beside the game:** the patch did not load. The `WINEDLLOVERRIDES` setting from the setup is missing (Heroic, Steam), or `dinput8` is not native, builtin (Bottles). `sh4_loader.log` shows whether the loader ran.
 - **"The game is not properly installed":** the patch did not load (same fix), since it answers that check when it runs.
 - **Pad does nothing:** the log's `Xidi:` line should say present. Steam Input users: let Steam present the pad as an Xbox pad.
 - **A NOT FOUND line:** the exe is not GOG v7, or GOG changed it. The features that need that lookup stay off; report it with the log.
+- **Photo mode does not open.** Read the `Photo mode:` lines in `sh4_linux.log`. It only opens during free play, never in menus or cutscenes.
+- **No save backups.** The `Saves:` line in the log says whether backups are on; a `backed up` line follows each save. Check the game folder's `save` folder is writable.
 - **Undo everything:** `./sh4_linux.sh -u` with the same `-p -g` or `-b` as before. GOG's `dinput8.dll` comes back.
 
 ## Reporting a bug

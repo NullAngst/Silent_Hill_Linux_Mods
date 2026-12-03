@@ -35,6 +35,16 @@ namespace sh4
         // [Keys]
         int toggleKey = 0x71;           // F2
         int swapShoulderKey = 0x72;     // F3
+        int photoKey = 0x73;            // F4
+
+        // [Photo]
+        bool photoMode = true;
+        float photoSpeed = 2.0f;        // metres per second
+        float photoRange = 30.0f;       // metres from Henry the camera may fly, 0 = no limit
+        bool photoStopTime = true;      // opening photo mode stops the game
+
+        // [Saves]
+        int saveBackups = 10;           // copies kept of the save file, 0 = no backups
 
         // [Log]
         bool log = true;

@@ -42,6 +42,12 @@ namespace sh4
         int(__cdecl* setEye)(float* eye, int smooth) = nullptr;
         int(__cdecl* setTarget)(float* target, int smooth) = nullptr;
         void* moveIntentFunction = nullptr;
+        void(__cdecl* setFov)(float radians) = nullptr;     // the renderer's angle, clamped by the game
+        uint8_t** renderer = nullptr;       // *renderer + 0x40: the angle the renderer uses now
+
+        // The frame: the main loop's call to the game update (the mode and
+        // every task), which the scene drawing after it does not need
+        uint8_t* updateCall = nullptr;      // E8 rel32
 
         // Input
         void* inputFrame = nullptr;         // reads keyboard, mouse and pad once a frame

@@ -1,5 +1,17 @@
 # Changes
 
+2026.12.03 - SH4 photo mode and save backups
+
+* SH4 photo mode (F4, or L3 + R3): stops the game, a free camera with walls on or off, field of view, roll, a thirds grid, and PNG photos in sh4_linux_photos. The same panel, controls and font as SH3's. Opens in the apartment and outside during free play
+* Stopping time skips the main loop's call to the game update while the scene is still drawn; the view goes to the renderer through the game's ApplyCamera. [Photo] StopTime = 0 opens it with time running instead
+* While photo mode is open the game gets no keys, buttons, sticks or mouse (its DirectInput devices are watched, as in SH3). A single stick click reaches the game 0.15 s late so L3 + R3 never also evades or opens the map
+* SH4 save backups: each time the game writes save/sh4.sav, a copy goes to save/sh4_linux_backup; the newest 10 stay ([Saves] Backups)
+* sh4_linux.sh -s lists those backups and puts one back, keeping the file it replaces
+* New in sh4_linux.ini: Keys.PhotoMode, [Photo] and [Saves]. An existing ini keeps working with the defaults; sh4_update.sh leaves the full example as sh4_linux.ini.new
+* SH4 PLAN.md: widescreen, rumble, first person pitch and the update script marked confirmed in game
+
+Reasons for changes: requested, to finish SH4's planned features. Photo mode and the backups are SH3's, reached through SH4's own code (RE_NOTES.md has the main loop, the save path and the renderer's angle). Neither is tested in game yet; PLAN.md lists what to check.
+
 2026.12.03 - README overhaul
 
 * New banners for the repo (art/banner.png) and Silent Hill 4 (Silent_Hill_4/art/banner.png), drawn by art/make_banners.py alongside the SH2 and SH3 ones
