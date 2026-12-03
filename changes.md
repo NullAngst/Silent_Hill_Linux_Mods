@@ -1,5 +1,14 @@
 # Changes
 
+2026.12.03 - SH3 minimap and photo mode fixes
+
+* The minimap no longer shows on the title menu or its attract movie: it now waits for Heather's own update to be running, which those screens never do, on top of the pause, cutscene and event checks
+* Photo mode opens on the same check, so it cannot open on the title menu either
+* The minimap reads the loaded rooms once per change, and only after a second of free play, instead of every 5 seconds; saving the map waits for a second of free play too. Nothing it does can land on the frame a cutscene, menu or load starts
+* Anything the minimap does that takes over 4 ms is logged with its time
+
+Reasons for changes: the minimap showed over the title menu and its movie, and a cutscene ended after one frame in the first test. That cutscene's cause is not proven; a slow frame at its start, with variable ticks, could push it forward, and the minimap no longer does any work there.
+
 2026.12.03 - SH3 minimap
 
 * Silent Hill 3 minimap: a round map in a corner, drawn from the game's own collision as you go. Walls as lines, floor as a dim fill, doors and barriers the game adds and removes in orange, an arrow for Heather and a wedge for what the camera sees. It turns with the camera, shows only what is near your height, and fades at the edge

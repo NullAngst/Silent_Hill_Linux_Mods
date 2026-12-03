@@ -957,7 +957,7 @@ namespace sh3
 
             if (!active)
             {
-                if ((k.hit(settings.photoKey) || padToggle) && camera_link::can_open())
+                if ((k.hit(settings.photoKey) || padToggle) && camera_link::in_free_play())
                     open();
                 remember_keys(k);
                 return;
