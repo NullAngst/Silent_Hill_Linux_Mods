@@ -1,39 +1,36 @@
 <p align="center"><img src="art/banner.png" alt="Silent Hill 2, Linux Friendly" width="800"></p>
 
-# SH2EE OTS Camera
+# Silent Hill 2, Linux Friendly
 
-An over-the-shoulder camera for Silent Hill 2 Enhanced Edition, made to run under Wine in Bottles first and on Windows too. It is for people who want to play SH2 with a third-person camera behind James instead of the fixed angles, without the crashes sh2cammod has under Wine.
-
-## Status: working on v1.0
-
-On v1.0 of `sh2pc.exe` everything below runs and has been played: the camera, glued and free-orbit controls, collision, aim framing, auto-aim and the hand-offs to the game camera. The hooks were found by static analysis of v1.0. v1.1 and the Director's Cut fall back to searching for the same code, which may or may not find it; the log says which. Reports from those builds are welcome. [src/RE_NOTES.md](src/RE_NOTES.md) has the details.
-
-## What it does
-
-- The camera sits over James's right shoulder. The mouse or the right stick turns it.
-- Right-stick click or middle mouse swings it back behind James.
-- While the camera runs, controls are 2D (camera-relative) by default, whatever the game's own option says (`Force2DControls = 1`): standing still the camera orbits James, and walking he goes where the camera faces. Nothing to set in the game. Your own control option comes back whenever the game's camera takes over (cutscenes, menus, F2), so the options screen and your saves keep it. SH2's 2D mode keeps the direction you started walking in until you change the stick, so turning the camera mid-walk does not steer him; let go and push again.
-- With `Force2DControls = 0` the game's own option decides. With 3D controls James then faces where the camera looks, so the mouse or right stick steers him and forward walks that way (`GlueToCamera = 1`). Set that to 0 for a free orbit around him: he turns to the camera's direction as he starts walking and the camera steers him while he walks (`TurnWithCamera`). In free orbit, starting from pressed against a wall does not turn him, since he does not move.
-- Readying a weapon pulls the camera in to aim distance. With no target locked, James turns to face where the camera looks.
-- Auto-aim picks the enemy nearest the middle of your view instead of the one nearest James. Switching targets works as before.
-- The game's own camera takes over for cutscenes, FMVs, menus, inventory, map, memos, save screens, item pickups, death, scripted camera moves, the boat, the game's search view and any room on your exclusion list.
-- Camera collision against walls, with an off switch.
-- Works at SH2EE's 30 and 60 FPS. Smoothing runs on real frame time.
-- F2 turns the mod on and off. F3 swaps shoulders. Both can be rebound.
-
-It does not do first-person, a free camera, a fog toggle, free manual aiming, an in-game menu or a separate config program.
-
-## Prerequisites
-
-- Silent Hill 2 with SH2EE set up and plugin loading turned on. [SETUP_GAME.md](SETUP_GAME.md) covers that start to finish, including step 9.
-- `SH2EE_OTS_Camera.zip` from this repo's releases: [github.com/NullAngst/Silent_Hill_Linux_Mods/releases](https://github.com/NullAngst/Silent_Hill_Linux_Mods/releases)
-- Remove sh2cammod first if you had it: delete its DLL and INI from the game folder. Two camera mods at once will fight.
+An over-the-shoulder camera for Silent Hill 2 Enhanced Edition. Play with the camera behind James instead of the fixed angles, look around with the mouse or right stick, and aim at what you are looking at. It runs under Wine without the crashes the older sh2cammod has there, and on Windows too.
 
 ## Install
 
-`sh2_linux.sh` installs the camera along with SH2EE; see [SETUP_GAME.md](SETUP_GAME.md). By hand:
+1. Install [Bottles](https://flathub.org/apps/com.usebottles.bottles) from Flathub and open it once.
+2. Download `sh2_linux.sh` from the [releases page](https://github.com/NullAngst/Silent_Hill_Linux_Mods/releases).
+3. Run it with your game folder: `bash sh2_linux.sh -g ~/Games/Silent\ Hill\ 2`. It makes a Bottles bottle, copies the game in, runs SH2EE's own setup tool (pick the parts you want in its window), and installs the camera.
+4. Open Bottles and start the "Silent Hill 2" shortcut.
 
-1. Extract `sh2_ots.asi` and `sh2_ots.ini` from the zip.
+[SETUP_GAME.md](SETUP_GAME.md) covers a game already in a bottle, Steam and the Steam Deck, and doing it by hand. To update the camera later: `bash sh2_update.sh "/path/to/your Silent Hill 2 folder"`.
+
+It is played and working on the common `sh2pc.exe` v1.0. Version 1.1 and the Director's Cut may work too; the log says whether it found what it needs, and reports are welcome.
+
+## Features
+
+- **The camera over James's shoulder**, turned with the mouse or the right stick. Click the right stick or the middle mouse button to swing it back behind him.
+- **Movement follows the camera.** James walks where the camera faces, and standing still you can look all the way around him. Your own control setting in the game's options stays as it was and comes back whenever the game's camera takes over. Prefer the classic tank-style controls with the camera steering him? `Force2DControls = 0` in the settings.
+- **Aiming feels right.** Readying a weapon pulls the camera in; with no enemy locked on, James turns to where you look; auto-aim picks the enemy nearest the middle of your view.
+- **The game's own camera** still handles cutscenes, movies, menus, the map, memos, item pickups, scripted moments and the boat.
+- **Keeps out of walls**, and works at SH2EE's 30 and 60 FPS.
+- **F2** turns it off and on, **F3** swaps shoulders.
+
+There is no first-person view, free camera or in-game menu; settings live in `sh2_ots.ini`.
+
+## Installing by hand
+
+If SH2EE is already set up with plugin loading on, you can add just the camera. Remove sh2cammod first if you had it (its DLL and INI), since two camera mods fight.
+
+1. Extract `sh2_ots.asi` and `sh2_ots.ini` from `SH2EE_OTS_Camera.zip` (releases page).
 2. Put both beside `sh2pc.exe`. Not in a `scripts` folder: SH2EE's loader looks for `scripts` at the root of the drive, not in the game folder.
 3. Check `LoadPlugins = 1` under `[Plugins]` in `d3d8.ini`, and that `LoadFromScriptsOnly = 0`.
 4. Start the game from Bottles, or Steam, as usual.
@@ -102,7 +99,7 @@ Start with `sh2_ots.log` beside `sh2pc.exe`. It lists the Wine version, which `d
 - No `sh2_ots.log` at all: SH2EE did not load the plugin. Check `LoadPlugins = 1`, that both files sit beside `sh2pc.exe`, and the d3d8 override from SETUP_GAME step 6.
 - Log says "SH2EE's d3d8.dll is not loaded": the plugin was loaded by something else, like Ultimate ASI Loader on a bare `sh2pc.exe`. It only runs under SH2EE.
 - Log says "Unknown sh2pc.exe": SH2EE supports v1.0, v1.1 and the Director's Cut. The plugin refuses anything else and the game runs stock.
-- Log says "OTS camera stays off. Missing: ...": expected for now, see Status above.
+- Log says "OTS camera stays off. Missing: ...": your `sh2pc.exe` is v1.1 or the Director's Cut and the camera could not find what it needs there. Report it with the log attached; v1.0 is the build it is played on.
 - Log says an address "FAILED": a game or SH2EE update moved code. Report it with the log attached.
 - Camera off in one room for no clear reason: the log line "OTS camera off:" names the reason.
 - Walls or enemies missing behind James: culling still follows the game's camera in that room. Add the room to `Exclude` and report it.

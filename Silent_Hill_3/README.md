@@ -1,47 +1,51 @@
 <p align="center"><img src="art/banner.png" alt="Silent Hill 3, Linux Friendly" width="800"></p>
 
-# sh3_linux: Silent Hill 3 patched for Linux
+# Silent Hill 3, Linux Friendly
 
-sh3_linux is one patch of our own for the PC version of Silent Hill 3, built to run well under Wine in Bottles and still fine on Windows. It replaces both Steam006's PC Fix and SilentHill3.FusionFix.
+One patch that makes the PC version of Silent Hill 3 play the way it should on Linux, and on Windows too. It replaces both Steam006's PC Fix and SilentHill3.FusionFix, covering what they did in one place (a few of Steam006's extras are left out on purpose; [PLAN.md](PLAN.md) says which), plus a modern camera and a photo mode.
 
-It was built in phases. Phase 1 makes the game start, pace and sound right, and install with one script. Phase 1b adds the display: any resolution, widescreen, window modes, HUD, movies and cutscene borders. Phase 2 adds the over-the-shoulder camera, phase 3 quality settings and the stick fix. All of those are confirmed in game. Phase 4, Steam006's extras, is built and still being tested. Phase 5 adds photo mode and installing for Steam and Proton; it is built and not yet tested in game. [PLAN.md](PLAN.md) lists every feature of both old patches, where each one stands, and the few left out on purpose.
+## Install
 
-Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which does everything below for you.
+1. Install [Bottles](https://flathub.org/apps/com.usebottles.bottles) from Flathub and open it once.
+2. Download `sh3_linux.sh` from the [releases page](https://github.com/NullAngst/Silent_Hill_Linux_Mods/releases).
+3. Run it with your game folder: `bash sh3_linux.sh -g ~/Games/Silent\ Hill\ 3`. It makes a Bottles bottle, copies the game in, and installs everything.
+4. Open Bottles and start the "Silent Hill 3" shortcut.
 
-## What it does
+[SETUP_GAME.md](SETUP_GAME.md) covers a game already in a bottle, Steam and the Steam Deck, and every option. To update later: `bash sh3_update.sh "/path/to/your Silent Hill 3 folder"`.
 
-- **Its own loader.** `dinput8.dll` loads `scripts\*.asi` just before the game starts, and hands the pad to Xidi.
-- **Pads through Xidi.** An Xbox pad, or anything Steam Input presents as one, works with the game's default layout. See `Xidi.ini` for the buttons. The installer uses ThirteenAG's Xidi fork, since with upstream Xidi the game closes on the first pad input. The fork adds force-feedback effects and action mapping that upstream lacks, the likely reason.
-- **No registry needed.** The game finds its folders, saves and movies from where `sh3.exe` sits.
-- **No safe mode.** A crash or Alt+F4 no longer wipes your display settings and shows a warning next start.
-- **Steady 60 FPS.** The game's pacing counted a frame late and kept dropping to 30. Fixed.
-- **Mirror room at 30 FPS.** The Nightmare Hospital storeroom's effects and audio were timed for 30, so the patch holds 30 there and goes back after.
-- **Sounds under Wine.** Wine's DirectSound has no effects, and the game dropped every sound that asked for reverb. Those sounds now play without it.
-- **Starts at the title menu**, and keeps the Silent Hill 2 references in new games. Both can be turned off.
-- **A log.** `sh3_linux.log` beside `sh3.exe` names the Wine version, the Direct3D 8 path (DXVK or WineD3D), the loader, Xidi, and the SHA-256 of `sh3.exe`, then every patch and whether it went in.
-- **A crash log.** If the game crashes, `sh3_linux.log` ends with an EXCEPTION line naming the DLL and offset, the registers, and the call chain.
-- **A conflict check.** Files left by other SH3 patches or DLL loaders are logged, with one message box. If FusionFix or Steam006's fix is still there, sh3_linux stays off, since two patches on the same code crash the game.
+## Features
 
-- **Any resolution, widescreen.** The 3D view widens (Hor+) to fit the screen, with an optional FOV multiplier for gameplay. Menus, text and the HUD stay in a centred 4:3 area, while fades, particles, blood and lens flares cover the whole screen.
-- **Borderless, window or full screen.** Borderless by default, covering the monitor. Alt+Enter switches between exclusive full screen and the window mode you picked. At the desktop's size, borderless and full screen look the same, so Alt+Enter only blinks the screen; it matters with `WindowMode = 1` and a set size. The 3D scene can render at its own size, smaller for speed or larger for sharpness.
-- **Menus stay 4:3.** The main menu, pause, inventory and save/load screens keep their 4:3 shape with black bars at the sides, on purpose: their art was drawn for 4:3, and filling the screen means cropping it, which looks odd. `Menus = Fill` does it anyway.
-- **Movies and cutscenes.** Movies keep their intended shape, fitted to the screen or to the 4:3 area. Cutscenes keep their original framing with borders, or fill the screen.
-- **Other frame limits.** Besides the game's own 60 and 30: any number, unlimited, or the monitor's rate. The game then runs on real time instead of fixed ticks. In-engine cutscenes keep the native pacing.
-- **Over-the-shoulder camera.** The same camera as `sh2_ots` for Silent Hill 2: right stick or mouse to look, movement relative to the camera, the camera steering Heather while she walks, collision with walls, a closer framing while aiming, and auto-aim that picks the enemy nearest the centre of the screen. Standing still the camera orbits Heather freely; moving, she goes where it faces. `GlueToCamera = 1` also turns her while standing. Right stick click or the middle mouse button swings it back behind her. Cutscenes, scripted camera moves, item and death cameras and menus keep the game's own camera. F2 switches to the game's camera and back, F3 swaps shoulders.
-- **Sharper effects.** Soft shadows, blur and depth of field, and the picture behind the pause screens render at modern sizes; the fog is finer; textures get anisotropic filtering. The green and purple specks on Father Vincent's glasses are painted over.
-- **Sticks that respond.** The game stacked two square dead zones and then jumped to 43 %. One round dead zone with smooth response replaces them. The button configuration screen names pad buttons instead of "btn02".
-- **Extras.** Steam006's PC Fix had these. Ours are our own code, worked out from `sh3.exe` and, for a few, from looking at what Steam006's DLL changes in it. English text fixes (typos, a sewer line the English release left out, Wish House, the misprinted First Aid Kit box), setting the action and riddle levels of a loaded game (saves made after keep them), save backups, crash dumps, and the Harry and Heather photo as the menu background. The log names the game's current levels whenever they change.
-- **Cheats.** God mode, items and ammo that never run out, and any password working on the Extra Costume screen. All off by default; see [Cheats and costumes](#cheats-and-costumes).
-- **Restored audio.** The dialogue the PC release cut from Lisa's scene and the TV scene, and a sound cut from the ending, played from mp3 files you supply. See [Restored audio](#restored-audio).
-- **Photo mode.** F4, or L3 and R3 together on a pad, stops the game and gives you a free camera with an on-screen panel: hide the interface, fly through walls or not, field of view, roll, a thirds grid, and PNG photos saved beside the game. See [Photo mode](#photo-mode). Our own addition; neither old patch had one.
-- **Pad touches.** The small rumble motor gets a strength you can feel. Where the text says L1 or R1, you see the shoulder button icon after using a pad, or Page Up and Page Down after using the keyboard.
-- **Gamma in a window**, which Direct3D ignores otherwise, **pause in the background** and **the cursor kept inside the window**.
+**Runs right**
 
-`SH3Config.exe` is not needed any more: the screen size comes from `sh3_linux.ini`, and the game's own options screen lists every mode the monitor offers.
+- Steady 60 FPS. The game used to keep dropping to 30. Any other frame limit works too, or the monitor's rate.
+- Sounds play under Wine. Footsteps, doors and everything else that asked for reverb were silent; now they play.
+- Pads just work. An Xbox pad, or anything Steam Input shows as one, works with the game's default layout, and rumble comes through.
+- Sticks respond smoothly, with one round dead zone instead of the old jumpy one.
+- Starts straight at the title menu. No safe mode warning after a crash, and no registry setup needed.
+- The mirror room in the hospital stays at the 30 FPS its effects were made for.
+
+**Looks right**
+
+- Any resolution, widescreen. The 3D view widens to fit the screen, while menus, text and the HUD stay in their original 4:3 shape so nothing is stretched.
+- Borderless by default; window or full screen if you prefer. Alt+Enter switches.
+- Movies and cutscenes keep their intended shape, with or without borders, your choice.
+- Sharper soft shadows, blur and depth of field, finer fog, and texture filtering.
+- English text fixes: typos, a missing sewer line, Wish House named as in the rest of the series, and the misprinted First Aid Kit box.
+- Pad button icons where the text says L1 or R1.
+
+**Plays better**
+
+- **Over-the-shoulder camera**, the same one as our Silent Hill 2 mod. Look with the mouse or right stick; Heather walks where the camera faces; the camera keeps out of walls and pulls in when you aim; auto-aim picks the enemy nearest the centre of the screen. Cutscenes and menus keep the game's own camera. F2 switches it off and on, F3 swaps shoulders.
+- **Photo mode.** F4, or click both sticks: the game freezes and you fly a free camera, hide the interface, fly through walls, zoom, tilt, and save PNG photos. See [Photo mode](#photo-mode).
+- **Save backups.** Every save is copied as you go, and the setup script can put any copy back.
+- **Restored audio**: the dialogue the PC release cut from Lisa's scene and the TV scene, from files you supply. See [Restored audio](#restored-audio).
+- **Cheats**, all off by default: god mode, never-ending items and ammo, any password unlocking costumes, and changing a save's difficulty. See [Cheats and costumes](#cheats-and-costumes).
+
+If something goes wrong, `sh3_linux.log` beside the game says what the patch did, and a crash leaves a report for bug reports.
 
 ## Settings
 
-`scripts/sh3_linux.ini`, beside `sh3_linux.asi`. The installer never overwrites it once it exists.
+`scripts/sh3_linux.ini` in the game folder. Reinstalling or updating never overwrites it, and `sh3_update.sh` leaves the newest example beside it as `sh3_linux.ini.new`, so new options are easy to find. `SH3Config.exe` is not needed any more: the screen size is set here.
 
 | Section | Key | Default | What it does |
 |---|---|---|---|

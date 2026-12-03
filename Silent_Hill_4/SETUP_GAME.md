@@ -2,7 +2,7 @@
 
 This puts the sh4_linux patch into your GOG copy of Silent Hill 4: The Room, in a Bottles bottle, or in place where Steam (Proton) or Heroic runs it. One script does it. It is made for the GOG release, version 1.0 v7 (December 2025); other builds are untested.
 
-When you are done here, [README.md](README.md) explains what the patch does, its settings, and the in-game checks.
+When you are done here, [README.md](README.md) explains what the patch does and its settings.
 
 ## Where the game files come from
 

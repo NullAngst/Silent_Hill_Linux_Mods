@@ -20,3 +20,37 @@ The GOG release (1.0 v7) is the target. GOG fixed a lot already (hauntings, 30 F
 
 - 60 FPS: the game's logic runs per frame, and the one attempt (Nemesis's wrapper) breaks combat and the final boss.
 - Replacing GOG's graphics or movie wrappers.
+
+## In-game checks
+
+GOG's release already does widescreen, its own picture settings and new movie playback, and changed the sound in v5. Whether anything there still needs fixing has to be seen and heard. Play a little in each place below and report what you find, with `sh4_linux.log` attached.
+
+**Widescreen** (16:9 or wider):
+
+1. The apartment, first person: are the room's sides cut off or stretched compared with 4:3? Circles (the hole in the wall, the peephole) should be round.
+2. Outside, third person: is the view wider than 4:3 (more on the sides), or the same picture cropped top and bottom?
+3. A cutscene: black bars at top and bottom? Anything stretched?
+4. The map and the item ring: stretched sideways?
+5. The pause menu, the scrapbook, a document: stretched, or centred at 4:3?
+6. A movie (the opening): its own shape, or stretched?
+
+The log's `Check:` line gives the game's display size, the 3D camera's aspect constant and angle; set `CheckSeconds = 10` under `[Log]` for a line every 10 seconds while you look.
+
+**Picture:**
+
+1. Film grain: visible in the apartment and outside? (Reported missing at high resolutions.)
+2. Blur in the apartment's hauntings and the depth-of-field in first person: present?
+3. Shadows: Henry's shadow soft or hard-edged?
+4. Brightness: does the default look right, or crushed?
+
+**Sound:**
+
+1. A cutscene: does its sound fade out at the end, or cut off?
+2. The title and pause menus: is there an ambient background sound?
+3. Dialogue: loud enough against the music and effects?
+4. Hauntings: do the sounds play (the radio, the crying, the knocking)?
+5. Panning: does a sound to the left come from the left?
+
+The log names the DirectSound, Direct3D and movie DLLs in use, so a difference between Proton, Heroic's Wine and Bottles shows up.
+
+**Controls**, while you are there: Henry should walk slowly with a light push and run with a full one; turning should follow the stick; the shoulder camera should turn smoothly and stop at walls; rumble should come through.
