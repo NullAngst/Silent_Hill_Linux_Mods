@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # sh3_linux.sh: puts Silent Hill 3 and this repo's SH3 patch into a Bottles
-# bottle, ready to play. It never downloads the game itself.
+# bottle, or into a game folder Steam runs through Proton, ready to play. It
+# never downloads the game itself.
 #
 # What it installs into the game folder:
 #   dinput8.dll              this repo's loader (loads scripts\*.asi)
@@ -8,10 +9,11 @@
 #   scripts/sh3_linux.ini    its settings (kept on updates)
 #   Xidi.32.dll, Xidi.ini    Xidi (ThirteenAG's fork), the XInput pad bridge, newest build
 #
-# Rerunning it updates in place. -u undoes it.
+# Rerunning it updates in place. -u undoes it. -s restores a save backup.
 #
 # Usage: ./sh3_linux.sh [-b "Bottle Name"] [-c /path/to/drive_c] [-g /path/to/game]
-#                       [-r dxvk|wined3d] [-z patch.zip] [-x xidi.zip] [-u] [-y] [-h]
+#                       [-p] [-r dxvk|wined3d] [-z patch.zip] [-x xidi.zip]
+#                       [-s] [-u] [-y] [-h]
 
 set -euo pipefail
 export LC_ALL=C
@@ -68,6 +70,8 @@ local_zip=
 local_xidi=
 uninstall=0
 assume_yes=0
+proton=0
+restore=0
 
 if [ -t 1 ]; then
     bold=$'\033[1m'
@@ -102,17 +106,22 @@ usage() {
     cat <<EOF
 Usage: ./sh3_linux.sh [options]
 
-Sets up Silent Hill 3 with the Silent_Hill_Linux_Mods patch in a Bottles bottle.
+Sets up Silent Hill 3 with the Silent_Hill_Linux_Mods patch in a Bottles
+bottle, or with -p in a game folder you run through Steam and Proton.
 
   -b NAME   bottle name (default: "Silent Hill 3"); created if missing
   -c PATH   the bottle's drive_c folder, when the script cannot find the bottle
   -g PATH   folder holding sh3.exe and data/ to copy in; omit if the game is
             already in the bottle
+  -p        Steam and Proton instead of Bottles: installs into the -g folder
+            itself, then prints the Steam launch options to set
   -r NAME   renderer for a new bottle: dxvk (default) or wined3d
   -z PATH   install from a local SH3_Linux_Modernization.zip instead of the
             latest release
   -x PATH   install Xidi from a local Xidi.zip instead of downloading the
             newest build of ThirteenAG's fork
+  -s        restore a save: lists the backups sh3_linux made of your saves,
+            newest first, and puts back the one you pick
   -u        uninstall: remove what the manifest lists, restore the backup,
             drop the DLL override
   -y        no prompts, take the defaults
@@ -120,7 +129,7 @@ Sets up Silent Hill 3 with the Silent_Hill_Linux_Mods patch in a Bottles bottle.
 EOF
 }
 
-while getopts ':b:c:g:r:z:x:uyh' opt; do
+while getopts ':b:c:g:r:z:x:psuyh' opt; do
     case $opt in
         b) bottle_name=$OPTARG; name_given=1 ;;
         c) drive_c=$OPTARG ;;
@@ -128,6 +137,8 @@ while getopts ':b:c:g:r:z:x:uyh' opt; do
         r) renderer=$OPTARG ;;
         z) local_zip=$OPTARG ;;
         x) local_xidi=$OPTARG ;;
+        p) proton=1 ;;
+        s) restore=1 ;;
         u) uninstall=1 ;;
         y) assume_yes=1 ;;
         h) usage; exit 0 ;;
@@ -184,10 +195,23 @@ expand_path() {
     printf '%s\n' "$p"
 }
 
-# ---- 2. Bottles ----
-
 bottles_cli=()
 data_root=
+
+if [ "$proton" -eq 1 ]; then
+    # ---- Steam and Proton: the game folder is used where it is ----
+    [ -n "$game_src" ] || die "-p needs -g with the folder Steam runs sh3.exe from"
+    game=$(expand_path "$game_src")
+    [ -f "$game/sh3.exe" ] || die "$game has no sh3.exe"
+    [ -d "$game/data" ] || die "$game has no data folder"
+    game=$(cd -- "$game" && pwd) || die "cannot enter $game"
+    drive_c=
+    bottle_name=
+    step "Game (Steam and Proton): $game"
+else
+
+# ---- 2. Bottles ----
+
 if command -v flatpak >/dev/null 2>&1 && flatpak info "$FLATPAK_ID" >/dev/null 2>&1; then
     bottles_cli=(flatpak run --command=bottles-cli "$FLATPAK_ID")
     data_root=$FLATPAK_ROOT
@@ -315,7 +339,54 @@ case $game in
 esac
 step "Game: $game"
 
+fi  # Bottles
+
 manifest=$game/$MANIFEST_NAME
+
+# ---- Restore a save backup ----
+
+if [ "$restore" -eq 1 ]; then
+    saves=$game/savedata
+    for d in "$game"/*/; do
+        [ "$(basename -- "$d" | tr '[:upper:]' '[:lower:]')" = savedata ] && saves=${d%/}
+    done
+    backups=$saves/sh3_linux_backup
+    [ -d "$backups" ] || die "no save backups in $backups yet; the patch makes them each time the game saves"
+    list=()
+    while IFS= read -r f; do
+        list+=("$f")
+    done < <(find "$backups" -maxdepth 1 -type f -name '*.*-*' | awk -F. '{ print $NF "\t" $0 }' | sort -r | cut -f2-)
+    [ "${#list[@]}" -gt 0 ] || die "no save backups in $backups"
+    if [ "$assume_yes" -eq 1 ] || [ ! -t 0 ]; then
+        die "-s needs a terminal to pick from; run it without -y"
+    fi
+    step "Save backups in $backups, newest first:"
+    i=1
+    for f in "${list[@]}"; do
+        b=${f##*/}
+        stamp=${b##*.}
+        printf '  %3d  %-14s %s-%s-%s %s:%s:%s\n' "$i" "${b%.*}" "${stamp:0:4}" "${stamp:4:2}" "${stamp:6:2}" "${stamp:9:2}" "${stamp:11:2}" "${stamp:13:2}"
+        i=$((i + 1))
+    done
+    answer=$(ask "Number to restore (Enter to cancel):" "")
+    [ -n "$answer" ] || { say "Nothing restored."; exit 0; }
+    case $answer in
+        *[!0-9]*) die "not a number: $answer" ;;
+    esac
+    if [ "$answer" -lt 1 ] || [ "$answer" -gt "${#list[@]}" ]; then
+        die "no backup number $answer"
+    fi
+    chosen=${list[$((answer - 1))]}
+    b=${chosen##*/}
+    name=${b%.*}
+    if [ -f "$saves/$name" ]; then
+        # the save being replaced is kept too, so a restore can be undone with -s
+        cp -- "$saves/$name" "$backups/$name.$(date +%Y%m%d-%H%M%S)"
+    fi
+    cp -- "$chosen" "$saves/$name"
+    step "Restored $name from ${b##*.}. The save it replaced is in the backup list too, so -s can undo this."
+    exit 0
+fi
 
 # ---- Registry helpers ----
 
@@ -382,7 +453,11 @@ if [ "$uninstall" -eq 1 ]; then
         fi
     fi
     rm -f -- "$manifest"
-    say "sh3_linux is removed. The \"Silent Hill 3\" shortcut stays in Bottles; delete it there if you want."
+    if [ "$proton" -eq 1 ]; then
+        say "sh3_linux is removed. Take WINEDLLOVERRIDES out of the game's Steam launch options."
+    else
+        say "sh3_linux is removed. The \"Silent Hill 3\" shortcut stays in Bottles; delete it there if you want."
+    fi
     exit 0
 fi
 
@@ -525,7 +600,9 @@ step "Installed ${#placed[@]} files into the game folder"
 
 overrides=()
 regvalues=()
-if [ "${#bottles_cli[@]}" -gt 0 ]; then
+if [ "$proton" -eq 1 ]; then
+    : # Steam gets the override from the launch options printed at the end
+elif [ "${#bottles_cli[@]}" -gt 0 ]; then
     if reg_add 'HKEY_CURRENT_USER\Software\Wine\DllOverrides' dinput8 native,builtin; then
         overrides+=(dinput8)
         step "DLL override: dinput8 = native, builtin"
@@ -611,4 +688,15 @@ fi
 
 # ---- 14. Done ----
 
-say "${bold}Silent Hill 3 is set up in \"$bottle_name\" with sh3_linux and Xidi $xidi_tag: open Bottles, pick the bottle and run the \"Silent Hill 3\" shortcut.${reset}"
+if [ "$proton" -eq 1 ]; then
+    say "${bold}sh3_linux and Xidi $xidi_tag are in $game.${reset} In Steam:"
+    say "  1. Games > Add a Non-Steam Game to My Library, Browse, pick $game/sh3.exe"
+    say "  2. In its Properties > Compatibility, tick \"Force the use of a specific Steam Play compatibility tool\" and pick Proton Experimental (or GE-Proton)"
+    say "  3. In Properties > General > Launch Options, paste:"
+    say ""
+    say "     WINEDLLOVERRIDES=\"dinput8=n,b\" %command%"
+    say ""
+    say "  Without that line Wine uses its own dinput8 and the patch never loads."
+else
+    say "${bold}Silent Hill 3 is set up in \"$bottle_name\" with sh3_linux and Xidi $xidi_tag: open Bottles, pick the bottle and run the \"Silent Hill 3\" shortcut.${reset}"
+fi

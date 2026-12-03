@@ -137,7 +137,14 @@ How it plays them: while one of the two movies runs, the game's own sound is mut
 
 ## Saves
 
-Every time the game writes a save, a copy goes to `sh3_linux_backup` inside the save folder, named after the save with the date and time added. The newest 10 copies of each file stay (`SaveBackups`). To restore one, copy it back into the save folder and remove the date and time from its name. The log's `Saves:` line says where the save folder is.
+Every time the game writes a save, a copy goes to `sh3_linux_backup` inside the save folder, named after the save with the date and time added. The newest 10 copies of each file stay (`SaveBackups`). The log's `Saves:` line says where the save folder is.
+
+To put one back, run the installer with `-s` and the same `-b`, `-c` or `-p -g` you installed with, with the game closed:
+
+1. `./sh3_linux.sh -s`
+2. It lists every backup, newest first, with its date and time. Type the number of the one you want.
+
+The save it replaces is backed up first, so running `-s` again can undo a restore.
 
 The saves themselves stay in the game's own format, so they keep working with the plain game. Steam006's unencrypted saves and its extra options unlock are not here: both need the save format changed, which stops old saves from loading.
 

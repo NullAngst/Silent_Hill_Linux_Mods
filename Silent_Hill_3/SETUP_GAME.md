@@ -26,6 +26,15 @@ The Silent Hill on Linux guide covers where to get the PC files and more backgro
 
 Now Silent Hill 3 runs in its own bottle with sh3_linux loaded, a pad works through Xidi, and `sh3_linux.log` beside `sh3.exe` says what the patch found.
 
+## Steam and Proton instead (Steam Deck too)
+
+1. Put the game files in a folder of your own, outside any bottle. I keep mine in `~/Games/Silent Hill 3`, so that is my path in the next step; use yours.
+2. Run `./sh3_linux.sh -p -g ~/Games/Silent\ Hill\ 3`. With `-p` the script installs into that folder where it is, and skips everything about Bottles.
+3. Do the three things it prints at the end: add `sh3.exe` to Steam as a non-Steam game, force Proton Experimental (or GE-Proton) in its Compatibility settings, and paste `WINEDLLOVERRIDES="dinput8=n,b" %command%` into its launch options. WITHOUT THAT LAUNCH OPTION THE PATCH NEVER LOADS.
+4. Start it from Steam.
+
+Updates and `-u` work the same way, with `-p -g` and the same folder.
+
 ## What the script changes
 
 - Moves Steam006's PC Fix, FusionFix, sh3proxy and other DLL loaders out of the game folder into `_sh3_linux_backup/<date-time>/`. Nothing is deleted.
@@ -40,15 +49,18 @@ THE GAME MUST BE THE PLAIN sh3.exe. The SecuROM disc exe starts encrypted, so th
 
 ```
 ./sh3_linux.sh [-b "Bottle Name"] [-c /path/to/drive_c] [-g /path/to/game]
-               [-r dxvk|wined3d] [-z patch.zip] [-x xidi.zip] [-u] [-y] [-h]
+               [-p] [-r dxvk|wined3d] [-z patch.zip] [-x xidi.zip]
+               [-s] [-u] [-y] [-h]
 ```
 
 - `-b` bottle name, default `Silent Hill 3`. Created if it does not exist.
 - `-c` the bottle's `drive_c` folder, if the script cannot find the bottle by name.
 - `-g` the game folder to copy into `drive_c/Program Files/Silent Hill 3/`.
+- `-p` Steam and Proton: install into the `-g` folder itself, no bottle; prints the Steam launch options.
 - `-r` renderer for a new bottle: `dxvk` (default) or `wined3d`.
 - `-z` install from a local `SH3_Linux_Modernization.zip` instead of the latest release.
 - `-x` install Xidi from a local `Xidi.zip` from [ThirteenAG's Xidi releases](https://github.com/ThirteenAG/Xidi/releases) instead of downloading it.
+- `-s` restore a save: lists the backups the patch made of your saves, newest first, and puts back the one you pick.
 - `-u` uninstall: removes what the manifest lists, puts the first backup back, drops the override.
 - `-y` no questions, take the defaults.
 
