@@ -1,5 +1,13 @@
 # Changes
 
+2026.12.02 - SH3: First Aid Kit label and apartment sign text
+
+* The First Aid Kit box texture's "Fitst Aid Kit" now reads First Aid Kit, and "Emergency bandge" reads Emergency bandage. Fixed at load time from the texture's own texels plus our own drawn r, so no game art is shipped. Part of TextFixes
+* The city text's "Daisy Villa Apartment" now reads Daisy Villa Apartments, as the building's sign does; the same fix Steam006's ApartmentsSignTypo makes
+* RE_NOTES.md: the item texture page and the label's place on it
+
+Reasons for changes: the texture typos found while looking for the apartment sign. The missing space in the sign's own "DaisyVilla" is left: its texture is not in any of the archives checked (am, cc, cu, bu, tg).
+
 2026.12.02 - SH3 phase 4: cheats, restored audio, saves, rumble, button icons; README banners
 
 * Infinite (off): items and ammo are never used up. AnyCostumePassword (off): any password on the Extra Costume screen gives the next costume

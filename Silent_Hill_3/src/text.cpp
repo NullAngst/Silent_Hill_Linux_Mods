@@ -71,6 +71,7 @@ namespace sh3::text
             { 76, 61, Typos, "There are stepladder and", "There are stepladders and" },
             { 6, 166, Typos, "who's stuff", "whose stuff" },
             { 6, 170, Typos, "makes me head hurt", "makes my head hurt" },
+            { 80, 41, Typos, "Daisy Villa Apartment", "Daisy Villa Apartments" },   // as the building's sign reads
             { 6, 166, Typos, "None of it is really can help", "None of it can really help" },
             { 44, 47, Typos, "layed out", "laid out" },
             { 52, 186, Typos, "Seal of Metraton", "Seal of Metatron" },

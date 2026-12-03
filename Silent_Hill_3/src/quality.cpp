@@ -149,13 +149,88 @@ namespace sh3
             }
         }
 
+        // ---- The First Aid Kit label ----
+        //
+        // Every area's item texture page (512 x 1024) carries the First Aid Kit
+        // box label at 212,544, and its English print reads "Fitst Aid Kit" and
+        // "Emergency bandge". Once the game filled the page, the label is
+        // recognised by a CRC of each texel's colour sum (the same whatever
+        // the channel order), then fixed from the page's own texels: the t
+        // becomes our own r, drawn in the label's ink, and the "ge" moves over
+        // to make room for a copy of the word's own a.
+        bool fixLabels = true;
+        constexpr int LabelX = 212, LabelY = 544, LabelW = 93, LabelH = 46;
+        constexpr uint32_t LabelCrc = 0x54D27DC7;
+
+        void fix_first_aid_label(uint8_t* bits, int pitch)
+        {
+            auto at = [&](int x, int y) -> uint32_t& { return reinterpret_cast<uint32_t*>(bits + y * pitch)[x]; };
+            auto sum = [](uint32_t c) { return (c & 0xFF) + ((c >> 8) & 0xFF) + ((c >> 16) & 0xFF); };
+            uint32_t crc = 0;
+            for (int y = LabelY; y < LabelY + LabelH; ++y)
+            {
+                uint8_t row[LabelW * 2];
+                for (int x = 0; x < LabelW; ++x)
+                {
+                    const uint32_t v = sum(at(LabelX + x, y));
+                    row[2 * x] = static_cast<uint8_t>(v & 0xFF);
+                    row[2 * x + 1] = static_cast<uint8_t>(v >> 8);
+                }
+                crc = crc32(crc, row, sizeof(row));
+            }
+            if (crc != LabelCrc)
+                return;
+
+            // Fitst -> First: the old t sits at 230..238 x 546..557
+            uint32_t ink = at(230, 546);
+            for (int y = 546; y <= 557; ++y)
+                for (int x = 230; x <= 238; ++x)
+                    if (sum(at(x, y)) < sum(ink))
+                        ink = at(x, y);
+            for (int y = 546; y <= 557; ++y)
+                for (int x = 230; x <= 238; ++x)
+                    at(x, y) = at(259 + (x - 230) % 3, y);  // paper from the gap before "Aid"
+            static const char* const r[] = {
+                "..####.###",
+                "..########",
+                ".########.",
+                ".#####....",
+                ".####.....",
+                ".####.....",
+                ".####.....",
+                "####......",
+                "####......",
+            };
+            for (int row = 0; row < 9; ++row)
+                for (int col = 0; r[row][col]; ++col)
+                    if (r[row][col] == '#')
+                    {
+                        uint32_t& t = at(229 + col, 549 + row);
+                        t = (t & 0xFF000000) | (ink & 0x00FFFFFF);
+                    }
+
+            // bandge -> bandage: "ge" (291..299) moves 5 right, then the a (276..280) goes in
+            for (int y = 583; y <= 588; ++y)
+            {
+                for (int x = 299; x >= 291; --x)
+                    at(x + 5, y) = at(x, y);
+                for (int x = 0; x < 5; ++x)
+                    at(291 + x, y) = at(276 + x, y);
+            }
+            static bool logged = false;
+            if (!logged)
+                logfile::line("Quality: First Aid Kit label fixed (First, bandage)");
+            logged = true;
+        }
+
         HRESULT STDMETHODCALLTYPE lock_rect(IDirect3DTexture8* texture, UINT level, D3DLOCKED_RECT* out, const RECT* rect, DWORD flags)
         {
             const HRESULT result = realLockRect(texture, level, out, rect, flags);
             if (SUCCEEDED(result) && level == 0 && !rect && out && !(flags & D3DLOCK_READONLY))
             {
                 D3DSURFACE_DESC desc = {};
-                if (SUCCEEDED(texture->GetLevelDesc(0, &desc)) && desc.Width == 256 && desc.Height == 256 && desc.Format == D3DFMT_A8R8G8B8)
+                if (SUCCEEDED(texture->GetLevelDesc(0, &desc)) && desc.Format == D3DFMT_A8R8G8B8 &&
+                    ((desc.Width == 256 && desc.Height == 256) || (fixLabels && desc.Width == 512 && desc.Height == 1024)))
                 {
                     EnterCriticalSection(&lockedGuard);
                     locked[texture] = *out;
@@ -177,8 +252,14 @@ namespace sh3
                     locked.erase(it);
                 }
                 LeaveCriticalSection(&lockedGuard);
-                if (rect.pBits)
-                    fix_vincent_lens(static_cast<uint8_t*>(rect.pBits), rect.Pitch);
+                D3DSURFACE_DESC desc = {};
+                if (rect.pBits && SUCCEEDED(texture->GetLevelDesc(0, &desc)))
+                {
+                    if (desc.Width == 256)
+                        fix_vincent_lens(static_cast<uint8_t*>(rect.pBits), rect.Pitch);
+                    else
+                        fix_first_aid_label(static_cast<uint8_t*>(rect.pBits), rect.Pitch);
+                }
             }
             return realUnlockRect(texture, level);
         }
@@ -278,6 +359,7 @@ namespace sh3
         logfile::line("Quality:");
 
         display::set_anisotropy(s.anisotropy);
+        fixLabels = s.textFixes;
         display::on_device_ready().push_back(&hook_texture_uploads);
 
         // Post effect render target sizes: slot 0 = pause background, slots 2 and 3 = blur and depth of field
