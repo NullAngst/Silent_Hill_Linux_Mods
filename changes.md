@@ -1,5 +1,12 @@
 # Changes
 
+2026.12.02 - Logs survive a restart
+
+* Both mods keep the previous run's log as <name>.previous.log, so starting the game again after a crash no longer wipes the log of the crash
+* SH3 crash dumps carry the date and time in their name, one file per crash
+
+Reasons for changes: a startup crash left a dump but its log was overwritten by the next start.
+
 2026.12.02 - SH3: First Aid Kit label and apartment sign text
 
 * The First Aid Kit box texture's "Fitst Aid Kit" now reads First Aid Kit, and "Emergency bandge" reads Emergency bandage. Fixed at load time from the texture's own texels plus our own drawn r, so no game art is shipped. Part of TextFixes

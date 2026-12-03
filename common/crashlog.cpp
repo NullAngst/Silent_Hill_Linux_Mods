@@ -114,12 +114,20 @@ namespace crashlog
                 written = true;
                 HMODULE dbghelp = LoadLibraryW(L"dbghelp.dll");
                 auto dump = dbghelp ? reinterpret_cast<DumpFn>(reinterpret_cast<void*>(GetProcAddress(dbghelp, "MiniDumpWriteDump"))) : nullptr;
-                HANDLE file = CreateFileW(dumpPath.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+                // One file per crash: <name>_<date>-<time>.dmp
+                SYSTEMTIME t;
+                GetLocalTime(&t);
+                wchar_t stamp[32];
+                wsprintfW(stamp, L"_%04u%02u%02u-%02u%02u%02u", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond);
+                std::wstring path = dumpPath;
+                const auto dot = path.find_last_of(L'.');
+                path.insert(dot == std::wstring::npos ? path.size() : dot, stamp);
+                HANDLE file = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
                 if (dump && file != INVALID_HANDLE_VALUE)
                 {
                     MINIDUMP_EXCEPTION_INFORMATION exception{ GetCurrentThreadId(), info, FALSE };
                     const BOOL ok = dump(GetCurrentProcess(), GetCurrentProcessId(), file, MiniDumpWithIndirectlyReferencedMemory, &exception, nullptr, nullptr);
-                    logfile::line("Crash dump %s", ok ? "written" : "FAILED");
+                    logfile::line("Crash dump %s", ok ? "written beside sh3.exe" : "FAILED");
                 }
                 if (file != INVALID_HANDLE_VALUE)
                     CloseHandle(file);

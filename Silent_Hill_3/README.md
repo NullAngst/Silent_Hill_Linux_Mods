@@ -96,7 +96,7 @@ Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which 
 | Fixes | SoundFixes | 1 | Play sounds without reverb when DirectSound effects are missing, and let the sound worker run during startup waits |
 | Checks | WarnConflicts | 1 | One message box when other patches' files are in the game folder |
 | Log | Enabled | 1 | Write `sh3_linux.log` beside `sh3.exe` |
-| Log | CrashDump | 1 | Write `sh3_linux_crash.dmp` beside `sh3.exe` if the game crashes, for bug reports |
+| Log | CrashDump | 1 | Write `sh3_linux_crash_<date-time>.dmp` beside `sh3.exe` if the game crashes, for bug reports |
 
 Restart the game after changing anything.
 
@@ -161,7 +161,7 @@ It removes every file it placed, drops the `dinput8` override, and puts back the
 
 ## Reporting a bug
 
-Open an issue at [github.com/NullAngst/Silent_Hill_Linux_Mods/issues](https://github.com/NullAngst/Silent_Hill_Linux_Mods/issues) with `sh3_linux.log` and `sh3_loader.log` attached, what you did, and what happened. Both logs sit beside `sh3.exe`. If the game crashed, attach `sh3_linux_crash.dmp` too.
+Open an issue at [github.com/NullAngst/Silent_Hill_Linux_Mods/issues](https://github.com/NullAngst/Silent_Hill_Linux_Mods/issues) with `sh3_linux.log` and `sh3_loader.log` attached, what you did, and what happened. Both logs sit beside `sh3.exe`. If the game crashed, attach the newest `sh3_linux_crash_<date-time>.dmp` too. Starting the game again keeps the crashed run's log as `sh3_linux.previous.log`, so send that one.
 
 ## Credits
 
