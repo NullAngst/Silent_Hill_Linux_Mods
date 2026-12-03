@@ -1,5 +1,18 @@
 # Changes
 
+2026.12.02 - SH3 photo mode, SH2 installer, Steam and Proton, save restore
+
+* Silent_Hill_2_EE/sh2_linux.sh: one script that installs the camera along with SH2EE, in a Bottles bottle (created if missing) or, with -p, in a game folder Steam runs through Proton. It runs SH2EE's own setup tool, sets DXVK or WineD3D, writes the overrides, and keeps a manifest so -u removes exactly what it placed
+* sh3_linux.sh -p: installs into a game folder Steam runs through Proton and prints the launch options (WINEDLLOVERRIDES) to set
+* sh3_linux.sh -s: lists the save backups newest first and puts back the one picked, backing up the save it replaces first
+* SH3 photo mode (F4, or L3 + R3): stops time with the game's own debug pause, a free camera with collision on or off, field of view, roll, hide the interface, a thirds grid, and PNG photos in sh3_linux_photos. An on-screen panel works with the mouse, the keyboard or a pad. The game receives no input while it is open. New [Photo] section and Keys.PhotoMode in sh3_linux.ini; an existing ini gets the defaults
+* The free camera is common/freecam.cpp with its own Linux test (tests/freecam_test.cpp), run by the check job
+* The panel font is DejaVu Sans Mono drawn by Silent_Hill_3/art/make_photo_font.py and built into the plugin. PNGs are written by stb_image_write (public domain), fetched at build, unpinned
+* common/pad reads the whole pad for photo mode; the shoulder camera's DirectInput hooks now see every device, not only the mouse
+* README, PLAN.md and RE_NOTES.md: photo mode, the camera matrix, the debug pause, and how the game reads input
+
+Reasons for changes: requested. SH2 had no installer, Steam users had no path without Bottles, backups had no way back, and a photo mode suits the game. Photo mode is SH3 only for now: SH2's plugin does not hook Direct3D, which the panel and photos need. None of this is tested in game yet.
+
 2026.12.02 - SH3: wake-up fix removed
 
 * AudioWakeFix is gone. It replaced the game's PulseEvent so the sound worker could never miss a wake-up, but in game under Wine it made startup and loading slower and in-engine cutscenes freeze and then resume. With it off, all three were right again. An AudioWakeFix line left in an existing sh3_linux.ini is ignored

@@ -147,6 +147,20 @@ namespace sh3
         float* fSeconds = nullptr;
         float* fRate = nullptr;
 
+        bool frozen = false;
+        bool ticksHooked = false;
+
+        void freeze_ticks()
+        {
+            if (!frozen)
+                return;
+            *nTicks = 0;
+            *nTicksCopy = 0;
+            *fTicks = 0.0f;
+            *fTicksCopy = 0.0f;
+            *fSeconds = 0.0f;   // as the game's own debug pause leaves it; the rate keeps its last value
+        }
+
         void __cdecl ticks(int count)
         {
             static LARGE_INTEGER frequency{}, previous{};
@@ -162,11 +176,17 @@ namespace sh3
             {
                 remainder = 0.0;
                 realTicks(count);
+                freeze_ticks();
                 return;
             }
             realTicks(1);       // the debug pause and the 50 Hz mode decide as before
             if (*fTicks <= 0.0f)
                 return;         // paused
+            if (frozen)
+            {
+                freeze_ticks();
+                return;
+            }
             const double tick = *fSeconds;      // one tick in seconds: 1/60, or 1/50 in the 50 Hz mode
             // A frame advances at most three ticks, as the game allows; a long stall does not jump ahead
             const double frameTicks = std::clamp(elapsed / tick, 0.01, 3.0);
@@ -334,6 +354,7 @@ namespace sh3
 
         const bool wait = hook::create(addr.frameWait, &frame_wait, &realFrameWait);
         const bool tickHook = hook_ticks();
+        ticksHooked = tickHook;
         // 30 also caps the presentation rate in case the native timer has a late frame to catch up
         display::on_present().push_back([]()
         {
@@ -375,5 +396,13 @@ namespace sh3
                 hook::patch_slot(hook::iat_slot(nullptr, "dsound.dll", nullptr, 11), reinterpret_cast<void*>(&sound_create),
                     reinterpret_cast<void**>(&realSoundCreate));
         }
+    }
+
+    bool set_frozen(bool on)
+    {
+        if (!ticksHooked)
+            return false;
+        frozen = on;
+        return true;
     }
 }

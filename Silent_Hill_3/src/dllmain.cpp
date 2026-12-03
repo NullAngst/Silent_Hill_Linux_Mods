@@ -21,6 +21,7 @@
 #include "log.hpp"
 #include "ots.hpp"
 #include "pad_extras.hpp"
+#include "photo.hpp"
 #include "quality.hpp"
 #include "restored_audio.hpp"
 #include "saves.hpp"
@@ -78,6 +79,7 @@ extern "C" __declspec(dllexport) void WINAPI InitializeASI()
     sh3::install_extras(settings, addresses);
     sh3::install_pad(settings);
     sh3::install_saves(settings);
+    sh3::install_photo(settings);
     logfile::line(hook::apply() ? "Hooks applied" : "FAILED to apply hooks");
 }
 

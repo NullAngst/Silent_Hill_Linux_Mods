@@ -42,6 +42,52 @@ namespace pad
                 getState = reinterpret_cast<GetStateFn>(GetProcAddress(module, "XInputGetState"));
             return getState != nullptr;
         }
+
+        // Radial dead zone, rescaled so the edge of the dead zone reads as 0
+        void dead_zone(SHORT rawX, SHORT rawY, float deadzone, float& outX, float& outY)
+        {
+            const float x = rawX / 32768.0f;
+            const float y = rawY / 32768.0f;
+            const float magnitude = std::hypot(x, y);
+            if (deadzone < 0.0f) deadzone = 0.0f;
+            if (deadzone > 0.9f) deadzone = 0.9f;
+            outX = outY = 0.0f;
+            if (magnitude <= deadzone)
+                return;
+            const float clamped = magnitude > 1.0f ? 1.0f : magnitude;
+            const float scale = (clamped - deadzone) / ((1.0f - deadzone) * magnitude);
+            outX = x * scale;
+            outY = y * scale;
+        }
+
+        // The pad we used last time while it is connected, else the first one
+        int find(XState& state)
+        {
+            if (lastPad >= 0 && getState(static_cast<DWORD>(lastPad), &state) == ERROR_SUCCESS)
+                return lastPad;
+            for (DWORD i = 0; i < 4; ++i)
+            {
+                if (getState(i, &state) == ERROR_SUCCESS)
+                    return static_cast<int>(i);
+            }
+            return -1;
+        }
+    }
+
+    Gamepad read(float deadzone)
+    {
+        Gamepad out;
+        XState state{};
+        if (!load() || find(state) < 0)
+            return out;
+        const XGamepad& g = state.Gamepad;
+        out.connected = true;
+        out.buttons = g.wButtons;
+        dead_zone(g.sThumbLX, g.sThumbLY, deadzone, out.lx, out.ly);
+        dead_zone(g.sThumbRX, g.sThumbRY, deadzone, out.rx, out.ry);
+        out.lt = g.bLeftTrigger / 255.0f;
+        out.rt = g.bRightTrigger / 255.0f;
+        return out;
     }
 
     bool available()
@@ -76,21 +122,7 @@ namespace pad
             return out;
 
         XState state{};
-        int found = -1;
-        // Stay on the pad we used last time while it is connected
-        if (lastPad >= 0 && getState(static_cast<DWORD>(lastPad), &state) == ERROR_SUCCESS)
-            found = lastPad;
-        else
-        {
-            for (DWORD i = 0; i < 4; ++i)
-            {
-                if (getState(i, &state) == ERROR_SUCCESS)
-                {
-                    found = static_cast<int>(i);
-                    break;
-                }
-            }
-        }
+        const int found = find(state);
         if (found < 0)
         {
             lastPad = -1;
@@ -106,18 +138,7 @@ namespace pad
         out.clickPressed = (buttons & RightThumb) && !(lastButtons & RightThumb);
         lastButtons = buttons;
 
-        const float x = state.Gamepad.sThumbRX / 32768.0f;
-        const float y = state.Gamepad.sThumbRY / 32768.0f;
-        const float magnitude = std::hypot(x, y);
-        if (deadzone < 0.0f) deadzone = 0.0f;
-        if (deadzone > 0.9f) deadzone = 0.9f;
-        if (magnitude <= deadzone)
-            return out;
-        // Radial dead zone, rescaled so the edge of the dead zone reads as 0
-        const float clamped = magnitude > 1.0f ? 1.0f : magnitude;
-        const float scale = (clamped - deadzone) / ((1.0f - deadzone) * magnitude);
-        out.x = x * scale;
-        out.y = y * scale;
+        dead_zone(state.Gamepad.sThumbRX, state.Gamepad.sThumbRY, deadzone, out.x, out.y);
         return out;
     }
 }

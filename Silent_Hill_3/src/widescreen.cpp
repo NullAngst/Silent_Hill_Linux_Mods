@@ -302,8 +302,20 @@ namespace sh3
             return menu ? Layout2D::Fill : Layout2D::Interface;
         }
 
-        float __cdecl gs_x(int gs) { return map_x(layout_now(), gs); }
-        float __cdecl gs_y(int gs) { return map_y(layout_now(), gs); }
+        bool gsHooked = false;
+        bool interfaceHidden = false;
+        constexpr float OffScreen = -100000.0f;
+
+        float __cdecl gs_x(int gs)
+        {
+            const Layout2D layout = layout_now();
+            return interfaceHidden && layout == Layout2D::Interface ? OffScreen : map_x(layout, gs);
+        }
+        float __cdecl gs_y(int gs)
+        {
+            const Layout2D layout = layout_now();
+            return interfaceHidden && layout == Layout2D::Interface ? OffScreen : map_y(layout, gs);
+        }
         float __cdecl gs_stretch_x(int gs) { return map_x(Layout2D::Stretch, gs); }
         float __cdecl gs_stretch_y(int gs) { return map_y(Layout2D::Stretch, gs); }
 
@@ -828,7 +840,8 @@ namespace sh3
                     check(hook::write_call(call, reinterpret_cast<void*>(&gs_stretch_x)), "PacketEffects");
             }
 
-            check(hook::create(gsx, &gs_x, &realGsX) && hook::create(gsy, &gs_y, &realGsY), "Gs2D");
+            gsHooked = hook::create(gsx, &gs_x, &realGsX) && hook::create(gsy, &gs_y, &realGsY);
+            check(gsHooked, "Gs2D");
             if (uint8_t* sprite = find("Sprite", "83 EC 20 53 55 56 8B 74 24 30 66 8B 4E 42"))
                 check(hook::create(sprite, &draw_sprite, &realSprite), "Sprite");
             if (uint8_t* memo = find("MemoPicture", "51 56 E8 ? ? ? ? 33 F6 E8 ? ? ? ? 83 F8 0B 0F 87 ? ? ? ? FF 24 85 ? ? ? ? 8B 44 24 0C 50 E8"))
@@ -920,5 +933,18 @@ namespace sh3
             screen.width, screen.height, screen.renderWidth, screen.renderHeight, settings.fovFactor, settings.cutsceneBorders,
             settings.movies ? "fill the screen" : "in the 4:3 area", settings.fillMenus ? "fill" : "normal",
             settings.fullscreenImages ? "fill" : "normal", notSet);
+    }
+
+    bool hide_interface(bool hide)
+    {
+        if (!gsHooked)
+            return false;
+        interfaceHidden = hide;
+        return true;
+    }
+
+    bool interface_hidden()
+    {
+        return interfaceHidden;
     }
 }

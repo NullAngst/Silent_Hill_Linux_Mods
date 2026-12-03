@@ -56,7 +56,8 @@ if [ -n "$sh2_asi" ]; then
     cp -- "$minhook_license" "$dir/LICENSE_MinHook.txt"
     rm -f -- "$out/SH2EE_OTS_Camera.zip"
     (cd "$dir" && zip -q -X -r "$out/SH2EE_OTS_Camera.zip" .) || exit 1
-    printf 'made %s\n' "$out/SH2EE_OTS_Camera.zip"
+    cp -- "$root/Silent_Hill_2_EE/sh2_linux.sh" "$out/sh2_linux.sh"
+    printf 'made %s and %s\n' "$out/SH2EE_OTS_Camera.zip" "$out/sh2_linux.sh"
     made=$((made + 1))
 fi
 

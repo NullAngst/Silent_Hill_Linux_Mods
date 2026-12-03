@@ -95,6 +95,17 @@ Where each one acts in `sh3.exe` comes from our own reading of it and, for some,
 | Hilltop beta sound, beta result music | left out: off by default in Steam006, and not found yet |
 | New main menu background (unused Harry and Heather photo) | done (`MenuPhoto`) |
 
+## Phase 5: beyond both patches
+
+Neither old patch had these; they are ours.
+
+| Feature | Status |
+|---|---|
+| Steam and Proton install (`sh3_linux.sh -p`) | done |
+| Save restore (`sh3_linux.sh -s`) | done |
+| Photo mode: free camera, stopped time, hidden interface, pass through walls, field of view, roll, thirds grid, PNG photos | done |
+| Photo mode: hide Heather, depth of field | not planned yet: needs more of the renderer worked out |
+
 ## Not planned
 
 - Shipping the restored audio itself (Lisa, TV and the beta sounds are Konami audio).

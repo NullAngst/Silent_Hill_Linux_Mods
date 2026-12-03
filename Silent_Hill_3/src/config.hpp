@@ -47,6 +47,12 @@ namespace sh3
         // [Keys]
         int toggleKey = 0x71;           // F2
         int swapShoulderKey = 0x72;     // F3
+        int photoKey = 0x73;            // F4
+
+        // [Photo]
+        bool photoMode = true;
+        float photoSpeed = 2.0f;        // camera speed, metres per second
+        float photoRange = 30.0f;       // metres from Heather the camera may go, 0 = no limit
 
         // [Quality] 0 = the game's own
         int shadowResolution = 2048;

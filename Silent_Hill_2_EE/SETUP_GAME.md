@@ -1,8 +1,24 @@
-# Setting up Silent Hill 2 Enhanced Edition in Bottles
+# Setting up Silent Hill 2 Enhanced Edition on Linux
 
-This gets Silent Hill 2 with the Enhanced Edition project running in a Bottles bottle on Linux, up to the point where it is ready for mods. It links everything you need except the game itself.
+This gets Silent Hill 2 with the Enhanced Edition project (SH2EE) and our over-the-shoulder camera running on Linux, in a Bottles bottle or through Steam and Proton. It links everything you need except the game itself.
 
-When you are done here, go to [README.md](README.md) to install the OTS camera.
+## The quick way: sh2_linux.sh
+
+`sh2_linux.sh` does every step below for you. It downloads SH2EE's own setup tool and runs it inside the bottle (or through Proton), where you pick the SH2EE parts in its window as usual. Then it turns on SH2EE's plugin loading, sets the DLL overrides SH2EE needs, installs the camera, and adds the shortcuts.
+
+1. Download `sh2_linux.sh` from this repo's releases: [github.com/NullAngst/Silent_Hill_Linux_Mods/releases](https://github.com/NullAngst/Silent_Hill_Linux_Mods/releases).
+2. Make it runnable: `chmod +x sh2_linux.sh`
+3. For Bottles, point `-g` at your game files, since that copies them into a new bottle: `./sh2_linux.sh -g ~/Games/Silent\ Hill\ 2`. I keep mine in `~/Games`, so in my case that is the path. Use whichever folder yours are in.
+3.5. For Steam and Proton, add `-p`. The game stays where it is, and the script prints the Steam launch options to paste: `./sh2_linux.sh -p -g ~/Games/Silent\ Hill\ 2`
+4. When the SH2EE setup tool opens, install what it offers and close it. The script carries on from there.
+
+Options: `-b` names an existing bottle, `-c` points at a bottle's `drive_c`, `-r dxvk` makes a new bottle use DXVK instead of WineD3D, `-e` runs a local `SH2EEsetup.exe` (also the way to update SH2EE later), `-z` installs the camera from a local zip, `-u` removes the camera, `-y` takes the defaults. `./sh2_linux.sh -h` lists them all.
+
+Now Silent Hill 2 runs with SH2EE and the camera. Open "SH2EE Config" once to set your resolution, then play.
+
+## By hand, in Bottles
+
+These are the same steps the script takes, if you would rather see each one.
 
 ## Prerequisites
 
@@ -27,7 +43,7 @@ The Silent Hill on Linux guide covers where to get the PC files and more backgro
 8. Click Add Shortcut and pick `SH2EEconfig.exe` in the game folder. Run it, set your resolution and options, and click Save & Launch once to confirm the base game runs.
 9. Turn on plugin loading. In `SH2EEconfig.exe`, go to the Plugins section, tick "Enable loading ASI plugins" and leave "Only load ASI plugins from the plugin folders" unticked. Or open `d3d8.ini` in a text editor and set `LoadPlugins = 1` under `[Plugins]`.
 
-Now Silent Hill 2 runs in its own bottle with SH2EE, and SH2EE will load any `.asi` file you put beside `sh2pc.exe`. Head to [README.md](README.md) for the camera.
+Now Silent Hill 2 runs in its own bottle with SH2EE, and SH2EE will load any `.asi` file you put beside `sh2pc.exe`. Head to [README.md](README.md) to put in the camera by hand.
 
 ## Notes
 

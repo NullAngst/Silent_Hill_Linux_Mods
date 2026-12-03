@@ -1,6 +1,6 @@
 # Silent_Hill_Linux_Mods
 
-Silent Hill mods built to run on Linux through Bottles first, and still fine on Windows.
+Silent Hill mods built to run on Linux through Bottles or Steam's Proton first, and still fine on Windows. Each game has one script that sets up the game, its fixes and the mod.
 
 Every mod here loads through a path Wine already handles well: no Direct3D 12 layers, no Windows toast notifications, no 64-bit helper processes, no MCI audio. SH2 uses SH2EE's own plugin loader; SH3 has none, so its patch brings a small one.
 
@@ -9,16 +9,15 @@ Every mod here loads through a path Wine already handles well: no Direct3D 12 la
 | Mod | Game | Folder | What it does | Status |
 |---|---|---|---|---|
 | SH2EE OTS Camera | Silent Hill 2 Enhanced Edition | [Silent_Hill_2_EE](Silent_Hill_2_EE/) | Over-the-shoulder camera, loaded by SH2EE's own plugin loader | Working on `sh2pc.exe` v1.0, confirmed in game: framing, collision, aim framing, auto-aim, glue. v1.1 and the Director's Cut untested |
-| sh3_linux | Silent Hill 3 | [Silent_Hill_3](Silent_Hill_3/) | Our own SH3 patch, replacing Steam006's PC Fix and FusionFix, set up in Bottles by one script | Phases 1 to 3 confirmed in game: loader, pacing, sound, installer, widescreen, camera, quality, sticks. Phase 4 (Steam006's extras: text fixes, cheats, restored audio, save backups, rumble, button icons) built, in testing. See [PLAN.md](Silent_Hill_3/PLAN.md) |
+| sh3_linux | Silent Hill 3 | [Silent_Hill_3](Silent_Hill_3/) | Our own SH3 patch, replacing Steam006's PC Fix and FusionFix, set up in Bottles or Proton by one script | Phases 1 to 3 confirmed in game: loader, pacing, sound, installer, widescreen, camera, quality, sticks. Phase 4 (Steam006's extras: text fixes, cheats, restored audio, save backups, rumble, button icons) built, in testing. Phase 5 (photo mode, Steam and Proton install, save restore) built, untested. See [PLAN.md](Silent_Hill_3/PLAN.md) |
 
 ## Prerequisites
 
-Every mod here assumes the same base:
+Every mod here assumes one of two bases:
 
-- Flatpak: [flathub.org/en/setup](https://flathub.org/en/setup)
-- Bottles: [com.usebottles.bottles on Flathub](https://flathub.org/apps/com.usebottles.bottles)
-- Flatseal, to let Bottles see the folder your game files are in: [com.github.tchx84.Flatseal on Flathub](https://flathub.org/apps/com.github.tchx84.Flatseal)
-- Your own copy of the game. Nothing here downloads or ships game files.
+- **Bottles:** Flatpak ([flathub.org/en/setup](https://flathub.org/en/setup)), Bottles ([com.usebottles.bottles on Flathub](https://flathub.org/apps/com.usebottles.bottles)), and Flatseal to let Bottles see the folder your game files are in ([com.github.tchx84.Flatseal on Flathub](https://flathub.org/apps/com.github.tchx84.Flatseal)).
+- **Steam and Proton,** the Steam Deck included: Steam with Proton Experimental or GE-Proton. The game runs as a non-Steam game, and each script's `-p` option sets it up and prints the launch options to paste.
+- Either way, your own copy of the game. Nothing here downloads or ships game files.
 
 I run the Flatpak build of Bottles on Kubuntu with an AMD card. The native Bottles package works too, it just keeps its bottles in a different folder.
 
@@ -26,7 +25,7 @@ The general Silent Hill on Linux guide covers every game in the series: [borked.
 
 ## Pick your game
 
-1. Read the game folder's `SETUP_GAME.md` first. It gets the game itself running in a bottle.
+1. Read the game folder's `SETUP_GAME.md` first. Its script (`sh2_linux.sh` or `sh3_linux.sh`) gets the game, its fixes and the mod running in one go.
 2. Then that folder's `README.md`, which installs and explains the mod.
 
 - Silent Hill 2: [SETUP_GAME.md](Silent_Hill_2_EE/SETUP_GAME.md), then [README.md](Silent_Hill_2_EE/README.md)
@@ -52,7 +51,7 @@ GitHub Actions builds the zips. It never builds on a tag push; you start it by h
 3. Go to Actions and click the build workflow.
 4. Click Run workflow, pick that tag under "Use workflow from", and run it.
 
-The workflow builds from that tag and attaches `SH2EE_OTS_Camera.zip`, `SH3_Linux_Modernization.zip` and `sh3_linux.sh` to the release you just made. Run it on a branch and it stops with an error; run it on a tag with no release and it tells you to make the release first. Rerunning on the same tag replaces the files.
+The workflow builds from that tag and attaches `SH2EE_OTS_Camera.zip`, `sh2_linux.sh`, `SH3_Linux_Modernization.zip` and `sh3_linux.sh` to the release you just made. Run it on a branch and it stops with an error; run it on a tag with no release and it tells you to make the release first. Rerunning on the same tag replaces the files.
 
 Versions bump the minor number every release: v0.1.0, v0.2.0, v0.3.0. No patch releases.
 

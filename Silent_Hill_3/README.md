@@ -4,7 +4,7 @@
 
 sh3_linux is one patch of our own for the PC version of Silent Hill 3, built to run well under Wine in Bottles and still fine on Windows. It replaces both Steam006's PC Fix and SilentHill3.FusionFix.
 
-It was built in phases. Phase 1 makes the game start, pace and sound right, and install with one script. Phase 1b adds the display: any resolution, widescreen, window modes, HUD, movies and cutscene borders. Phase 2 adds the over-the-shoulder camera, phase 3 quality settings and the stick fix. All of those are confirmed in game. Phase 4, Steam006's extras, is built and still being tested. [PLAN.md](PLAN.md) lists every feature of both old patches, where each one stands, and the few left out on purpose.
+It was built in phases. Phase 1 makes the game start, pace and sound right, and install with one script. Phase 1b adds the display: any resolution, widescreen, window modes, HUD, movies and cutscene borders. Phase 2 adds the over-the-shoulder camera, phase 3 quality settings and the stick fix. All of those are confirmed in game. Phase 4, Steam006's extras, is built and still being tested. Phase 5 adds photo mode and installing for Steam and Proton; it is built and not yet tested in game. [PLAN.md](PLAN.md) lists every feature of both old patches, where each one stands, and the few left out on purpose.
 
 Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which does everything below for you.
 
@@ -33,6 +33,7 @@ Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which 
 - **Extras.** Steam006's PC Fix had these. Ours are our own code, worked out from `sh3.exe` and, for a few, from looking at what Steam006's DLL changes in it. English text fixes (typos, a sewer line the English release left out, Wish House, the misprinted First Aid Kit box), setting the action and riddle levels of a loaded game (saves made after keep them), save backups, crash dumps, and the Harry and Heather photo as the menu background. The log names the game's current levels whenever they change.
 - **Cheats.** God mode, items and ammo that never run out, and any password working on the Extra Costume screen. All off by default; see [Cheats and costumes](#cheats-and-costumes).
 - **Restored audio.** The dialogue the PC release cut from Lisa's scene and the TV scene, and a sound cut from the ending, played from mp3 files you supply. See [Restored audio](#restored-audio).
+- **Photo mode.** F4, or L3 and R3 together on a pad, stops the game and gives you a free camera with an on-screen panel: hide the interface, fly through walls or not, field of view, roll, a thirds grid, and PNG photos saved beside the game. See [Photo mode](#photo-mode). Our own addition; neither old patch had one.
 - **Pad touches.** The small rumble motor gets a strength you can feel. Where the text says L1 or R1, you see the shoulder button icon after using a pad, or Page Up and Page Down after using the keyboard.
 - **Gamma in a window**, which Direct3D ignores otherwise, **pause in the background** and **the cursor kept inside the window**.
 
@@ -71,6 +72,10 @@ Install it with [SETUP_GAME.md](SETUP_GAME.md). That runs `sh3_linux.sh`, which 
 | Input | ButtonIcons | 1 | Where the text says L1 or R1: 1 Xbox-style icons, 2 PlayStation-style, 0 leave the text |
 | Input | SmallMotor | 0.45 | Rumble strength of the small motor, 0 to 1; 0 keeps the game's own, too weak to feel |
 | Keys | Toggle, SwapShoulder | F2, F3 | F1-F24, A-Z, 0-9, Insert, Delete, Home, End, PageUp, PageDown, Numpad0-9, Mouse4, Mouse5 |
+| Keys | PhotoMode | F4 | Opens and closes photo mode; a pad opens it with L3 + R3 |
+| Photo | Enabled | 1 | Photo mode available |
+| Photo | Speed | 2.0 | Camera speed in metres per second, 0.1 to 20; Shift is 4 times faster, Ctrl 4 times slower |
+| Photo | Range | 30 | Metres from Heather the camera may fly; 0 = no limit |
 | Quality | ShadowResolution | 2048 | Soft shadows in pixels; 0 = the game's 256 |
 | Quality | BlurResolution | 2048 | Blur and depth of field; 0 = the game's |
 | Quality | PauseScreenResolution | 1024 | The picture behind the pause screens; 0 = the game's |
@@ -135,15 +140,65 @@ It depends on your setup: a non-Flatpak Bottles keeps bottles in `~/.local/share
 
 How it plays them: while one of the two movies runs, the game's own sound is muted and the mp3 plays in its place; when the movie ends or you skip it, the game's sound comes back. Steam006 muted the whole game from a separate program instead, so a crash in that scene could leave the game silent afterwards. `UnmuteAtStart = 1` repairs that if it happened to you. The `Restored audio:` lines in `sh3_linux.log` say what was found and played.
 
+## Photo mode
+
+Press F4 during play, or click both sticks (L3 and R3) on a pad. It opens anywhere Heather is free to move: not in menus, cutscenes or scripted events. The game stops, a panel opens at the top left, and the camera is yours. Press F4, Esc, B, or L3 and R3 again to go back to the game exactly where you left it.
+
+The panel works with the mouse (click a row, click or hold its arrows), the arrow keys and Enter, or the D-pad and A:
+
+| Row | What it does |
+|---|---|
+| Camera speed | How fast the camera flies |
+| Field of view | Zoom, 10 to 110 degrees (the mouse wheel does it too) |
+| Roll | Tilts the camera up to 45 degrees either way |
+| Interface | Hides text, prompts, markers and the cursor. Fades and effects stay |
+| Walls | Solid stops the camera at walls; Pass through flies through them |
+| Time | Stopped, or Running to catch rain, fog and enemies moving. Heather still ignores your input |
+| Grid | Rule-of-thirds lines. Never in the photo |
+| Reset camera | Back to where photo mode opened |
+| Take photo | Saves the frame, without the panel or grid |
+| Exit photo mode | Back to the game |
+
+| Keyboard and mouse | Pad | Does |
+|---|---|---|
+| Hold right mouse button and move | Right stick | Look |
+| W, A, S, D | Left stick | Move |
+| Q, E | LT, RT | Down, up |
+| Shift, Ctrl (held) | | Faster, slower |
+| Z, C | LB, RB | Roll |
+| X | | Level the roll |
+| Mouse wheel | | Zoom |
+| P | X | Take photo |
+| H | Y | Hide or show the panel |
+| U, V, T, G | | Interface, Walls, Time, Grid |
+| R or Backspace | View (Back) | Reset camera |
+| F4 or Esc | B, or L3 + R3 | Leave photo mode |
+
+Photos go to `sh3_linux_photos` beside `sh3.exe` as `sh3_<date>_<time>.png`, at the game's full screen size. The status line on the panel names each one when it is written. The camera stays within `Range` metres of where Heather stands, so it cannot wander off into parts of the map that are not loaded.
+
+A few things to know:
+
+- The game hears none of your keys, buttons or sticks while photo mode is open, and none until you let go of everything after leaving, so Esc does not also open the pause menu.
+- Sound keeps playing while time is stopped.
+- In exclusive full screen (`WindowMode = 0`) the game's gamma is set on the monitor, not in the picture, so a photo can look a little darker or brighter than the screen did. Borderless and window mode photos match the screen.
+- Hiding Heather and depth-of-field are not there: both need more of the renderer worked out than this patch has.
+
 ## Saves
 
-Every time the game writes a save, a copy goes to `sh3_linux_backup` inside the save folder, named after the save with the date and time added. The newest 10 copies of each file stay (`SaveBackups`). To restore one, copy it back into the save folder and remove the date and time from its name. The log's `Saves:` line says where the save folder is.
+Every time the game writes a save, a copy goes to `sh3_linux_backup` inside the save folder, named after the save with the date and time added. The newest 10 copies of each file stay (`SaveBackups`). The log's `Saves:` line says where the save folder is.
+
+To put one back, run the installer with `-s` and the same `-b`, `-c` or `-p -g` you installed with, with the game closed:
+
+1. `./sh3_linux.sh -s`
+2. It lists every backup, newest first, with its date and time. Type the number of the one you want.
+
+The save it replaces is backed up first, so running `-s` again can undo a restore.
 
 The saves themselves stay in the game's own format, so they keep working with the plain game. Steam006's unencrypted saves and its extra options unlock are not here: both need the save format changed, which stops old saves from loading.
 
 ## Uninstall
 
-1. Run `./sh3_linux.sh -u` with the same `-b` or `-c` you installed with.
+1. Run `./sh3_linux.sh -u` with the same `-b`, `-c` or `-p -g` you installed with.
 
 It removes every file it placed, drops the `dinput8` override, and puts back the files it moved aside the first time. The backup folder stays until you delete it.
 
@@ -156,6 +211,8 @@ It removes every file it placed, drops the `dinput8` override, and puts back the
 - **The camera does not take over.** Look for the `Camera:` lines in `sh3_linux.log`: anything NOT FOUND or NOT SET, and whether it says "driving the view". F2 may have turned it off.
 - **No pad.** Check `sh3_loader.log` says `DirectInput: Xidi.32.dll`. If it says the system dinput8, `Xidi.32.dll` is missing from the game folder; rerun the script.
 - **Silent footsteps or doors.** Check `SoundFixes = 1` and look for the `Sound:` lines in the log.
+- **Photo mode does not open.** Read the `Photo mode:` lines in `sh3_linux.log`. It needs the camera hooks (`Camera:` lines with nothing NOT FOUND) and only opens during free play. "time cannot be stopped" means the frame timing hook is missing: the camera still works but the game keeps running.
+- **A photo did not save.** The panel says so, and the log has a `Photo mode:` line. Check the game folder is writable.
 - **No restored dialogue, or the scene's own audio plays as well.** Read the `Restored audio:` lines in `sh3_linux.log`. "not found" means the mp3 is not in `sh3_linux_sounds`. If both play at once, send the log: the mute did not reach the movie's sound.
 
 ## Reporting a bug
@@ -166,8 +223,8 @@ Open an issue at [github.com/NullAngst/Silent_Hill_Linux_Mods/issues](https://gi
 
 - ThirteenAG and the WidescreenFixesPack contributors: SilentHill3.FusionFix (GPL-3.0) mapped most of the game code this patch changes. Its system, display and widescreen code is ported here, and its modern camera showed where the camera hooks in, with credit in each source file.
 - Steam006, whose PC Fix showed which problems needed fixing, and where in `sh3.exe` some of its extras act. None of its code is used.
-- minimp3 (CC0) decodes the restored audio.
-- The banner and button icons are ours, drawn with the Anton, Cardo and DejaVu Sans fonts (all free licenses); `art/` has the scripts that draw them.
+- minimp3 (CC0) decodes the restored audio; stb_image_write (public domain) writes the photo mode's PNGs.
+- The banner, button icons and photo mode font are ours, drawn with the Anton, Cardo, DejaVu Sans and DejaVu Sans Mono fonts (all free licenses); `art/` has the scripts that draw them.
 - Samuel Grossman's Xidi (BSD 3-Clause) for the pad, in ThirteenAG's fork (github.com/ThirteenAG/Xidi), which adds the effects and action mapping SH3 uses.
 - MinHook (BSD 2-Clause) for the hooks.
 - Polymega's SilentHillDatabase for the SH3 memory notes that pointed at the room number.

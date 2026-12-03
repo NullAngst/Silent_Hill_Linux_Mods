@@ -31,10 +31,12 @@ It does not do first-person, a free camera, a fog toggle, free manual aiming, an
 
 ## Install
 
+`sh2_linux.sh` installs the camera along with SH2EE; see [SETUP_GAME.md](SETUP_GAME.md). By hand:
+
 1. Extract `sh2_ots.asi` and `sh2_ots.ini` from the zip.
 2. Put both beside `sh2pc.exe`. Not in a `scripts` folder: SH2EE's loader looks for `scripts` at the root of the drive, not in the game folder.
 3. Check `LoadPlugins = 1` under `[Plugins]` in `d3d8.ini`, and that `LoadFromScriptsOnly = 0`.
-4. Start the game from Bottles as usual.
+4. Start the game from Bottles, or Steam, as usual.
 
 No extra DLL override is needed. SH2EE's `d3d8.dll` loads the plugin itself.
 
@@ -42,7 +44,7 @@ Now the camera is installed, SH2EE loads it every time the game starts, and `sh2
 
 ## Uninstall
 
-Delete `sh2_ots.asi` and `sh2_ots.ini`. The plugin never rewrites game files or your saved options, so nothing else needs undoing.
+Run `./sh2_linux.sh -u` with the same `-b`, `-c` or `-p -g` you installed with, or delete `sh2_ots.asi` and `sh2_ots.ini`. The plugin never rewrites game files or your saved options, so nothing else needs undoing.
 
 ## Controls
 

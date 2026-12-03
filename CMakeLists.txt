@@ -41,10 +41,21 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(minimp3)
 
+# stb_image_write: PNG photos from the SH3 photo mode (header only)
+FetchContent_Declare(
+    stb
+    GIT_REPOSITORY https://github.com/nothings/stb.git
+    GIT_TAG master
+    GIT_SHALLOW TRUE
+    SOURCE_SUBDIR none
+)
+FetchContent_MakeAvailable(stb)
+
 # Shared code for every plugin in this repo
 add_library(mods_common STATIC
     common/camera.cpp
     common/crashlog.cpp
+    common/freecam.cpp
     common/hook.cpp
     common/ini.cpp
     common/keys.cpp
