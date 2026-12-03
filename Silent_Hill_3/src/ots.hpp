@@ -32,6 +32,10 @@ namespace sh3
         long take_wheel();
         void block_game_input(bool block);
         void release_camera();              // the shoulder camera hands the view back
-        bool can_open();                    // free play: no menu, cutscene or event
+        bool can_open();                    // no pause, cutscene or event
+        // can_open(), and Heather's own update ran in the last quarter second:
+        // the title menu, its attract movie and loading keep a player in memory
+        // but never update her
+        bool in_free_play();
     }
 }

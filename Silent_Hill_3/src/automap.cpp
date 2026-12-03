@@ -61,7 +61,8 @@ namespace sh3
         bool keyWasDown = false;
         uint64_t signature = 0;
         double signatureSince = 0.0;
-        double lastScan = -100.0;
+        bool scanned = false;           // the blocks loaded now have been read
+        double playSince = -1.0;        // free play without a break since then; -1 = not in free play
         double lastSave = 0.0;
         int lastArea = -1;
 
@@ -214,6 +215,17 @@ namespace sh3
             }
         }
 
+        // Logs anything the minimap does that holds up a frame
+        template<class F>
+        void timed(const char* what, F work)
+        {
+            const double start = now();
+            work();
+            const double ms = (now() - start) * 1000.0;
+            if (ms > 4.0)
+                logfile::line("Minimap: %s took %.1f ms", what, ms);
+        }
+
         bool toggled()
         {
             const bool down = (GetAsyncKeyState(settings.minimapKey) & 0x8000) != 0;
@@ -229,44 +241,52 @@ namespace sh3
                 shown = !shown;
                 logfile::line("Minimap: %s", shown ? "shown" : "hidden");
             }
-            if (!camera_link::can_open() || photo_open())
+            const double t = now();
+            if (!camera_link::in_free_play() || photo_open())
+            {
+                playSince = -1.0;
                 return;
+            }
+            if (playSince < 0.0)
+                playSince = t;
 
             const int area = area_now();
             if (area != lastArea)
             {
                 if (settings.minimapRemember && map->dirty())
-                    map->save(savePath);
+                    timed("saving the map", [] { map->save(savePath); });
                 map->set_area(area);
                 lastArea = area;
-                lastSave = now();
+                lastSave = t;
             }
 
-            const double t = now();
+            // Read the blocks once what is loaded has been steady for half a
+            // second and play has run for a second: never on the frames a
+            // cutscene, a menu or loading starts or ends
             const uint64_t sig = loaded_signature();
             if (sig != signature)
             {
                 signature = sig;
                 signatureSince = t;
-                lastScan = -100.0;
+                scanned = false;
             }
-            if (t - signatureSince > 0.5 && t - lastScan > 5.0)
+            if (!scanned && t - signatureSince > 0.5 && t - playSince > 1.0)
             {
-                scan_blocks();
-                lastScan = t;
+                timed("reading the rooms", [] { scan_blocks(); });
+                scanned = true;
             }
             read_scripted();
 
-            if (settings.minimapRemember && map->dirty() && t - lastSave > 10.0)
+            if (settings.minimapRemember && map->dirty() && t - lastSave > 10.0 && t - playSince > 1.0)
             {
-                map->save(savePath);
+                timed("saving the map", [] { map->save(savePath); });
                 lastSave = t;
             }
         }
 
         void draw(IDirect3DDevice8* device)
         {
-            if (!shown || !camera_link::can_open() || photo_open())
+            if (!shown || playSince < 0.0 || photo_open() || !camera_link::in_free_play())
                 return;
             const float* p = camera_link::player();
             const float* m = camera_link::game_matrix();

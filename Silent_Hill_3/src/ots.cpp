@@ -66,6 +66,7 @@ namespace sh3
         bool rightShoulder = true;
         bool active = false;            // our camera drove the view this frame
         bool playerTicked = false;      // the player update ran since the camera's last frame
+        LARGE_INTEGER lastPlayerTick{}; // when it last ran
         int inactiveFrames = 1000;
         float yaw = 0.0f;               // the camera's yaw this frame, for movement, aiming and auto-aim
         float forwardX = 0.0f, forwardZ = 1.0f;
@@ -530,6 +531,7 @@ namespace sh3
         {
             realPlayerUpdate(object);
             playerTicked = true;
+            QueryPerformanceCounter(&lastPlayerTick);
         }
 
         // Camera-relative ("2D") controls while the camera runs
@@ -769,6 +771,15 @@ namespace sh3
         {
             return player() && !(addr.pauseActive && *addr.pauseActive) && !(addr.renderMode && *addr.renderMode == 2) &&
                 !(addr.eventId && *addr.eventId != -1);
+        }
+        bool in_free_play()
+        {
+            if (!can_open() || !lastPlayerTick.QuadPart)
+                return false;
+            LARGE_INTEGER now, frequency;
+            QueryPerformanceCounter(&now);
+            QueryPerformanceFrequency(&frequency);
+            return now.QuadPart - lastPlayerTick.QuadPart < frequency.QuadPart / 4;
         }
     }
 }

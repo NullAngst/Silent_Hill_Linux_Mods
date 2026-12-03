@@ -161,7 +161,7 @@ A round map in a corner of the screen: you in the middle, the map turning with t
 - **The arrow** is the way Heather faces; the faint wedge above it is what the camera sees.
 - **Floors above and below** stay off it: only what is near your own height is drawn, so stairs and upper storeys do not pile on top of each other.
 - **Remembered.** Rooms you have been in stay on the map, kept in `sh3_linux_minimap.dat` beside `sh3.exe`, and come back next session. Delete that file to start a fresh map. It is one map for the whole install, not one per save.
-- **Hidden** during menus, cutscenes, events and photo mode. F5 shows and hides it any time.
+- **Hidden** outside free play: the title menu and its attract movie, loading, the pause screens, cutscenes, events and photo mode. F5 shows and hides it any time.
 
 It is not the game's paper map: no names, no marks, and it shows what the game uses for walls, which now and then includes an invisible blocker where there is nothing to see.
 
