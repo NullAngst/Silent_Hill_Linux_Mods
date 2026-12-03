@@ -189,9 +189,12 @@ namespace sh4
         // its dinput8.dll is set aside for our loader and Xidi.
         const std::wstring folder = logfile::game_folder();
         logfile::line("Direct3D 8: %s", where(L"d3d8.dll").c_str());
-        logfile::line("Direct3D 9 under it: %s", where(L"d3d9.dll").c_str());
-        if (GetModuleHandleW(L"wined3d.dll"))
-            logfile::line("  wined3d is loaded: Direct3D runs on WineD3D, not DXVK");
+        const std::string d3d9 = where(L"d3d9.dll");
+        // Wine's own DLLs describe themselves as "Wine ..."; DXVK's carry Microsoft's names.
+        // (wined3d.dll is loaded either way: GOG's movie player uses DirectDraw.)
+        const char* backend = d3d9.find("not loaded") != std::string::npos ? "" :
+            d3d9.find("(Wine") != std::string::npos ? ", WineD3D" : ", DXVK or another native d3d9";
+        logfile::line("Direct3D 9 under it: %s%s", d3d9.c_str(), backend);
         logfile::line("Movies: %s", where(L"dshow.dll").c_str());
         logfile::line("Sound: %s", where(L"dsound.dll").c_str());
         logfile::line("Xidi: %s", exists(folder + L"Xidi.32.dll") ? "Xidi.32.dll present, pads go through it" :

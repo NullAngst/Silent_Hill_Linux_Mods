@@ -398,7 +398,7 @@ windows_game_path() {
 
 reg_add() {
     [ "${#bottles_cli[@]}" -gt 0 ] || return 1
-    bottles reg add -b "$bottle_name" -k "$1" -v "$2" -d "$3" -t REG_SZ >/dev/null
+    bottles reg add -b "$bottle_name" -k "$1" -v "$2" -d "$3" -t REG_SZ >/dev/null 2>&1
 }
 
 reg_del() {
@@ -629,11 +629,11 @@ fi
 if [ "${#bottles_cli[@]}" -gt 0 ]; then
     programs=$(bottles programs -b "$bottle_name" 2>/dev/null || true)
     if [[ $programs != *"Silent Hill 3"* ]]; then
-        bottles add -b "$bottle_name" -n "Silent Hill 3" -p "$game/sh3.exe" >/dev/null &&
+        bottles add -b "$bottle_name" -n "Silent Hill 3" -p "$game/sh3.exe" >/dev/null 2>&1 &&
             step "Added the \"Silent Hill 3\" shortcut"
     fi
     if [ -f "$game/SH3Config.exe" ] && [[ $programs != *"Silent Hill 3 Config"* ]]; then
-        bottles add -b "$bottle_name" -n "Silent Hill 3 Config" -p "$game/SH3Config.exe" >/dev/null &&
+        bottles add -b "$bottle_name" -n "Silent Hill 3 Config" -p "$game/SH3Config.exe" >/dev/null 2>&1 &&
             step "Added the \"Silent Hill 3 Config\" shortcut"
     fi
 fi

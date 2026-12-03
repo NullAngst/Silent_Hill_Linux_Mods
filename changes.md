@@ -12,6 +12,8 @@
 * sh4_linux.sh: Heroic, Steam (Proton) and Bottles; moves GOG's dinput8.dll aside and puts it back with -u
 * sh2_update.sh, sh3_update.sh, sh4_update.sh: update the mod in an already set up game folder and nothing else, keeping settings files and placing the newest examples beside them as .new
 * SH2 and SH3 setup docs open with where the game files come from
+* The setup scripts no longer print bottles-cli's own log lines for each registry write and shortcut; failures still show as warnings
+* SH4 log: the Direct3D 9 line now says whether it is WineD3D or DXVK from the DLL itself (wined3d.dll is loaded either way, for GOG's movie player)
 * The dinput8 loader moved to common/loader, shared by SH3 and SH4; package.sh builds the SH4 zip and ships the update scripts
 
 Reasons for changes: requested. GOG's v5 to v7 fixed hauntings, cutscene rate, widescreen resolutions and movies, but left 8-direction sticks, a whitelist of pads, and no modern camera. Widescreen, picture and sound are checked in game before anything there is changed, since GOG reworked that code. The patterns and hook points come from ThirteenAG's SilentHill4.FusionFix (GPL-3.0), checked against the GOG exe. None of the SH4 patch is tested in game yet.

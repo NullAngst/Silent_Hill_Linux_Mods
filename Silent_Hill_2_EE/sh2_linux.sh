@@ -294,7 +294,7 @@ manifest=$game/$MANIFEST_NAME
 
 reg_add() {
     [ "${#bottles_cli[@]}" -gt 0 ] || return 1
-    bottles reg add -b "$bottle_name" -k "$1" -v "$2" -d "$3" -t REG_SZ >/dev/null
+    bottles reg add -b "$bottle_name" -k "$1" -v "$2" -d "$3" -t REG_SZ >/dev/null 2>&1
 }
 
 # ---- Uninstall (the camera only) ----
@@ -458,10 +458,10 @@ if [ "$proton" -eq 0 ]; then
         fi
         programs=$(bottles programs -b "$bottle_name" 2>/dev/null || true)
         if [[ $programs != *"Silent Hill 2"* ]]; then
-            bottles add -b "$bottle_name" -n "Silent Hill 2" -p "$game/sh2pc.exe" >/dev/null && step "Added the \"Silent Hill 2\" shortcut"
+            bottles add -b "$bottle_name" -n "Silent Hill 2" -p "$game/sh2pc.exe" >/dev/null 2>&1 && step "Added the \"Silent Hill 2\" shortcut"
         fi
         if cfg=$(find_ci SH2EEconfig.exe) && [[ $programs != *"SH2EE Config"* ]]; then
-            bottles add -b "$bottle_name" -n "SH2EE Config" -p "$cfg" >/dev/null && step "Added the \"SH2EE Config\" shortcut"
+            bottles add -b "$bottle_name" -n "SH2EE Config" -p "$cfg" >/dev/null 2>&1 && step "Added the \"SH2EE Config\" shortcut"
         fi
     else
         warn "bottles-cli not found: in Bottles, Settings > DLL Overrides, set ${OVERRIDES[*]} to native then builtin"

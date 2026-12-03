@@ -54,7 +54,7 @@ GitHub Actions builds the zips. It never builds on a tag push; you start it by h
 3. Go to Actions and click the build workflow.
 4. Click Run workflow, pick that tag under "Use workflow from", and run it.
 
-The workflow builds from that tag and attaches `SH2EE_OTS_Camera.zip`, `sh2_linux.sh`, `SH3_Linux_Modernization.zip` and `sh3_linux.sh` to the release you just made. Run it on a branch and it stops with an error; run it on a tag with no release and it tells you to make the release first. Rerunning on the same tag replaces the files.
+The workflow builds from that tag and attaches every game's zip, setup script and update script to the release you just made: `SH2EE_OTS_Camera.zip`, `sh2_linux.sh`, `sh2_update.sh`, `SH3_Linux_Modernization.zip`, `sh3_linux.sh`, `sh3_update.sh`, `SH4_Linux_Modernization.zip`, `sh4_linux.sh` and `sh4_update.sh`. The scripts download from the newest release, so a change merged to main reaches players only once a release is made from it. Run it on a branch and it stops with an error; run it on a tag with no release and it tells you to make the release first. Rerunning on the same tag replaces the files.
 
 Versions bump the minor number every release: v0.1.0, v0.2.0, v0.3.0. No patch releases.
 
