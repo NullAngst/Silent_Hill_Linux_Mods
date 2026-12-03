@@ -1,5 +1,16 @@
 # Changes
 
+2026.12.03 - README overhaul
+
+* New banners for the repo (art/banner.png) and Silent Hill 4 (Silent_Hill_4/art/banner.png), drawn by art/make_banners.py alongside the SH2 and SH3 ones
+* Root README rewritten for players: what each mod gives you, how to get started and update, what you need, and the build and release steps moved under "For contributors"
+* SH2, SH3 and SH4 READMEs open with the banner, a short pitch and a four-step install, then the features grouped by what they do for you. Development phases and status notes are gone
+* SH4's in-game checklist moved from the README to PLAN.md; the README links to it from "Reporting a bug"
+* SH4 README now says it is tested and working through Heroic
+* maintenance.md: make_banners.py draws four banners; READMEs stay player-facing
+
+Reasons for changes: requested. Players want to know what the mod does and how to install it; the build history and test lists belong in PLAN.md and changes.md.
+
 2026.12.02 - Silent Hill 4 patch, update scripts
 
 * New Silent_Hill_4 folder: sh4_linux, our own patch for the GOG release of Silent Hill 4 (1.0 v7)

@@ -26,7 +26,8 @@ A checklist for every couple of months, so the mods keep working as SH2EE, Xidi,
 9. Update Bottles, its default runner and DXVK, then run the full test pass in each game's README "Tested on" section, on WineD3D and DXVK.
 10. Check the GitHub Actions check job is green on main. It runs on the current `ubuntu-latest` image and builds MinHook from its default branch, so a break in either shows up there first.
 11. Review open issues.
-11.5. If the art changes, rerun `python3 art/make_banners.py`, `python3 Silent_Hill_3/art/make_button_icons.py` and `python3 Silent_Hill_3/art/make_photo_font.py` (Pillow and numpy, plus the fonts they name) and commit the PNG and `.a8` files they write; the build embeds `button_icons.a8` and `photo_font.a8` as they are.
+11.5. If the art changes, rerun `python3 art/make_banners.py` (it draws all four banners: the repo's in `art/`, and SH2's, SH3's and SH4's in each game's `art/`; the seeds are fixed, so unchanged banners come out identical), `python3 Silent_Hill_3/art/make_button_icons.py` and `python3 Silent_Hill_3/art/make_photo_font.py` (Pillow and numpy, plus the fonts they name) and commit the PNG and `.a8` files they write; the build embeds `button_icons.a8` and `photo_font.a8` as they are.
+11.6. Keep the READMEs written for players: what it does, how to install, settings, troubleshooting. Development history, test checklists and what is left to do go in each game's PLAN.md, `src/RE_NOTES.md` or changes.md.
 12. Add a changes.md entry for anything you changed, then cut a release with the README's Making a release steps if users should get it.
 
 ## Tradeoffs to know about

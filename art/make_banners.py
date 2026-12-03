@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Draws the README banners for both mods. Our own art: the fonts are Anton
+"""Draws the README banners: one per game and one for the repo. Our own art: the fonts are Anton
 and Cardo (both SIL Open Font License, from Google Fonts) and the wear, the
 scratches and the web are drawn here with random noise. No logo is copied.
 
-Writes ../Silent_Hill_3/art/banner.png and ../Silent_Hill_2_EE/art/banner.png.
+Writes banner.png in Silent_Hill_2_EE/art, Silent_Hill_3/art, Silent_Hill_4/art
+and art/ (the repo's own).
 Needs Pillow and numpy, and the two fonts; pass their folder if they are not
 where Debian/Ubuntu's fonts-google packages put them:
     python3 make_banners.py [font folder]
@@ -140,9 +141,96 @@ def banner_sh2():
     return canvas
 
 
+def chain(size, rng, y0, y1, link=46):
+    """A door chain: oval links, alternately face-on and edge-on, from (0, y0) to (w, y1)."""
+    w, h = size
+    im = Image.new('L', size, 0)
+    d = ImageDraw.Draw(im)
+    length = ((w ** 2) + (y1 - y0) ** 2) ** 0.5
+    n = int(length / (link * 0.78)) + 2
+    for i in range(n):
+        t = i / (n - 1)
+        x = t * w
+        y = y0 + (y1 - y0) * t + 10 * np.sin(t * np.pi)    # a slight sag
+        if i % 2 == 0:
+            box = (x - link / 2, y - link * 0.32, x + link / 2, y + link * 0.32)
+            d.ellipse(box, outline=255, width=7)
+        else:
+            d.line([(x - link / 2, y), (x + link / 2, y)], fill=255, width=9)
+    return im
+
+
+def stains(size, rng, count=16):
+    """Rust and old blood seeping down a wall from the top edge, in thin uneven runs."""
+    w, h = size
+    im = Image.new('L', size, 0)
+    d = ImageDraw.Draw(im)
+    for _ in range(count):
+        cx = rng.integers(0, w)
+        r = rng.integers(40, 120)
+        d.ellipse((cx - r, -r * 0.5, cx + r, r * 0.35), fill=int(rng.integers(70, 140)))
+        for _ in range(rng.integers(3, 8)):
+            x = cx + rng.integers(-r, r)
+            y1 = rng.integers(int(h * 0.2), h)
+            d.line([(x, 0), (x + rng.integers(-4, 5), y1)], fill=int(rng.integers(60, 150)), width=int(rng.integers(2, 7)))
+            d.ellipse((x - 4, y1 - 4, x + 4, y1 + 6), fill=int(rng.integers(60, 150)))
+    noise = Image.fromarray((rng.random((h, w)) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3))
+    return ImageChops.multiply(im.filter(ImageFilter.GaussianBlur(5)), noise.point(lambda v: min(255, v * 2)))
+
+
+def banner_sh4():
+    rng = np.random.default_rng(4)
+    canvas = Image.new('RGB', (W, H), (8, 6, 6))
+    # the wall: rust stains behind everything
+    rust = stains((W, H), rng)
+    canvas.paste(Image.new('RGB', (W, H), (104, 32, 18)), (0, 0), rust)
+    # a door chain hanging low across the wall, between the title and the line below it
+    links = chain((W, H), rng, int(H * 0.64), int(H * 0.60), link=54)
+    links = wear(links, rng, 0.35)
+    canvas.paste(Image.new('RGB', (W, H), (58, 56, 52)), (0, 0), links)
+    title = text_mask('SILENT HILL 4', font('Anton-Regular.ttf', 170), spacing=18)
+    title = wear(title, rng, 0.5)
+    place(canvas, title, (222, 218, 208), W / 2, H * 0.40)
+    sub = text_mask('LINUX FRIENDLY', font('Anton-Regular.ttf', 72), spacing=14)
+    sub = wear(sub, rng, 0.15)
+    place(canvas, sub, (168, 44, 30), W / 2, H * 0.80)
+    return canvas
+
+
+def fog(size, rng):
+    """Silent Hill's fog: layered soft noise, lighter in the middle, dark at the edges."""
+    w, h = size
+    out = np.zeros((h, w), np.float32)
+    for scale, weight in ((24, 0.5), (8, 0.3), (3, 0.2)):
+        small = rng.random((h // scale + 2, w // scale + 2)).astype(np.float32)
+        layer = Image.fromarray((small * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC)
+        out += np.asarray(layer.filter(ImageFilter.GaussianBlur(scale)), np.float32) / 255 * weight
+    yy, xx = np.mgrid[0:h, 0:w]
+    vignette = 1 - (((xx - w / 2) / (w / 2)) ** 2 * 0.55 + ((yy - h / 2) / (h / 2)) ** 2 * 0.45)
+    out = np.clip(out * 0.55 + vignette * 0.55, 0, 1)
+    return Image.fromarray((out * 200 + 20).astype(np.uint8))
+
+
+def banner_repo():
+    rng = np.random.default_rng(1)
+    grey = fog((W, H), rng)
+    canvas = Image.merge('RGB', (grey, grey, grey.point(lambda v: min(255, v + 6))))
+    title = text_mask('SILENT HILL', font('Anton-Regular.ttf', 190), spacing=22)
+    title = wear(title, rng, 0.5)
+    place(canvas, title, (24, 22, 22), W / 2, H * 0.40)
+    sub = text_mask('LINUX FRIENDLY MODS FOR 2, 3 AND 4', font('Anton-Regular.ttf', 58), spacing=10)
+    sub = wear(sub, rng, 0.12)
+    place(canvas, sub, (120, 18, 16), W / 2, H * 0.82)
+    # a thin veil of fog over the letters, so they sit in it
+    veil = fog((W, H), np.random.default_rng(11)).point(lambda v: int(max(0, v - 120) * 0.6))
+    canvas.paste(Image.new('RGB', (W, H), (210, 210, 214)), (0, 0), veil)
+    return canvas
+
+
 def main():
     root = os.path.dirname(HERE)
-    for folder, make in (('Silent_Hill_3', banner_sh3), ('Silent_Hill_2_EE', banner_sh2)):
+    for folder, make in (('Silent_Hill_3', banner_sh3), ('Silent_Hill_2_EE', banner_sh2), ('Silent_Hill_4', banner_sh4),
+                         ('', banner_repo)):
         out = os.path.join(root, folder, 'art')
         os.makedirs(out, exist_ok=True)
         make().save(os.path.join(out, 'banner.png'), optimize=True)

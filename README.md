@@ -1,40 +1,52 @@
-# Silent_Hill_Linux_Mods
+<p align="center"><img src="art/banner.png" alt="Silent Hill, Linux Friendly Mods for 2, 3 and 4" width="800"></p>
 
-Silent Hill mods built to run on Linux through Bottles or Steam's Proton first, and still fine on Windows. Each game has one script that sets up the game, its fixes and the mod, and one that updates the mod.
+# Silent Hill Linux Mods
 
-Every mod here loads through a path Wine already handles well: no Direct3D 12 layers, no Windows toast notifications, no 64-bit helper processes, no MCI audio. SH2 uses SH2EE's own plugin loader; SH3 and SH4 have none, so their patches bring a small one.
+Mods that make Silent Hill 2, 3 and 4 play well on Linux, through Bottles, Heroic or Steam's Proton, and still run fine on Windows. Each game gets a modern over-the-shoulder camera and the fixes it needs, and one script sets the whole thing up for you.
 
-## Mods
+Nothing here ships the games themselves. You bring your own copy.
 
-| Mod | Game | Folder | What it does | Status |
-|---|---|---|---|---|
-| SH2EE OTS Camera | Silent Hill 2 Enhanced Edition | [Silent_Hill_2_EE](Silent_Hill_2_EE/) | Over-the-shoulder camera, loaded by SH2EE's own plugin loader | Working on `sh2pc.exe` v1.0, confirmed in game: framing, collision, aim framing, auto-aim, glue. v1.1 and the Director's Cut untested |
-| sh3_linux | Silent Hill 3 | [Silent_Hill_3](Silent_Hill_3/) | Our own SH3 patch, replacing Steam006's PC Fix and FusionFix, set up in Bottles or Proton by one script | Phases 1 to 3 confirmed in game: loader, pacing, sound, installer, widescreen, camera, quality, sticks. Phase 4 (Steam006's extras: text fixes, cheats, restored audio, save backups, rumble, button icons) built, in testing. Phase 5 (photo mode, Steam and Proton install, save restore) built, untested. See [PLAN.md](Silent_Hill_3/PLAN.md) |
-| sh4_linux | Silent Hill 4: The Room (GOG) | [Silent_Hill_4](Silent_Hill_4/) | Our own SH4 patch for the GOG release: analog sticks, rumble through Xidi, an over-the-shoulder camera outside the apartment, set up in Heroic, Bottles or Steam by one script | Built, not yet tested in game; widescreen, picture and sound get in-game checks first. See [PLAN.md](Silent_Hill_4/PLAN.md) |
+## The games
 
-## Prerequisites
+| Game | What you get | Set it up |
+|---|---|---|
+| **Silent Hill 2** (Enhanced Edition) | An over-the-shoulder camera behind James, with mouse and right stick look, aiming at what you look at, and the game's own camera kept for cutscenes and menus | [Silent_Hill_2_EE](Silent_Hill_2_EE/) |
+| **Silent Hill 3** | A full patch: steady 60 FPS, widescreen at any resolution, borderless window, working sound and pads under Wine, an over-the-shoulder camera, sharper effects, a photo mode, save backups, cheats, restored dialogue and English text fixes | [Silent_Hill_3](Silent_Hill_3/) |
+| **Silent Hill 4: The Room** (GOG) | Analog sticks again (walk or run by how far you push), rumble, any XInput pad, and an over-the-shoulder camera outside the apartment | [Silent_Hill_4](Silent_Hill_4/) |
 
-Every mod here assumes one of two bases:
+## Getting started
 
-- **Bottles:** Flatpak ([flathub.org/en/setup](https://flathub.org/en/setup)), Bottles ([com.usebottles.bottles on Flathub](https://flathub.org/apps/com.usebottles.bottles)), and Flatseal to let Bottles see the folder your game files are in ([com.github.tchx84.Flatseal on Flathub](https://flathub.org/apps/com.github.tchx84.Flatseal)).
-- **Steam and Proton,** the Steam Deck included: Steam with Proton Experimental or GE-Proton. The game runs as a non-Steam game, and each script's `-p` option sets it up and prints the launch options to paste.
-- **Heroic** (for GOG games, SH4 here): Heroic with the game installed through it. The SH4 script's `-p` installs into that folder and prints the one setting to add in Heroic.
-- Either way, your own copy of the game. Nothing here downloads or ships game files.
+1. Open your game's folder above and follow its `SETUP_GAME.md`. It walks you through one script, `sh2_linux.sh`, `sh3_linux.sh` or `sh4_linux.sh`, which installs everything.
+2. Play. Each game's `README.md` lists the controls and settings.
+3. To update later, run that game's update script on the game folder, for example `./sh3_update.sh "/path/to/Silent Hill 3"`. It only touches the mod and keeps your settings.
 
-I run the Flatpak build of Bottles on Kubuntu with an AMD card. The native Bottles package works too, it just keeps its bottles in a different folder.
+Every script and zip is on the [releases page](https://github.com/NullAngst/Silent_Hill_Linux_Mods/releases).
 
-The general Silent Hill on Linux guide covers every game in the series: [borked.it/docs/linux/silent-hill.md](https://borked.it/docs/linux/silent-hill.md)
+## What you need
 
-## Pick your game
+- **Bottles:** Flatpak ([flathub.org/en/setup](https://flathub.org/en/setup)) and Bottles ([com.usebottles.bottles on Flathub](https://flathub.org/apps/com.usebottles.bottles)). Flatseal ([com.github.tchx84.Flatseal](https://flathub.org/apps/com.github.tchx84.Flatseal)) lets Bottles see the folder your game files are in.
+- **Or Heroic**, for the GOG release of Silent Hill 4, with the game installed through it.
+- **Or Steam with Proton**, the Steam Deck included, running the game as a non-Steam game.
+- Your own copy of the game.
 
-1. Read the game folder's `SETUP_GAME.md` first. Its script (`sh2_linux.sh`, `sh3_linux.sh` or `sh4_linux.sh`) gets the game, its fixes and the mod running in one go. Each game also has an update script (`sh2_update.sh`, `sh3_update.sh`, `sh4_update.sh`) that takes the game folder and updates the mod in it, nothing else.
-2. Then that folder's `README.md`, which installs and explains the mod.
+I play on Kubuntu with an AMD card, using the Flatpak build of Bottles and Heroic. For more on Silent Hill under Linux in general, see the [Silent Hill on Linux guide](https://borked.it/docs/linux/silent-hill.md).
 
-- Silent Hill 2: [SETUP_GAME.md](Silent_Hill_2_EE/SETUP_GAME.md), then [README.md](Silent_Hill_2_EE/README.md)
-- Silent Hill 3: [SETUP_GAME.md](Silent_Hill_3/SETUP_GAME.md), then [README.md](Silent_Hill_3/README.md)
-- Silent Hill 4: [SETUP_GAME.md](Silent_Hill_4/SETUP_GAME.md), then [README.md](Silent_Hill_4/README.md)
+## Something wrong?
 
-## Building
+Each game's README has a troubleshooting section. If that does not sort it, [open an issue](https://github.com/NullAngst/Silent_Hill_Linux_Mods/issues) with the log files it names attached.
+
+## Credits
+
+- The Silent Hill 2 Enhancements team (elishacloud and contributors): the SH2EE plugin loader and the address patterns the SH2 camera reuses (zlib license).
+- ThirteenAG and the WidescreenFixesPack contributors: SilentHill3.FusionFix and SilentHill4.FusionFix (GPL-3.0), whose work on the games' code these mods build on, with credit in each source file.
+- Samuel Grossman's Xidi (BSD-3-Clause), in ThirteenAG's fork, for pads in SH3 and SH4.
+- Tsuda Kageyu's MinHook (BSD-2-Clause).
+- Polymega's SilentHillDatabase, for the SH3 memory notes.
+- Steam006, whose SH3 PC Fix showed what the game needed. None of its code is used.
+
+## For contributors
+
+### Building
 
 Everything cross-compiles on Linux. No Windows machine or Visual Studio is needed.
 
@@ -43,30 +55,21 @@ Everything cross-compiles on Linux. No Windows machine or Visual Studio is neede
 3. `cmake --build build`
 4. `bash tools/check_exports.sh build` to confirm each plugin exports what its loader calls and imports nothing Wine handles badly.
 
-The plugins land in `build/`, for example `build/Silent_Hill_2_EE/sh2_ots.asi`, `build/Silent_Hill_3/sh3_linux.asi` and the SH3 loader `build/Silent_Hill_3/dinput8.dll`. MinHook is fetched from its default branch at configure time, so the first configure needs internet.
+The plugins land in `build/`, for example `build/Silent_Hill_3/sh3_linux.asi`. MinHook, minimp3 and stb are fetched from their default branches at configure time, so the first configure needs internet. [maintenance.md](maintenance.md) has the regular checks, [changes.md](changes.md) the history.
 
-## Making a release
+### Making a release
 
-GitHub Actions builds the zips. It never builds on a tag push; you start it by hand on a tag you made.
+GitHub Actions builds the release files. It never builds on a tag push; you start it by hand on a tag you made.
 
 1. Go to Releases and click Draft a new release.
-2. Create a new tag there, like `v0.2.0`, fill in the notes, and publish the release.
+2. Create a new tag there, like `v1.2.0`, fill in the notes, and publish the release.
 3. Go to Actions and click the build workflow.
 4. Click Run workflow, pick that tag under "Use workflow from", and run it.
 
-The workflow builds from that tag and attaches every game's zip, setup script and update script to the release you just made: `SH2EE_OTS_Camera.zip`, `sh2_linux.sh`, `sh2_update.sh`, `SH3_Linux_Modernization.zip`, `sh3_linux.sh`, `sh3_update.sh`, `SH4_Linux_Modernization.zip`, `sh4_linux.sh` and `sh4_update.sh`. The scripts download from the newest release, so a change merged to main reaches players only once a release is made from it. Run it on a branch and it stops with an error; run it on a tag with no release and it tells you to make the release first. Rerunning on the same tag replaces the files.
+The workflow builds from that tag and attaches every game's zip, setup script and update script to the release: `SH2EE_OTS_Camera.zip`, `sh2_linux.sh`, `sh2_update.sh`, `SH3_Linux_Modernization.zip`, `sh3_linux.sh`, `sh3_update.sh`, `SH4_Linux_Modernization.zip`, `sh4_linux.sh` and `sh4_update.sh`. The scripts download from the newest release, so a change merged to main reaches players only once a release is made from it. Run it on a branch and it stops with an error; run it on a tag with no release and it tells you to make the release first. Rerunning on the same tag replaces the files.
 
-Versions bump the minor number every release: v0.1.0, v0.2.0, v0.3.0. No patch releases.
-
-## Credits
-
-- Silent Hill 2 Enhancements team (elishacloud and contributors): the SH2EE plugin loader, version detection and the address patterns `sh2_ots` reuses (zlib license).
-- ThirteenAG and the WidescreenFixesPack contributors: SilentHill3.FusionFix (GPL-3.0), whose modern camera `sh2_ots` follows in design and whose SH3 code `sh3_linux` ports, with credit in each source file.
-- Tsuda Kageyu: MinHook (BSD-2-Clause).
-- Xidi by Samuel Grossman (BSD-3-Clause), in ThirteenAG's fork, which `sh3_linux.sh` downloads for pad support.
-- Polymega's SilentHillDatabase, for the SH3 memory notes.
-- Steam006, whose PC Fix showed what SH3 needed. None of its code is used.
+Versions bump the minor number every release: v1.1.0, v1.2.0, v1.3.0. No patch releases.
 
 ## License
 
-GPL-3.0, see [LICENSE](LICENSE). Konami's files, Steam006's files and any other closed-source mod files never go in this repo or its releases.
+GPL-3.0, see [LICENSE](LICENSE). Konami's files and any closed-source mod files never go in this repo or its releases.
