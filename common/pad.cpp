@@ -78,10 +78,12 @@ namespace pad
     {
         Gamepad out;
         XState state{};
-        if (!load() || find(state) < 0)
+        const int slot = load() ? find(state) : -1;
+        if (slot < 0)
             return out;
         const XGamepad& g = state.Gamepad;
         out.connected = true;
+        out.slot = slot;
         out.buttons = g.wButtons;
         dead_zone(g.sThumbLX, g.sThumbLY, deadzone, out.lx, out.ly);
         dead_zone(g.sThumbRX, g.sThumbRY, deadzone, out.rx, out.ry);

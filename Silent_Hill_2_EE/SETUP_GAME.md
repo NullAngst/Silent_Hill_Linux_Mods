@@ -2,6 +2,14 @@
 
 This gets Silent Hill 2 with the Enhanced Edition project (SH2EE) and our over-the-shoulder camera running on Linux, in a Bottles bottle or through Steam and Proton. It links everything you need except the game itself.
 
+## Where the game files come from
+
+Nothing here ships or downloads the game. `sh2_linux.sh` gets your own copy in one of three ways:
+
+- **Copied into a bottle:** `-g` points at the folder holding your `sh2pc.exe`. The script makes the bottle if it does not exist and copies that folder into it.
+- **Already in a bottle:** you installed the game into a bottle yourself. Leave out `-g` and name the bottle with `-b` (or point `-c` at its `drive_c`); the script finds `sh2pc.exe` inside it. With no game in the bottle and no `-g`, it asks for the folder and copies it in.
+- **In place, for Steam and Proton:** `-p -g` uses the folder where it is and copies nothing.
+
 ## The quick way: sh2_linux.sh
 
 `sh2_linux.sh` does every step below for you. It downloads SH2EE's own setup tool and runs it inside the bottle (or through Proton), where you pick the SH2EE parts in its window as usual. Then it turns on SH2EE's plugin loading, sets the DLL overrides SH2EE needs, installs the camera, and adds the shortcuts.
@@ -15,6 +23,8 @@ This gets Silent Hill 2 with the Enhanced Edition project (SH2EE) and our over-t
 Options: `-b` names an existing bottle, `-c` points at a bottle's `drive_c`, `-r dxvk` makes a new bottle use DXVK instead of WineD3D, `-e` runs a local `SH2EEsetup.exe` (also the way to update SH2EE later), `-z` installs the camera from a local zip, `-u` removes the camera, `-y` takes the defaults. `./sh2_linux.sh -h` lists them all.
 
 Now Silent Hill 2 runs with SH2EE and the camera. Open "SH2EE Config" once to set your resolution, then play.
+
+To update the camera later, `sh2_update.sh` (in the releases) takes the game folder and touches nothing else: `./sh2_update.sh "/path/to/the/game folder"`. It keeps your `sh2_ots.ini` and puts the newest example beside it as `sh2_ots.ini.new`. SH2EE itself updates through its own setup tool (`-e`).
 
 ## By hand, in Bottles
 

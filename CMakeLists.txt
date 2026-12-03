@@ -87,3 +87,4 @@ endfunction()
 
 add_subdirectory(Silent_Hill_2_EE)
 add_subdirectory(Silent_Hill_3)
+add_subdirectory(Silent_Hill_4)

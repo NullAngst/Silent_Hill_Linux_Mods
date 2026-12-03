@@ -4,6 +4,14 @@ This gets Silent Hill 3 into a Bottles bottle on Linux with the sh3_linux patch,
 
 When you are done here, [README.md](README.md) explains what the patch does, its settings, and how to report a problem.
 
+## Where the game files come from
+
+Nothing here ships or downloads the game. `sh3_linux.sh` gets your own copy in one of three ways:
+
+- **Copied into a bottle:** `-g` points at the folder holding your `sh3.exe`. The script makes the bottle if it does not exist and copies that folder into it.
+- **Already in a bottle:** you installed the game into a bottle yourself. Leave out `-g` and name the bottle with `-b` (or point `-c` at its `drive_c`); the script finds `sh3.exe` inside it. With no game in the bottle and no `-g`, it asks for the folder and copies it in.
+- **In place, for Steam and Proton:** `-p -g` uses the folder where it is and copies nothing.
+
 ## Prerequisites
 
 - Flatpak: [flathub.org/en/setup](https://flathub.org/en/setup)
@@ -66,7 +74,13 @@ THE GAME MUST BE THE PLAIN sh3.exe. The SecuROM disc exe starts encrypted, so th
 
 ## Updating
 
-Run the script again the same way. It downloads the newest patch and the newest Xidi, keeps your settings files, and replaces the rest.
+`sh3_update.sh` (in the releases, beside `sh3_linux.sh`) updates an install that `sh3_linux.sh` already set up, and touches nothing else:
+
+```
+./sh3_update.sh "$HOME/.var/app/com.usebottles.bottles/data/bottles/bottles/Silent-Hill-3/drive_c/Program Files/Silent Hill 3"
+```
+
+That is my bottle's game folder; give yours, in quotes since it has spaces. It downloads the newest patch and the newest Xidi, keeps `scripts/sh3_linux.ini` and `Xidi.ini` as they are, and puts the newest examples beside them as `.new`, so new settings are easy to spot. Rerunning `sh3_linux.sh` the same way as the first time also works.
 
 ## Notes
 

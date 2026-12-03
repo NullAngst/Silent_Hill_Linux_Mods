@@ -1,20 +1,25 @@
-// dinput8.dll for Silent Hill 3: this repo's own plugin loader.
+// dinput8.dll for Silent Hill 3 and 4: this repo's own plugin loader.
 //
-// sh3.exe imports dinput8.dll, so with dinput8 set to "native, builtin" in
+// Both games import dinput8.dll, so with dinput8 set to "native, builtin" in
 // the bottle Wine loads this file from the game folder first. It does two
 // jobs and nothing else:
 //
 //   1. Loads every scripts\*.asi in name order and calls its InitializeASI(),
 //      just before the game's own code starts (at the exe's entry point, so
 //      every DLL is ready and nothing runs under the loader lock).
-//   2. Hands DirectInput8Create to Xidi.32.dll when it sits beside sh3.exe
+//   2. Hands DirectInput8Create to Xidi.32.dll when it sits beside the exe
 //      (Xidi turns XInput pads into the DirectInput device the game reads),
 //      or to the system's dinput8.dll when it does not.
 //
-// Every step is written to sh3_loader.log beside sh3.exe.
+// Every step is written to LOADER_LOG (sh3_loader.log or sh4_loader.log,
+// set by the build) beside the exe.
 
 #include <windows.h>
 #include <unknwn.h>
+
+#ifndef LOADER_LOG
+#define LOADER_LOG L"sh3_loader.log"
+#endif
 
 #include <cstdint>
 
@@ -247,7 +252,7 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID)
 
     gameFolder = module_path(nullptr);
     gameFolder.erase(gameFolder.find_last_of(L"\\/") + 1);
-    logFile = _wfopen((gameFolder + L"sh3_loader.log").c_str(), L"w");
+    logFile = _wfopen((gameFolder + LOADER_LOG).c_str(), L"w");
     log("Silent_Hill_Linux_Mods loader %s", MODS_VERSION);
     log("Loader: %s", narrow(module_path(self)).c_str());
     log("Game: %s", narrow(module_path(nullptr)).c_str());

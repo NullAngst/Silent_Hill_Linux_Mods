@@ -57,7 +57,8 @@ if [ -n "$sh2_asi" ]; then
     rm -f -- "$out/SH2EE_OTS_Camera.zip"
     (cd "$dir" && zip -q -X -r "$out/SH2EE_OTS_Camera.zip" .) || exit 1
     cp -- "$root/Silent_Hill_2_EE/sh2_linux.sh" "$out/sh2_linux.sh"
-    printf 'made %s and %s\n' "$out/SH2EE_OTS_Camera.zip" "$out/sh2_linux.sh"
+    cp -- "$root/Silent_Hill_2_EE/sh2_update.sh" "$out/sh2_update.sh"
+    printf 'made %s, %s and %s\n' "$out/SH2EE_OTS_Camera.zip" "$out/sh2_linux.sh" "$out/sh2_update.sh"
     made=$((made + 1))
 fi
 
@@ -67,8 +68,8 @@ fi
 # sh3_linux.sh). The installer script ships beside the zip.
 sh3_asi=$(find_one sh3_linux.asi)
 if [ -n "$sh3_asi" ]; then
-    sh3_loader=$(find_one dinput8.dll)
-    [ -n "$sh3_loader" ] || die "sh3_linux.asi was built but dinput8.dll was not"
+    sh3_loader=$(dirname -- "$sh3_asi")/dinput8.dll
+    [ -f "$sh3_loader" ] || die "sh3_linux.asi was built but its dinput8.dll was not"
     dir=$stage/sh3
     mkdir -p -- "$dir/scripts"
     cp -- "$sh3_loader" "$dir/dinput8.dll"
@@ -80,7 +81,29 @@ if [ -n "$sh3_asi" ]; then
     rm -f -- "$out/SH3_Linux_Modernization.zip"
     (cd "$dir" && zip -q -X -r "$out/SH3_Linux_Modernization.zip" .) || exit 1
     cp -- "$root/Silent_Hill_3/sh3_linux.sh" "$out/sh3_linux.sh"
-    printf 'made %s and %s\n' "$out/SH3_Linux_Modernization.zip" "$out/sh3_linux.sh"
+    cp -- "$root/Silent_Hill_3/sh3_update.sh" "$out/sh3_update.sh"
+    printf 'made %s, %s and %s\n' "$out/SH3_Linux_Modernization.zip" "$out/sh3_linux.sh" "$out/sh3_update.sh"
+    made=$((made + 1))
+fi
+
+# SH4 Linux Modernization, laid out the same way as SH3's
+sh4_asi=$(find_one sh4_linux.asi)
+if [ -n "$sh4_asi" ]; then
+    sh4_loader=$(dirname -- "$sh4_asi")/dinput8.dll
+    [ -f "$sh4_loader" ] || die "sh4_linux.asi was built but its dinput8.dll was not"
+    dir=$stage/sh4
+    mkdir -p -- "$dir/scripts"
+    cp -- "$sh4_loader" "$dir/dinput8.dll"
+    cp -- "$sh4_asi" "$dir/scripts/sh4_linux.asi"
+    cp -- "$root/Silent_Hill_4/sh4_linux.ini" "$dir/scripts/sh4_linux.ini"
+    cp -- "$root/Silent_Hill_4/Xidi.ini" "$dir/Xidi.ini"
+    cp -- "$root/LICENSE" "$dir/sh4_linux_LICENSE.txt"
+    cp -- "$minhook_license" "$dir/sh4_linux_LICENSE_MinHook.txt"
+    rm -f -- "$out/SH4_Linux_Modernization.zip"
+    (cd "$dir" && zip -q -X -r "$out/SH4_Linux_Modernization.zip" .) || exit 1
+    cp -- "$root/Silent_Hill_4/sh4_linux.sh" "$out/sh4_linux.sh"
+    cp -- "$root/Silent_Hill_4/sh4_update.sh" "$out/sh4_update.sh"
+    printf 'made %s, %s and %s\n' "$out/SH4_Linux_Modernization.zip" "$out/sh4_linux.sh" "$out/sh4_update.sh"
     made=$((made + 1))
 fi
 

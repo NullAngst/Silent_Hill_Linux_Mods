@@ -6,7 +6,7 @@ Where the code comes from:
 
 - **FusionFix port.** ThirteenAG's SilentHill3.FusionFix (WidescreenFixesPack) is GPL-3.0, the same license as this repo, so we read its code and port it, with credit in the source file. Its patterns already match the common sh3.exe.
 - **Own RE.** Steam006's PC Fix is closed source. Anything only it does, we work out from sh3.exe ourselves. Nothing of it is copied.
-- **Tool.** A generic program we use as is: Xidi for the pad, in ThirteenAG's fork, since with upstream Xidi the game closes on the first pad input (confirmed in game). The fork's added force-feedback effects are the likely reason. The loader is ours (`loader/dinput8.cpp`).
+- **Tool.** A generic program we use as is: Xidi for the pad, in ThirteenAG's fork, since with upstream Xidi the game closes on the first pad input (confirmed in game). The fork's added force-feedback effects are the likely reason. The loader is ours (`common/loader/dinput8.cpp`, shared with SH4).
 
 Status: **done** means built and in the zip, not yet checked in game. **Confirmed in game** means a test pass on Kubuntu, Flatpak Bottles, Wine 9.0 and DXVK at 1920x1200 showed it working.
 

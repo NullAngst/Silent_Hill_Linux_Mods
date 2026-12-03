@@ -1,5 +1,21 @@
 # Changes
 
+2026.12.02 - Silent Hill 4 patch, update scripts
+
+* New Silent_Hill_4 folder: sh4_linux, our own patch for the GOG release of Silent Hill 4 (1.0 v7)
+* Analog sticks: the PS2 game's analog code is still in the exe and the port fed it on/off values; it now gets the real stick, so Henry walks or runs by how far the stick goes and turning and the camera follow it. The player's own bindings are honoured
+* First person looking up and down is linear instead of squared
+* GOG's controller wrapper is swapped for Xidi (our Xidi.ini keeps GOG's button numbers), and the game's rumble goes to the pad through Xidi
+* Over-the-shoulder camera in the third person sections, the same common camera as SH2 and SH3, with F2 to toggle and F3 to swap shoulders
+* The game starts from a copied folder: GOG's install key is answered when missing
+* In-game checks for widescreen, picture and sound: the log records the exe, GOG's wrappers and their dxcfg.ini settings, the pad bindings and the display values, and the README lists what to look and listen for
+* sh4_linux.sh: Heroic, Steam (Proton) and Bottles; moves GOG's dinput8.dll aside and puts it back with -u
+* sh2_update.sh, sh3_update.sh, sh4_update.sh: update the mod in an already set up game folder and nothing else, keeping settings files and placing the newest examples beside them as .new
+* SH2 and SH3 setup docs open with where the game files come from
+* The dinput8 loader moved to common/loader, shared by SH3 and SH4; package.sh builds the SH4 zip and ships the update scripts
+
+Reasons for changes: requested. GOG's v5 to v7 fixed hauntings, cutscene rate, widescreen resolutions and movies, but left 8-direction sticks, a whitelist of pads, and no modern camera. Widescreen, picture and sound are checked in game before anything there is changed, since GOG reworked that code. The patterns and hook points come from ThirteenAG's SilentHill4.FusionFix (GPL-3.0), checked against the GOG exe. None of the SH4 patch is tested in game yet.
+
 2026.12.02 - SH3 photo mode, SH2 installer, Steam and Proton, save restore
 
 * Silent_Hill_2_EE/sh2_linux.sh: one script that installs the camera along with SH2EE, in a Bottles bottle (created if missing) or, with -p, in a game folder Steam runs through Proton. It runs SH2EE's own setup tool, sets DXVK or WineD3D, writes the overrides, and keeps a manifest so -u removes exactly what it placed
