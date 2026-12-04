@@ -42,7 +42,7 @@ class Game:
     renderers: tuple[str, ...]  # for a new bottle, the script's default first
     bottle_name: str
     photos: str | None = None
-    saves_folder: str | None = None     # inside the game folder, case ignored
+    saves_folder: str | None = None     # inside the game folder, case ignored; "a/b" for a folder inside another
     backups_folder: str | None = None   # inside the saves folder
     minimap_file: str | None = None
     in_place_hint: str = ""
@@ -69,13 +69,18 @@ class Game:
     def saves_dir(self, game: Path) -> Path | None:
         if not self.saves_folder:
             return None
-        try:
-            for p in game.iterdir():
-                if p.is_dir() and p.name.lower() == self.saves_folder.lower():
-                    return p
-        except OSError:
-            pass
-        return game / self.saves_folder
+        here = game
+        for part in self.saves_folder.split("/"):
+            found = None
+            try:
+                for p in here.iterdir():
+                    if p.is_dir() and p.name.lower() == part.lower():
+                        found = p
+                        break
+            except OSError:
+                pass
+            here = found or here / part
+        return here
 
     def backups_dir(self, game: Path) -> Path | None:
         saves = self.saves_dir(game)
@@ -97,10 +102,14 @@ GAMES: tuple[Game, ...] = (
         ini_path="sh2_ots.ini",
         manifest="_sh2_linux_manifest.txt",
         plugin_name="the SH2EE OTS camera",
-        logs=("sh2_ots.log",),
+        logs=("sh2_ots.log", "sh2_ots.previous.log"),
         crash_glob="",
         renderers=("wined3d", "dxvk"),
         bottle_name="Silent Hill 2 Enhanced Edition",
+        photos="sh2_ots_photos",
+        saves_folder="data/save",
+        backups_folder="sh2_ots_backup",
+        minimap_file="sh2_ots_minimap.dat",
         in_place_hint="Steam (Proton) or any other prefix that already runs the game",
         notes=(
             "Installing runs SH2EE's own setup tool the first time: pick the parts you want in its window and let it finish.",
@@ -151,6 +160,7 @@ GAMES: tuple[Game, ...] = (
         photos="sh4_linux_photos",
         saves_folder="save",
         backups_folder="sh4_linux_backup",
+        minimap_file="sh4_linux_minimap.dat",
         in_place_hint="Heroic, Steam (Proton) or any other prefix that already runs the game",
         notes=(
             "Installing in place prints a line to add to the game's environment in Heroic or its launch options in Steam; it shows in the log below.",

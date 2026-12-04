@@ -97,6 +97,7 @@ namespace sh3
         // [Log]
         bool log = true;
         bool crashDump = true;      // sh3_linux_crash.dmp when the game crashes
+        bool debug = false;         // more detail in the log, for testing
     };
 
     // Missing file or keys keep the defaults. problems lists what was wrong.

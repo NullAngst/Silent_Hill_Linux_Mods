@@ -10,9 +10,9 @@ Nothing here ships the games themselves. You bring your own copy.
 
 | Game | What you get | Set it up |
 |---|---|---|
-| **Silent Hill 2** (Enhanced Edition) | An over-the-shoulder camera behind James, with mouse and right stick look, aiming at what you look at, and the game's own camera kept for cutscenes and menus | [Silent_Hill_2_EE](Silent_Hill_2_EE/) |
-| **Silent Hill 3** | A full patch: steady 60 FPS, widescreen at any resolution, borderless window, working sound and pads under Wine, an over-the-shoulder camera, sharper effects, a photo mode, save backups, cheats, restored dialogue and English text fixes | [Silent_Hill_3](Silent_Hill_3/) |
-| **Silent Hill 4: The Room** (GOG) | Analog sticks again (walk or run by how far you push), rumble, any XInput pad, an over-the-shoulder camera outside the apartment, a photo mode and save backups | [Silent_Hill_4](Silent_Hill_4/) |
+| **Silent Hill 2** (Enhanced Edition) | An over-the-shoulder camera behind James, with mouse and right stick look, aiming at what you look at, and the game's own camera kept for cutscenes and menus; a minimap, a photo mode and save backups | [Silent_Hill_2_EE](Silent_Hill_2_EE/) |
+| **Silent Hill 3** | A full patch: steady 60 FPS, widescreen at any resolution, borderless window, working sound and pads under Wine, an over-the-shoulder camera, sharper effects, a minimap, a photo mode, save backups, cheats, restored dialogue and English text fixes | [Silent_Hill_3](Silent_Hill_3/) |
+| **Silent Hill 4: The Room** (GOG) | Analog sticks again (walk or run by how far you push), rumble, any XInput pad, an over-the-shoulder camera outside the apartment, a minimap, a photo mode and save backups | [Silent_Hill_4](Silent_Hill_4/) |
 
 ## Getting started
 

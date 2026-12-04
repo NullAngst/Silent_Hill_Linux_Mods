@@ -51,3 +51,16 @@ Most of the patterns and their meaning come from ThirteenAG's SilentHill4.Fusion
 ## Registry
 
 The exe reads `HKLM\SOFTWARE\Konami\SILENT HILL 4\1.00.000` (`Install Path`, `Movie Install`, `Install Language`) through `RegOpenKeyA`/`RegQueryValueExA`, and stops with "The game is not properly installed." when it is missing. Its own paths are relative (`.\data\`, `.\movie\`, `save\`).
+
+## Collision, for the minimap
+
+Static RE on GOG v7, found while following SegmentHit (0x561CD0).
+
+- 0x561A20 takes a collision file. It checks the magic word 0xFF11 at + 0, then stores the file at `012F6D70`, a box tree at file + [file + 4] in `012F6D74`, and, when bit 1 of the byte at + 2 is set, a plane tree at file + [file + 8] in `012F6D78`.
+- The plane tree is a solid-leaf BSP: nodes of a plane (a, b, c, d) and two child offsets at + 0x10 and + 0x14, relative to the node. 0x41DA00 walks it: a missing front child is empty space, a missing back child is solid. SegmentHit uses it when it is there.
+- Without the plane tree, 0x561C00 walks the box tree with 0x41D850: each node has its box (min at + 0, max at + 0x10), a child count at + 0x0C, a polygon list at + 0x20 and the children's offsets from the node at + 0x28. A polygon list is a count and an offset from the list to the polygons.
+- A polygon is a row of 16 bytes per corner (x, y, z, then bytes); the corner count is the byte at + 0x0C of the first row and the next polygon starts after the last corner (0x4203A0). 0x41F360 takes its plane from the first three corners.
+- Eight more polygon lists at `012F6D80` (count, offset from the entry) are added and removed by the game (0x562130 adds, 0x562160 clears) for things that come and go. SegmentHit always tests them too (0x562230).
+
+The minimap reads the box tree's polygons when a file has been in place for half a second of free play, and the eight lists every frame as its live layer. The patterns are CollisionFile (0x561A20) and CollisionLists (0x5620E0), both unique. Unconfirmed in game: that every file's box tree holds the level's walls even when it also has a plane tree. If a room shows on the minimap with no walls, that is the first thing to check.
+

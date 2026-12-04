@@ -44,6 +44,7 @@ extern "C" __declspec(dllexport) void WINAPI InitializeASI()
     const sh3::Settings settings = sh3::load(folder + L"sh3_linux.ini", problems);
     if (settings.log)
         logfile::open(logfile::game_folder() + L"sh3_linux.log");
+    logfile::set_debug(settings.log && settings.debug);
 
     logfile::line("sh3_linux %s, Silent_Hill_Linux_Mods", MODS_VERSION);
     if (settings.log)

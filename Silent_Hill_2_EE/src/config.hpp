@@ -36,12 +36,32 @@ namespace ots
         // [Keys]
         int toggleKey = VK_F2;
         int swapShoulderKey = VK_F3;
+        int photoKey = VK_F4;
+        int minimapKey = VK_F5;
+
+        // [Photo]
+        bool photoMode = true;
+        float photoSpeed = 2.0f;      // metres per second
+        float photoRange = 30.0f;     // metres from James, 0 = no limit
+        bool photoStopTime = true;
+
+        // [Minimap]
+        bool minimap = true;
+        int minimapCorner = 2;        // minimap::Corner, BottomLeft
+        float minimapSize = 0.28f;    // share of the screen's height
+        float minimapRange = 10.0f;   // metres
+        float minimapOpacity = 0.85f;
+        bool minimapRemember = true;
+
+        // [Saves]
+        int saveBackups = 10;         // copies kept of each save file, 0 = off
 
         // [Rooms]
         std::vector<int> excludedRooms;
 
         // [Log]
         bool log = true;
+        bool debug = false;           // more detail in the log, for testing
     };
 
     // Reads the INI beside the plugin. Missing file or keys keep the defaults.

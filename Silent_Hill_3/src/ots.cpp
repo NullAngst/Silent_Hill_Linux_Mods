@@ -367,8 +367,24 @@ namespace sh3
             return true;
         }
 
+        // For the debug log: the first thing that keeps the camera off
+        const char* why_not()
+        {
+            if (!enabled) return "turned off with the toggle key";
+            if (!playerTicked) return "the player did not update (menu, loading or photo mode)";
+            if (!player()) return "no player";
+            if (addr.cameraMode && *addr.cameraMode != 0) return "scripted camera";
+            if (addr.cameraFlags && (*addr.cameraFlags & 3)) return "camera flags";
+            if (addr.renderMode && *addr.renderMode == 2) return "render mode";
+            if (addr.eventId && *addr.eventId != -1) return "event";
+            if (addr.pauseActive && *addr.pauseActive) return "pause";
+            return "Heather is dead";
+        }
+
         void stop()
         {
+            if (active)
+                logfile::debug_line("Camera: the game's camera (%s)", why_not());
             if (active && setProjection && gameProjection > 0.0f)
                 setProjection(gameProjection);
             active = false;
@@ -502,8 +518,12 @@ namespace sh3
             if (!active && !announced)
             {
                 announced = true;
-                logfile::line("Camera: driving the view (%s shoulder). Further hand-offs are not logged", rightShoulder ? "right" : "left");
+                logfile::line("Camera: driving the view (%s shoulder).%s", rightShoulder ? "right" : "left",
+                    logfile::debug() ? "" : " Further hand-offs are not logged");
             }
+            else if (!active)
+                logfile::debug_line("Camera: driving the view, Heather at %.2f %.2f %.2f m", p[0] / UnitsPerMetre, p[1] / UnitsPerMetre,
+                    p[2] / UnitsPerMetre);
             active = true;
             hideMouse = true;
         }

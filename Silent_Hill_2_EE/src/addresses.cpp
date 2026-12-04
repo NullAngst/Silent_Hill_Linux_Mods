@@ -45,6 +45,7 @@ namespace sh2
             int readOffset;
             Kind kind;
             int post;
+            bool anyCopy = false;    // the game has several copies of this code: with no known spot, take the first
         };
 
         // clang-format off
@@ -223,6 +224,43 @@ namespace sh2
             { Id::CameraPointGetter, "CameraPointGetter", "new RE", "static: 1.0",
               { 0x00547FDA, 0, 0 },
               "8D 44 24 18 50 E8 ? ? ? ? 8D 4C 24 0C 51 E8 ? ? ? ? 83 C4 08 E8 ? ? ? ? 85 C0", 0, nullptr, 0xF, Kind::CallTarget, 0 },
+
+            // ---- Minimap, photo mode and the overlay (static RE on v1.0) ----
+
+            // The device, from the main loop's TestCooperativeLevel check
+            // (0x4067F3 on v1.0): call / mov eax, [device] / mov edx, [eax] / push eax / call [edx + 0x0C]
+            { Id::Device, "Device", "new RE", "static: 1.0",
+              { 0x004067F3, 0, 0 },
+              "E8 ? ? ? ? A1 ? ? ? ? 8B 10 50 FF 52 0C 85 C0 74 ? E8", 0, nullptr, 6, Kind::Pointer, 0 },
+
+            // Map piece lists (0x513110 on v1.0): for a piece kind, each of 8
+            // slots of 0x1C bytes gives a pointer when its bit at + 0x10 is set.
+            // Kind 3 is collision. Read from mov ecx, [esi * 4 + slots].
+            { Id::MapSlots, "MapSlots", "new RE", "static: 1.0",
+              { 0x00513110, 0, 0 },
+              "BA 01 00 00 00 D3 E2 56 8B F1 84 15 ? ? ? ? 74 10 8B 0C B5", 0, nullptr, 0x15, Kind::Pointer, 0 },
+
+            // The collision walk's start (0x524370 on v1.0, and two copies):
+            // mov eax, [loaded] / ... / cmp [ecx + 0x1C], 0 skips disabled pieces
+            { Id::MapLoaded, "MapLoaded", "new RE", "static: 1.0",
+              { 0x00524370, 0, 0 },
+              "A1 ? ? ? ? 53 56 33 DB 33 F6 3B C3 74 2F E8 ? ? ? ? 8B 08 3B CB 74 24 8D 9B 00 00 00 00 39 59 1C 75 0F 89 0C F5", 0, nullptr, 1, Kind::Pointer, 0, true },
+
+            // The line query's walk over the scripted lists (0x523A90 on v1.0,
+            // and two copies), the same layout as SH3's
+            { Id::ScriptedLists, "ScriptedLists", "new RE", "static: 1.0",
+              { 0x00523A90, 0, 0 },
+              "83 EC 30 8B 15 ? ? ? ? 33 C0 85 D2 0F 94 C0 55 8B 6C 24 38 C7 44 24 04 00 00 00 00 69 C0 84 00 00 00 8B 88", 0, nullptr, 0x25, Kind::Pointer, 0, true },
+            { Id::ScriptedSelector, "ScriptedSelector", "new RE", "static: 1.0",
+              { 0x00523A90, 0, 0 },
+              "83 EC 30 8B 15 ? ? ? ? 33 C0 85 D2 0F 94 C0 55 8B 6C 24 38 C7 44 24 04 00 00 00 00 69 C0 84 00 00 00 8B 88", 0, nullptr, 5, Kind::Pointer, 0, true },
+
+            // Sets the frame's time step (0x4477C0 on v1.0), called once a frame
+            // from the game frame (0x402DFC). It writes the step to the globals
+            // the whole game reads; 0x4478A0 is the game's own "no time passes".
+            { Id::FrameTimeSet, "FrameTimeSet", "new RE", "static: 1.0",
+              { 0x004477C0, 0, 0 },
+              "D9 44 24 04 E8 ? ? ? ? D9 44 24 04 D8 35 ? ? ? ? A3 ? ? ? ? A3 ? ? ? ? 8B 44 24 04 8B C8 A3 ? ? ? ? 89 0D ? ? ? ? D9 1D", 0, nullptr, 0, Kind::Code, 0 },
         };
         // clang-format on
 
@@ -244,6 +282,11 @@ namespace sh2
                 hit = reinterpret_cast<uint8_t*>(known);
             else if (known)
                 hit = pattern::find_near(code, bytes, known, 0x1000, 0x1000);
+            else if (e.anyCopy)
+            {
+                const auto all = pattern::find_all(code, bytes);
+                hit = all.empty() ? nullptr : all.front();
+            }
             else
                 hit = pattern::find_unique(code, bytes);
             if (!hit)

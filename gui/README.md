@@ -28,9 +28,10 @@ Each game's tab, from the top:
 3. **Update.** Puts the newest release in place and keeps your settings. When a newer release is out, the status line says so and Update turns red.
 4. **Uninstall.** Takes the mod out and puts back the files it replaced. Your saves, photos and backups stay.
 5. **Settings.** Every option in the mod's ini, grouped like the file, with its own explanation under it. Save writes only what you changed and keeps the file's comments and layout. Reset to defaults fills in the mod's defaults; nothing is written until you save. Open the file opens the ini in your text editor if you would rather.
-6. **Save backups** (Silent Hill 3 and 4). Every backup the mod made, newest first. Pick one and press Restore, with the game closed. The save it replaces is kept as a backup too.
-7. **Game folder, Photos, Log** open those in your file manager or text editor. **Clear minimap** (Silent Hill 3) forgets the rooms the minimap remembers.
-8. **Bug report** saves a zip in your home folder with the logs, the settings and the newest crash report, ready to attach to an [issue](https://github.com/NullAngst/Silent_Hill_Linux_Mods/issues). The logs name your folders, so look through it first if that matters to you.
+6. **Save backups.** Every backup the mod made, newest first. Pick one and press Restore, with the game closed. The save it replaces is kept as a backup too.
+7. **Game folder, Photos, Log** open those in your file manager or text editor. **Clear minimap** forgets the rooms the minimap remembers.
+8. **Debug logging** makes the mod write much more to its log: state changes, what it looked up, camera and minimap decisions, how long things took. It sets `Debug = 1` under `[Log]` in the mod's settings and takes effect the next time the game starts. Leave it off for everyday play.
+9. **Download logs** saves a zip to your Downloads folder (your home folder if there is none) with the logs, the settings, the install record and the newest crash report, named after the game, the mod's version and the time, like `sh3-v1.4.0-1764850000.zip`. Attach it to an [issue](https://github.com/NullAngst/Silent_Hill_Linux_Mods/issues). The logs name your folders, so look through it first if that matters to you.
 
 At the top: the theme (Fog is dark, Mist is light) and Check for updates, which also runs once at start. When a newer SHLM-Manager is out it tells you and links to the release page; download the new AppImage and use it in place of the old one.
 

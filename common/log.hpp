@@ -14,6 +14,13 @@ namespace logfile
     // printf-style. Adds a timestamp and a newline.
     void line(const char* format, ...) __attribute__((format(printf, 1, 2)));
 
+    // Debug logging ([Log] Debug = 1): more detail for testing. debug_line()
+    // writes only while it is on, marked "debug:". Callers log changes and
+    // timings, never every frame, since each line is flushed to disk.
+    void set_debug(bool on);
+    bool debug();
+    void debug_line(const char* format, ...) __attribute__((format(printf, 1, 2)));
+
     // The game executable's folder, with a trailing backslash.
     std::wstring game_folder();
 

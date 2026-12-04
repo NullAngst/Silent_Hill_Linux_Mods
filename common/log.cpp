@@ -43,36 +43,67 @@ namespace logfile
         return file != INVALID_HANDLE_VALUE;
     }
 
+    namespace
+    {
+        bool debugOn = false;
+
+        void write_line(const char* prefix, const char* format, va_list args)
+        {
+            if (file == INVALID_HANDLE_VALUE)
+                return;
+
+            char text[1024];
+            SYSTEMTIME now;
+            GetLocalTime(&now);
+            int used = std::snprintf(text, sizeof(text), "%02u:%02u:%02u.%03u  ",
+                now.wHour, now.wMinute, now.wSecond, now.wMilliseconds);
+            if (used < 0)
+                return;
+            used += std::snprintf(text + used, sizeof(text) - static_cast<size_t>(used), "%s", prefix);
+
+            const int body = std::vsnprintf(text + used, sizeof(text) - static_cast<size_t>(used) - 2, format, args);
+            if (body < 0)
+                return;
+            used += body;
+            if (used > static_cast<int>(sizeof(text)) - 3)
+                used = static_cast<int>(sizeof(text)) - 3;
+            text[used++] = '\r';
+            text[used++] = '\n';
+
+            EnterCriticalSection(&lock);
+            DWORD written = 0;
+            WriteFile(file, text, static_cast<DWORD>(used), &written, nullptr);
+            FlushFileBuffers(file);
+            LeaveCriticalSection(&lock);
+        }
+    }
+
     void line(const char* format, ...)
     {
-        if (file == INVALID_HANDLE_VALUE)
-            return;
-
-        char text[1024];
-        SYSTEMTIME now;
-        GetLocalTime(&now);
-        int used = std::snprintf(text, sizeof(text), "%02u:%02u:%02u.%03u  ",
-            now.wHour, now.wMinute, now.wSecond, now.wMilliseconds);
-        if (used < 0)
-            return;
-
         va_list args;
         va_start(args, format);
-        const int body = std::vsnprintf(text + used, sizeof(text) - static_cast<size_t>(used) - 2, format, args);
+        write_line("", format, args);
         va_end(args);
-        if (body < 0)
-            return;
-        used += body;
-        if (used > static_cast<int>(sizeof(text)) - 3)
-            used = static_cast<int>(sizeof(text)) - 3;
-        text[used++] = '\r';
-        text[used++] = '\n';
+    }
 
-        EnterCriticalSection(&lock);
-        DWORD written = 0;
-        WriteFile(file, text, static_cast<DWORD>(used), &written, nullptr);
-        FlushFileBuffers(file);
-        LeaveCriticalSection(&lock);
+    void set_debug(bool on)
+    {
+        debugOn = on;
+    }
+
+    bool debug()
+    {
+        return debugOn;
+    }
+
+    void debug_line(const char* format, ...)
+    {
+        if (!debugOn)
+            return;
+        va_list args;
+        va_start(args, format);
+        write_line("debug: ", format, args);
+        va_end(args);
     }
 
     std::wstring game_folder()

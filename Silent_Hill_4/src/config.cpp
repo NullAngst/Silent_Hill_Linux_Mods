@@ -2,6 +2,7 @@
 
 #include "ini.hpp"
 #include "keys.hpp"
+#include "minimap.hpp"
 
 namespace sh4
 {
@@ -55,17 +56,34 @@ namespace sh4
         key(L"Toggle", s.toggleKey);
         key(L"SwapShoulder", s.swapShoulderKey);
         key(L"PhotoMode", s.photoKey);
+        key(L"Minimap", s.minimapKey);
 
         s.photoMode = ini.flag(L"Photo", L"Enabled", s.photoMode);
         s.photoSpeed = ini.number(L"Photo", L"Speed", s.photoSpeed, 0.1f, 20.0f);
         s.photoRange = ini.number(L"Photo", L"Range", s.photoRange, 0.0f, 1000.0f);
         s.photoStopTime = ini.flag(L"Photo", L"StopTime", s.photoStopTime);
 
+        s.minimap = ini.flag(L"Minimap", L"Enabled", s.minimap);
+        {
+            const std::wstring corner = ini.text(L"Minimap", L"Position");
+            minimap::Corner c = static_cast<minimap::Corner>(s.minimapCorner);
+            if (!corner.empty() && !minimap::corner_from_name(corner, c))
+                problems.push_back(L"Minimap.Position (" + corner + L"; TopLeft, TopRight, BottomLeft or BottomRight)");
+            s.minimapCorner = static_cast<int>(c);
+            const std::wstring size = ini.text(L"Minimap", L"Size");
+            if (!size.empty() && !minimap::size_from_name(size, s.minimapSize))
+                problems.push_back(L"Minimap.Size (" + size + L"; Small, Medium or Large)");
+        }
+        s.minimapRange = ini.number(L"Minimap", L"Range", s.minimapRange, 3.0f, 100.0f);
+        s.minimapOpacity = ini.number(L"Minimap", L"Opacity", s.minimapOpacity, 0.1f, 1.0f);
+        s.minimapRemember = ini.flag(L"Minimap", L"Remember", s.minimapRemember);
+
         s.saveBackups = ini.integer(L"Saves", L"Backups", s.saveBackups, 0, 1000);
 
         s.log = ini.flag(L"Log", L"Enabled", s.log);
         s.crashDump = ini.flag(L"Log", L"CrashDump", s.crashDump);
         s.checkSeconds = ini.integer(L"Log", L"CheckSeconds", s.checkSeconds, 0, 3600);
+        s.debug = ini.flag(L"Log", L"Debug", s.debug);
         return s;
     }
 }

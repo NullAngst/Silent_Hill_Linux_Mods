@@ -2,7 +2,7 @@
 
 # Silent Hill 4: The Room, Linux Friendly
 
-A patch for the GOG release of Silent Hill 4: The Room that brings back what the PC port lost and makes it play well on Linux through Heroic, Bottles or Steam's Proton, and on Windows too. Henry walks and runs by how far you push the stick again, any XInput pad works with rumble, outside the apartment you get an over-the-shoulder camera, and there is a photo mode and save backups.
+A patch for the GOG release of Silent Hill 4: The Room that brings back what the PC port lost and makes it play well on Linux through Heroic, Bottles or Steam's Proton, and on Windows too. Henry walks and runs by how far you push the stick again, any XInput pad works with rumble, outside the apartment you get an over-the-shoulder camera, and there is a minimap, a photo mode and save backups.
 
 ## Install
 
@@ -23,6 +23,7 @@ Played and working through Heroic on Linux. [SETUP_GAME.md](SETUP_GAME.md) cover
 - **Over-the-shoulder camera** in the third person sections, turned with the right stick or the mouse, the same camera as our SH2 and SH3 mods. Henry walks where the camera faces. Readying a weapon pulls it in; with no enemy locked on, Henry turns to where the camera looks. The apartment's first person views, cutscenes, scripted cameras, menus, the item ring and the map stay the game's own. F2 turns it off and on, F3 swaps shoulders, LT or a right stick click puts it behind Henry.
 - **Photo mode.** F4, or click both sticks: the game freezes and you fly a free camera, zoom, tilt, and save PNG photos. Works in the apartment too. See [Photo mode](#photo-mode).
 - **Save backups.** Every time the game saves, a copy of the save file is kept, and the setup script can put any copy back. See [Saves](#saves).
+- **Minimap.** An outline of the rooms around you in a corner of the screen, drawn from the game's own collision and turning with the camera. Rooms stay on it once you have been there. See [Minimap](#minimap).
 - **Runs from a copied folder.** The game refuses to start without GOG's registry entries; when they are missing, the patch answers for them.
 - **A log** in `sh4_linux.log` beside the game that says what the patch did, and a crash report if the game crashes.
 
@@ -51,11 +52,19 @@ GOG's own widescreen, graphics settings (`dxcfg.ini`) and movie player stay as t
 | Camera | AimWhereLooking | 1 | Readying a weapon with no target turns Henry to the camera's view |
 | Keys | Toggle, SwapShoulder | F2, F3 | F1-F24, A-Z, 0-9 and the other names SH3's README lists |
 | Keys | PhotoMode | F4 | Opens and closes photo mode; a pad opens it with L3 + R3 |
+| Keys | Minimap | F5 | Shows and hides the minimap |
+| Minimap | Enabled | 1 | The minimap; F5 shows and hides it |
+| Minimap | Position | BottomLeft | TopLeft, TopRight, BottomLeft or BottomRight |
+| Minimap | Size | Medium | Small, Medium or Large |
+| Minimap | Range | 10 | Metres from the middle to the edge, 3 to 100 |
+| Minimap | Opacity | 0.85 | 0.1 to 1 |
+| Minimap | Remember | 1 | Rooms you have been in stay on the map between sessions |
 | Photo | Enabled | 1 | Photo mode available |
 | Photo | Speed | 2.0 | Camera speed in metres per second, 0.1 to 20; Shift is 4 times faster, Ctrl 4 times slower |
 | Photo | Range | 30 | Metres from Henry the camera may fly; 0 = no limit |
 | Photo | StopTime | 1 | Opening photo mode stops the game; 0 keeps it running. T switches it either way |
 | Saves | Backups | 10 | Copies kept of the save file, in `save/sh4_linux_backup`; 0 = no backups |
+| Log | Debug | 0 | More detail in the log: state changes, lookups, camera and minimap decisions, timings. For testing and bug reports |
 | Log | Enabled, CrashDump | 1, 1 | `sh4_linux.log`, and a dump if it crashes |
 | Log | CheckSeconds | 0 | Write the display details to the log every N seconds, handy for bug reports; 0 = only when the screen size changes |
 
@@ -69,6 +78,19 @@ GOG's own widescreen, graphics settings (`dxcfg.ini`) and movie player stay as t
 | RT | Ready weapon | Back | Item info |
 | Start | Pause, skip | LS click | Evade |
 | RS click | Map | Sticks | Move and turn / camera |
+
+## Minimap
+
+A round map in a corner of the screen: you in the middle, the map turning with the camera so what the camera faces is always up. It is drawn from the game's own collision, which the game loads a room or an area at a time, so the whole of what is loaded shows on it as soon as you arrive, apartment included.
+
+- **Walls** are light lines and **floor** a dim fill.
+- **Orange lines** are pieces the game adds and removes as things change. They show only while they are there.
+- **The arrow** is the way Henry faces; the faint wedge above it is what the camera sees.
+- **Floors above and below** stay off it: only what is near your own height is drawn.
+- **Remembered.** Places you have been stay on the map, kept in `sh4_linux_minimap.dat` beside the game. Delete that file to start a fresh map.
+- **Hidden** outside free play: menus, events, scripted scenes, game over and photo mode. F5 shows and hides it any time.
+
+This is the newest part of the patch and the least tested: the layout of SH4's collision was worked out from the exe alone. If a place shows no walls, or walls in the wrong spots, send `sh4_linux.log` (with `Debug = 1`) and a screenshot.
 
 ## Photo mode
 
@@ -132,6 +154,8 @@ The save file it replaces is backed up first, so running `-s` again can undo a r
 - **A NOT FOUND line:** the exe is not GOG v7, or GOG changed it. The features that need that lookup stay off; report it with the log.
 - **Photo mode does not open.** Read the `Photo mode:` lines in `sh4_linux.log`. It only opens during free play, never in menus or cutscenes.
 - **No save backups.** The `Saves:` line in the log says whether backups are on; a `backed up` line follows each save. Check the game folder's `save` folder is writable.
+- **The minimap is empty or missing.** Read the `Minimap` lines in `sh4_linux.log`: the two lookups, then an `area ..., ... walls` line each time a place is read. F5 may have hidden it.
+- **Anything else:** set `Debug = 1` under `[Log]` (SHLM-Manager's Debug logging box does it), play until it happens, and attach the log. SHLM-Manager's Download logs button zips the logs and settings together.
 - **Undo everything:** `./sh4_linux.sh -u` with the same `-p -g` or `-b` as before. GOG's `dinput8.dll` comes back.
 
 ## Reporting a bug

@@ -6,15 +6,16 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from PyQt6.QtCore import QSettings, Qt, QThread, pyqtSignal
+from PyQt6.QtCore import QSettings, QStandardPaths, Qt, QThread, pyqtSignal
 from PyQt6.QtGui import QPixmap
 from PyQt6.QtWidgets import (
-    QButtonGroup, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
+    QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
     QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit, QPushButton, QRadioButton, QSizePolicy, QTabWidget, QVBoxLayout, QWidget,
 )
 
 from shlm_manager import finder, report
 from shlm_manager.games import Game, bottle_of, resource
+from shlm_manager.ini_file import IniFile
 from shlm_manager.runner import Runner, open_path
 from shlm_manager.settings_page import SettingsPage
 
@@ -158,7 +159,7 @@ class BackupsPage(QWidget):
                         continue
                     entries.append((when, m.group("name"), p.name))
         for when, name, file_name in sorted(entries, reverse=True):
-            item = QListWidgetItem(f"{when:%Y-%m-%d  %H:%M:%S}      {name}")
+            item = QListWidgetItem(f"{when:%Y-%m-%d  %H:%M:%S}      {name.replace('+', ' / ')}")
             item.setData(Qt.ItemDataRole.UserRole, file_name)
             self.list.addItem(item)
         if not entries:
@@ -268,15 +269,22 @@ class GameTab(QWidget):
             self.minimap_button.setToolTip(f"Deletes {game.minimap_file}: the rooms you have been in leave the minimap")
             self.minimap_button.clicked.connect(self.clear_minimap)
             actions.addWidget(self.minimap_button)
-        self.report_button = QPushButton("Bug report")
-        self.report_button.setToolTip("Zips the logs, the settings and any crash report into one file to attach to an issue")
-        self.report_button.clicked.connect(self.bug_report)
-        actions.addWidget(self.report_button)
+        self.debug_box = QCheckBox("Debug logging")
+        self.debug_box.setToolTip("More detail in the mod's log (state changes, lookups, timings), for testing and bug reports.\n"
+                                  "Sets Debug = 1 under [Log] in the mod's settings; takes effect the next time the game starts.")
+        self.debug_box.toggled.connect(self.set_debug)
+        actions.addWidget(self.debug_box)
+        self.logs_button = QPushButton("Download logs")
+        self.logs_button.setToolTip("Zips the logs, the settings and the newest crash report into your Downloads folder, "
+                                    "named after the game, the mod's version and the time")
+        self.logs_button.clicked.connect(self.download_logs)
+        actions.addWidget(self.logs_button)
         layout.addLayout(actions)
 
         # Settings, backups, script output
         self.pages = QTabWidget()
         self.settings_page = SettingsPage(game)
+        self.settings_page.saved.connect(self.refresh_debug)
         self.pages.addTab(self.settings_page, "Settings")
         self.backups_page = None
         if game.backups_folder:
@@ -368,6 +376,7 @@ class GameTab(QWidget):
         self.path.setEditText(str(path) if path else "")
         self.path.blockSignals(False)
         self.settings_page.set_folder(path)
+        self.refresh_debug()
         if self.backups_page:
             self.backups_page.set_folder(path)
         self.refresh_status()
@@ -445,7 +454,8 @@ class GameTab(QWidget):
         has = bool(self.folder)
         self.folder_button.setEnabled(has)
         self.log_button.setEnabled(has and (self.folder / self.game.logs[0]).is_file())
-        self.report_button.setEnabled(has and not busy)
+        self.logs_button.setEnabled(has and not busy)
+        self.debug_box.setEnabled(has and (self.folder / self.game.ini_path).is_file())
         if self.photos_button:
             self.photos_button.setEnabled(has)
         if self.minimap_button:
@@ -561,18 +571,56 @@ class GameTab(QWidget):
                 QMessageBox.warning(self, "Not cleared", str(error))
             self._sync()
 
-    def bug_report(self) -> None:
+    # ---- Debug logging and the logs zip ----
+
+    def refresh_debug(self) -> None:
+        """The checkbox shows what the mod's settings file says."""
+        on = False
+        if self.folder and (self.folder / self.game.ini_path).is_file():
+            try:
+                value = IniFile.load(self.folder / self.game.ini_path).get("Log", "Debug")
+                on = (value or "0").strip() not in ("", "0")
+            except (OSError, ValueError):
+                pass
+        self.debug_box.blockSignals(True)
+        self.debug_box.setChecked(on)
+        self.debug_box.blockSignals(False)
+
+    def set_debug(self, on: bool) -> None:
+        if not self.folder:
+            return
+        path = self.folder / self.game.ini_path
+        value = "1" if on else "0"
         try:
-            path = report.make(self.game, self.folder)
+            ini = IniFile.load(path)
+            defaults = IniFile.load(resource(self.game.default_ini))
+            ini.set("Log", "Debug", value, template=defaults.line_of("Log", "Debug"))
+            ini.save(path)
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(self, "Not saved", f"Debug logging could not be set:\n{error}")
+            self.refresh_debug()
+            return
+        self.settings_page.apply_external("Log", "Debug", value)
+        self.status_message.emit(f"Debug logging {'on' if on else 'off'}; it takes effect the next time the game starts")
+
+    def download_logs(self) -> None:
+        if not self.folder:
+            return
+        downloads = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DownloadLocation)
+        out_dir = Path(downloads) if downloads and Path(downloads).is_dir() else Path.home()
+        try:
+            path = report.make(self.game, self.folder, self.installed_version()[1], out_dir)
         except OSError as error:
-            QMessageBox.warning(self, "No report", f"The report could not be written:\n{error}")
+            QMessageBox.warning(self, "No zip", f"The logs could not be zipped:\n{error}")
             return
         box = QMessageBox(self)
-        box.setWindowTitle("Bug report ready")
+        box.setWindowTitle("Logs saved")
         box.setTextFormat(Qt.TextFormat.RichText)
         box.setText(f"Saved as<br><b>{path}</b><br><br>Attach it to a new issue on "
                     f"<a href='https://github.com/NullAngst/Silent_Hill_Linux_Mods/issues'>the project's issues page</a>, "
-                    "with what you did and what happened. It holds your logs and settings, which name your folders.")
+                    "with what you did and what happened. It holds your logs and settings, which name your folders."
+                    + ("" if self.debug_box.isChecked() else "<br><br>For more detail, tick Debug logging, play until it happens again, "
+                       "and download the logs again."))
         box.addButton("Show the file", QMessageBox.ButtonRole.ActionRole).clicked.connect(lambda: open_path(path.parent))
         box.addButton(QMessageBox.StandardButton.Close)
         box.exec()

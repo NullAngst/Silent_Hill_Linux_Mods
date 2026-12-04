@@ -99,5 +99,28 @@ size = next(f for f in build_fields(IniFile.load(ROOT / "Silent_Hill_3/sh3_linux
             if f.name == "Minimap.Size")
 check(size.normalise("small") == "Small", "choices ignore case, as the plugin does")
 
+# Download logs: the zip's name, and nested save folders found whatever their case
+import tempfile  # noqa: E402
+import zipfile  # noqa: E402
+
+from shlm_manager import report  # noqa: E402
+from shlm_manager.games import GAMES  # noqa: E402
+
+sh2, sh3 = GAMES[0], GAMES[1]
+check(report.file_name(sh3, "v1.4.0", 1764850000) == "sh3-v1.4.0-1764850000.zip", "logs zip named game-version-unixtime")
+check(report.file_name(sh2, None, 5) == "sh2-unknown-5.zip", "no recorded version: unknown")
+with tempfile.TemporaryDirectory() as d:
+    game = Path(d)
+    (game / "Data" / "SAVE").mkdir(parents=True)
+    check(sh2.saves_dir(game) == game / "Data" / "SAVE" and sh2.backups_dir(game) == game / "Data" / "SAVE" / "sh2_ots_backup",
+          "data/save found whatever the case of each folder")
+    (game / "sh2_ots.log").write_text("log\n")
+    (game / "sh2_ots.ini").write_text("[Log]\nDebug = 1\n")
+    out = game / "out"
+    zipped = report.make(sh2, game, "v1.5.0", out)
+    names = zipfile.ZipFile(zipped).namelist()
+    check(zipped.name.startswith("sh2-v1.5.0-") and {"sh2_ots.log", "sh2_ots.ini", "summary.txt"} <= set(names),
+          "the zip holds the log, the settings and a summary")
+
 print("all passed" if not failures else f"{failures} FAILED")
 sys.exit(1 if failures else 0)

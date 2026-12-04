@@ -12,10 +12,14 @@
 #include <vector>
 
 #include "addresses.hpp"
+#include "automap.hpp"
 #include "config.hpp"
+#include "display.hpp"
 #include "ini.hpp"
 #include "log.hpp"
 #include "ots.hpp"
+#include "photo.hpp"
+#include "saves.hpp"
 #include "wine.hpp"
 
 namespace
@@ -84,6 +88,7 @@ extern "C" __declspec(dllexport) void WINAPI InitializeASI()
 
     if (settings.log)
         logfile::open(logfile::game_folder() + L"sh2_ots.log");
+    logfile::set_debug(settings.log && settings.debug);
 
     logfile::line("sh2_ots %s, Silent_Hill_Linux_Mods", MODS_VERSION);
     logfile::line("Plugin: %s", narrow(module_path(self)).c_str());
@@ -117,9 +122,19 @@ extern "C" __declspec(dllexport) void WINAPI InitializeASI()
         return;
     }
 
+    if (logfile::debug())
+        logfile::line("Debug logging on ([Log] Debug = 1)");
     logfile::line("Resolving addresses:");
     sh2::resolve_all(version);
-    ots::install(settings);
+    sh2::install_saves(settings);
+    if (!ots::install(settings))
+    {
+        logfile::line("Minimap and photo mode: NOT AVAILABLE, they run from the camera's frame hook");
+        return;
+    }
+    ots::on_frame(&sh2::display::poll);
+    sh2::install_minimap(settings);
+    sh2::install_photo(settings);
 }
 
 BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved)

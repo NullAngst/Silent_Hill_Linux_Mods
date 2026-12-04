@@ -182,6 +182,7 @@ namespace sh3
                     }
                 }
             }
+            logfile::debug_line("Minimap: read the map blocks, %u polygons", static_cast<unsigned>(polygons));
             if (map->wall_count() != wallsBefore || map->floor_count() != floorsBefore)
             {
                 logfile::line("Minimap: area %d, %u polygons loaded, the area now has %u walls and %u floor pieces", map->area(),
@@ -224,6 +225,8 @@ namespace sh3
             const double ms = (now() - start) * 1000.0;
             if (ms > 4.0)
                 logfile::line("Minimap: %s took %.1f ms", what, ms);
+            else
+                logfile::debug_line("Minimap: %s took %.2f ms", what, ms);
         }
 
         bool toggled()
@@ -244,11 +247,16 @@ namespace sh3
             const double t = now();
             if (!camera_link::in_free_play() || photo_open())
             {
+                if (playSince >= 0.0)
+                    logfile::debug_line("Minimap: paused (%s)", photo_open() ? "photo mode" : "not in free play");
                 playSince = -1.0;
                 return;
             }
             if (playSince < 0.0)
+            {
                 playSince = t;
+                logfile::debug_line("Minimap: free play, room %d", room ? *room : -1);
+            }
 
             const int area = area_now();
             if (area != lastArea)
@@ -256,6 +264,8 @@ namespace sh3
                 if (settings.minimapRemember && map->dirty())
                     timed("saving the map", [] { map->save(savePath); });
                 map->set_area(area);
+                logfile::debug_line("Minimap: area %d (room %d), %u walls and %u floor pieces remembered", area, room ? *room : -1,
+                    static_cast<unsigned>(map->wall_count()), static_cast<unsigned>(map->floor_count()));
                 lastArea = area;
                 lastSave = t;
             }

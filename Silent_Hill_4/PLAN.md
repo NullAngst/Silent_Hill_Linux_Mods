@@ -20,6 +20,8 @@ Status: **confirmed in game** means played through Heroic on Kubuntu with GOG v7
 | Save backups (`[Saves] Backups`) and restore (`sh4_linux.sh -s`) | built; restore tested on a fake game folder |
 | Photo mode: free camera, stopped time, field of view, roll, walls, thirds grid, PNG photos | built |
 | Photo mode: hiding the interface | not yet: the game's 2D drawing is not mapped |
+| Minimap from the game's collision file (box tree polygons, live polygon lists), remembered between sessions | built, not yet tested in game |
+| Debug logging (`[Log] Debug = 1`) | built |
 
 ## Not planned
 

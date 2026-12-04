@@ -28,5 +28,56 @@
   },
   "Log.Enabled": {
     "label": "Write a log"
+  },
+  "Minimap.Position": {
+    "type": "choice",
+    "choices": [
+      [
+        "TopLeft",
+        "Top left"
+      ],
+      [
+        "TopRight",
+        "Top right"
+      ],
+      [
+        "BottomLeft",
+        "Bottom left"
+      ],
+      [
+        "BottomRight",
+        "Bottom right"
+      ]
+    ]
+  },
+  "Minimap.Size": {
+    "type": "choice",
+    "choices": [
+      [
+        "Small",
+        "Small"
+      ],
+      [
+        "Medium",
+        "Medium"
+      ],
+      [
+        "Large",
+        "Large"
+      ]
+    ]
+  },
+  "Photo.Range": {
+    "type": "int",
+    "min": 0,
+    "max": 1000
+  },
+  "Photo.StopTime": {
+    "label": "Stop time"
+  },
+  "Saves.Backups": {
+    "type": "int",
+    "min": 0,
+    "max": 100
   }
 }
