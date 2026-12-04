@@ -1,0 +1,45 @@
+{
+  "Camera.Shoulder": {
+    "type": "float",
+    "min": -2,
+    "max": 2,
+    "decimals": 2
+  },
+  "Camera.AimDistance": {
+    "type": "float",
+    "min": 0.3,
+    "max": 6,
+    "decimals": 1
+  },
+  "Camera.AimShoulder": {
+    "type": "float",
+    "min": -2,
+    "max": 2,
+    "decimals": 2
+  },
+  "Input.StickDeadzone": {
+    "type": "float",
+    "min": 0,
+    "max": 0.9,
+    "decimals": 2
+  },
+  "Photo.Range": {
+    "type": "int",
+    "min": 0,
+    "max": 1000
+  },
+  "Photo.StopTime": {
+    "label": "Stop time"
+  },
+  "Saves.Backups": {
+    "type": "int",
+    "min": 0,
+    "max": 1000
+  },
+  "Log.CheckSeconds": {
+    "type": "int",
+    "min": 0,
+    "max": 3600,
+    "label": "Check seconds"
+  }
+}

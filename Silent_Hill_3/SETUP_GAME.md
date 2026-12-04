@@ -63,12 +63,13 @@ THE GAME MUST BE THE PLAIN sh3.exe. The SecuROM disc exe starts encrypted, so th
 
 - `-b` bottle name, default `Silent Hill 3`. Created if it does not exist.
 - `-c` the bottle's `drive_c` folder, if the script cannot find the bottle by name.
-- `-g` the game folder to copy into `drive_c/Program Files/Silent Hill 3/`.
+- `-g` the game folder to copy into `drive_c/Program Files/Silent Hill 3/`. A folder already inside the bottle's `drive_c` is used where it is.
 - `-p` Steam and Proton: install into the `-g` folder itself, no bottle; prints the Steam launch options.
 - `-r` renderer for a new bottle: `dxvk` (default) or `wined3d`.
 - `-z` install from a local `SH3_Linux_Modernization.zip` instead of the latest release.
 - `-x` install Xidi from a local `Xidi.zip` from [ThirteenAG's Xidi releases](https://github.com/ThirteenAG/Xidi/releases) instead of downloading it.
 - `-s` restore a save: lists the backups the patch made of your saves, newest first, and puts back the one you pick.
+- `-S NAME` restore the backup with that file name (as in `savedata/sh3_linux_backup`) without asking; SHLM-Manager uses this.
 - `-u` uninstall: removes what the manifest lists, puts the first backup back, drops the override.
 - `-y` no questions, take the defaults.
 

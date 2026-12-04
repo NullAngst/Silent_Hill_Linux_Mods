@@ -72,6 +72,7 @@ uninstall=0
 assume_yes=0
 proton=0
 restore=0
+restore_name=
 
 if [ -t 1 ]; then
     bold=$'\033[1m'
@@ -111,8 +112,8 @@ bottle, or with -p in a game folder you run through Steam and Proton.
 
   -b NAME   bottle name (default: "Silent Hill 3"); created if missing
   -c PATH   the bottle's drive_c folder, when the script cannot find the bottle
-  -g PATH   folder holding sh3.exe and data/ to copy in; omit if the game is
-            already in the bottle
+  -g PATH   folder holding sh3.exe and data/ to copy in; a folder already
+            inside the bottle is used where it is; omit to find it there
   -p        Steam and Proton instead of Bottles: installs into the -g folder
             itself, then prints the Steam launch options to set
   -r NAME   renderer for a new bottle: dxvk (default) or wined3d
@@ -122,6 +123,8 @@ bottle, or with -p in a game folder you run through Steam and Proton.
             newest build of ThirteenAG's fork
   -s        restore a save: lists the backups sh3_linux made of your saves,
             newest first, and puts back the one you pick
+  -S NAME   restore the backup with this file name (from that list) without
+            asking
   -u        uninstall: remove what the manifest lists, restore the backup,
             drop the DLL override
   -y        no prompts, take the defaults
@@ -129,7 +132,7 @@ bottle, or with -p in a game folder you run through Steam and Proton.
 EOF
 }
 
-while getopts ':b:c:g:r:z:x:psuyh' opt; do
+while getopts ':b:c:g:r:z:x:S:psuyh' opt; do
     case $opt in
         b) bottle_name=$OPTARG; name_given=1 ;;
         c) drive_c=$OPTARG ;;
@@ -139,6 +142,7 @@ while getopts ':b:c:g:r:z:x:psuyh' opt; do
         x) local_xidi=$OPTARG ;;
         p) proton=1 ;;
         s) restore=1 ;;
+        S) restore=1 restore_name=$OPTARG ;;
         u) uninstall=1 ;;
         y) assume_yes=1 ;;
         h) usage; exit 0 ;;
@@ -303,10 +307,22 @@ if [ -n "$game_src" ]; then
     game_src=$(expand_path "$game_src")
     [ -f "$game_src/sh3.exe" ] || die "$game_src has no sh3.exe"
     [ -d "$game_src/data" ] || die "$game_src has no data folder"
-    step "Copying the game into $default_game"
-    mkdir -p -- "$default_game"
-    cp -R -- "$game_src/." "$default_game/" || die "copying the game failed"
-    game=$default_game
+    game_src=$(cd -- "$game_src" && pwd) || die "cannot enter $game_src"
+    case $game_src in
+        "$drive_c"/*)
+            # already in the bottle: use it where it is
+            game=$game_src
+            ;;
+        *)
+            if [ "$uninstall" -eq 1 ] || [ "$restore" -eq 1 ]; then
+                die "$game_src is not in the bottle ($drive_c); give the game folder inside it"
+            fi
+            step "Copying the game into $default_game"
+            mkdir -p -- "$default_game"
+            cp -R -- "$game_src/." "$default_game/" || die "copying the game failed"
+            game=$default_game
+            ;;
+    esac
 else
     candidates=()
     if [ -f "$default_game/sh3.exe" ] && [ -d "$default_game/data" ]; then
@@ -357,19 +373,33 @@ if [ "$restore" -eq 1 ]; then
         list+=("$f")
     done < <(find "$backups" -maxdepth 1 -type f -name '*.*-*' | awk -F. '{ print $NF "\t" $0 }' | sort -r | cut -f2-)
     [ "${#list[@]}" -gt 0 ] || die "no save backups in $backups"
-    if [ "$assume_yes" -eq 1 ] || [ ! -t 0 ]; then
-        die "-s needs a terminal to pick from; run it without -y"
+    if [ -n "$restore_name" ]; then
+        case $restore_name in
+            */* | .* | "") die "-S takes a backup's file name from $backups" ;;
+        esac
+        [ -f "$backups/$restore_name" ] || die "no backup $restore_name in $backups"
+        answer=
+        i=1
+        for f in "${list[@]}"; do
+            [ "${f##*/}" = "$restore_name" ] && answer=$i
+            i=$((i + 1))
+        done
+        [ -n "$answer" ] || die "$restore_name is not a save backup"
+    elif [ "$assume_yes" -eq 1 ] || [ ! -t 0 ]; then
+        die "-s needs a terminal to pick from; run it without -y, or name the backup with -S"
     fi
-    step "Save backups in $backups, newest first:"
-    i=1
-    for f in "${list[@]}"; do
-        b=${f##*/}
-        stamp=${b##*.}
-        printf '  %3d  %-14s %s-%s-%s %s:%s:%s\n' "$i" "${b%.*}" "${stamp:0:4}" "${stamp:4:2}" "${stamp:6:2}" "${stamp:9:2}" "${stamp:11:2}" "${stamp:13:2}"
-        i=$((i + 1))
-    done
-    answer=$(ask "Number to restore (Enter to cancel):" "")
-    [ -n "$answer" ] || { say "Nothing restored."; exit 0; }
+    if [ -z "$restore_name" ]; then
+        step "Save backups in $backups, newest first:"
+        i=1
+        for f in "${list[@]}"; do
+            b=${f##*/}
+            stamp=${b##*.}
+            printf '  %3d  %-14s %s-%s-%s %s:%s:%s\n' "$i" "${b%.*}" "${stamp:0:4}" "${stamp:4:2}" "${stamp:6:2}" "${stamp:9:2}" "${stamp:11:2}" "${stamp:13:2}"
+            i=$((i + 1))
+        done
+        answer=$(ask "Number to restore (Enter to cancel):" "")
+        [ -n "$answer" ] || { say "Nothing restored."; exit 0; }
+    fi
     case $answer in
         *[!0-9]*) die "not a number: $answer" ;;
     esac
@@ -670,6 +700,13 @@ fi
     printf '# Written by sh3_linux.sh. sh3_linux.sh -u reads it to undo the install.\n'
     printf 'date=%s\n' "$(date '+%Y-%m-%d %H:%M:%S')"
     printf 'patch=%s\n' "${local_zip:-$PATCH_URL}"
+    if [ -n "$local_zip" ]; then
+        printf 'version=local\n'
+    else
+        # the release the download came from, for SHLM-Manager and sh*_update.sh
+        printf 'version=%s\n' "$(curl -fsSL "https://api.github.com/repos/NullAngst/Silent_Hill_Linux_Mods/releases/latest" 2>/dev/null |
+            sed -n 's/^[[:space:]]*"tag_name":[[:space:]]*"\([^"]*\)".*/\1/p' | awk 'NR == 1 { print; found = 1 } END { if (!found) print "latest" }')"
+    fi
     printf 'xidi=%s %s\n' "$xidi_tag" "$xidi_url"
     printf 'bottle=%s\n' "$bottle_name"
     printf 'drive_c=%s\n' "$drive_c"

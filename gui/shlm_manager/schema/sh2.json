@@ -1,0 +1,32 @@
+{
+  "Camera.Shoulder": {
+    "type": "float",
+    "min": -2,
+    "max": 2,
+    "decimals": 2
+  },
+  "Camera.AimDistance": {
+    "type": "float",
+    "min": 0.3,
+    "max": 6,
+    "decimals": 1
+  },
+  "Camera.AimShoulder": {
+    "type": "float",
+    "min": -2,
+    "max": 2,
+    "decimals": 2
+  },
+  "Camera.Force2DControls": {
+    "label": "Force 2D controls"
+  },
+  "Camera.TurnWithCameraAngle": {
+    "label": "Turn with camera angle"
+  },
+  "Rooms.Exclude": {
+    "label": "Rooms that keep the game camera"
+  },
+  "Log.Enabled": {
+    "label": "Write a log"
+  }
+}

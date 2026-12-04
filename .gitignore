@@ -2,3 +2,4 @@ build/
 dist/
 minimap_test
 minimap_test.ppm
+__pycache__/

@@ -1,5 +1,18 @@
 # Changes
 
+2026.12.03 - SHLM-Manager
+
+* SHLM-Manager, an app for the mods: a tab per game that finds the game in Bottles, Heroic, Steam or ~/Games, shows whether the mod is installed, its version and whether an update is out, and installs, updates and uninstalls by running the game's own scripts with their output shown
+* A settings form built from each mod's ini: every option grouped by section with its comment as help, checkboxes, number boxes and lists where they fit, reset to defaults, and saving that changes only the values and keeps the file's comments and layout
+* Save backups listed newest first with a Restore button (SH3, SH4); buttons for the game folder, photos, the log, clearing the SH3 minimap, and a bug report zip of the logs, settings and newest crash report
+* Two themes, Fog (dark) and Mist (light), in the banners' rust red and Anton; checks for a newer SHLM-Manager at start and links to it
+* Built by the build workflow as SHLM-Manager-x86_64.AppImage (PyInstaller and appimagetool, on ubuntu-22.04 for older systems) and attached to every release; every push keeps a test build as an artifact
+* Scripts: -g pointing at a folder already inside the bottle now uses it where it is instead of copying it; -S NAME restores a named save backup without asking (sh3_linux.sh, sh4_linux.sh); the install scripts write version= into the manifest, and the update scripts keep it current
+* gui/tests/test_settings.py checks the ini handling and the schemas against the shipped inis; the check job runs it
+* art/make_banners.py also draws SHLM-Manager's icon, gui/shlm-manager.png
+
+Reasons for changes: requested. The scripts already do the work; SHLM-Manager is a front end so installing, updating, settings and save restores need no terminal or text editor. The script options it needed (-g inside the bottle, -S, version=) also make the scripts easier to use by hand.
+
 2026.12.03 - SH3 minimap and photo mode fixes
 
 * The minimap no longer shows on the title menu or its attract movie: it now waits for Heather's own update to be running, which those screens never do, on top of the pause, cutscene and event checks

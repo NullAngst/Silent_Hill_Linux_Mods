@@ -185,11 +185,15 @@ done
 {
     while IFS= read -r line; do
         case $line in
-            date=* | updated=* | file=*) ;;
+            date=* | updated=* | file=* | version=*) ;;
             *) printf '%s\n' "$line" ;;
         esac
     done <"$manifest"
     printf 'updated=%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$version"
+    case $version in
+        local*) printf 'version=local\n' ;;
+        *) printf 'version=%s\n' "$version" ;;
+    esac
     {
         sed -n 's/^file=//p' "$manifest"
         printf '%s\n' "${placed[@]}"
