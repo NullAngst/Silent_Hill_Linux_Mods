@@ -1,6 +1,7 @@
 # sh4_linux.asi: the Silent Hill 4 (GOG) patch
 add_asi_plugin(sh4_linux
     src/dllmain.cpp
+    src/automap.cpp
     src/checks.cpp
     src/config.cpp
     src/display.cpp

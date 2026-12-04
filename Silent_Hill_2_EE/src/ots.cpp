@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstring>
 #include <string>
+#include <vector>
 
 #include "addresses.hpp"
 #include "camera.hpp"
@@ -33,6 +34,8 @@ namespace ots
         OtsCamera camera;
 
         bool modEnabled = true;
+        void (*photoView)() = nullptr;          // photo mode owns the view while set
+        std::vector<void (*)()> frameCallbacks;
         bool shoulderSwapped = false;
         bool active = false;
         bool fovHeld = false;
@@ -115,6 +118,8 @@ namespace ots
         Reason inactive_reason(bool focused)
         {
             char text[96];
+            if (photoView)
+                return { "photo mode", true };
             if (!modEnabled)
                 return { "turned off with the toggle key", true };
             if (!focused)
@@ -606,6 +611,13 @@ namespace ots
             }
 
             const uint32_t room = read<uint32_t>(Id::RoomId);
+            if (room != lastActiveRoom && logfile::debug())
+            {
+                const Vec3 p = read_vec3(Id::JamesPosX, 0);
+                logfile::debug_line("Room 0x%02X %s, James at %.2f %.2f %.2f m, facing %.0f deg", room, room_name(room),
+                    p.x / sh2::UnitsPerMetre, p.y / sh2::UnitsPerMetre, p.z / sh2::UnitsPerMetre,
+                    read<float>(Id::JamesYaw) * 57.2958f);
+            }
             if (reorbitPending || room != lastActiveRoom)
             {
                 camera.reset();
@@ -671,7 +683,11 @@ namespace ots
 
         uint32_t __cdecl frame_detour()
         {
+            for (auto callback : frameCallbacks)
+                callback();
             tick();
+            if (photoView)
+                photoView();
             return originalFrame();
         }
 
@@ -776,5 +792,38 @@ namespace ots
     {
         restore_game_camera();
         force_2d_controls(false);
+    }
+
+    bool in_free_play()
+    {
+        if (read<uint8_t>(Id::EventIndex, 0xFF) != sh2::EventInGame || read<uint8_t>(Id::MenuEvent, 0xFF) != sh2::MenuInGame)
+            return false;
+        if (read<uint8_t>(Id::FullscreenImageEvent) == 2 || read<uint32_t>(Id::CutsceneId) != 0 || read<uint32_t>(Id::LoadingScreen) != 0)
+            return false;
+        const uint32_t fade = read<uint32_t>(Id::TransitionState);
+        if (fade != sh2::FadeNone && fade != sh2::FadeFromBlack)
+            return false;
+        return !(sh2::has(Id::JamesHealth) && read<float>(Id::JamesHealth, 1.0f) <= 0.0f);
+    }
+
+    bool player_has_control()
+    {
+        return in_free_play() && read<int32_t>(Id::EnableInput) == sh2::InputEnabled &&
+            read<uint8_t>(Id::SearchViewFlag) != sh2::SearchViewActive;
+    }
+
+    float free_fraction(const Vec3& from, const Vec3& to)
+    {
+        return segment_free(from, to);
+    }
+
+    void set_photo_view(void (*view)())
+    {
+        photoView = view;
+    }
+
+    void on_frame(void (*callback)())
+    {
+        frameCallbacks.push_back(callback);
     }
 }

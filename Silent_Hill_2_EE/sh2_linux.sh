@@ -10,11 +10,12 @@
 #   sh2_ots.asi, sh2_ots.ini    beside sh2pc.exe (the ini is kept on updates)
 #
 # Rerunning it updates the camera, and skips the setup tool once SH2EE is in
-# (-e runs it again, to update SH2EE). -u removes the camera.
+# (-e runs it again, to update SH2EE). -u removes the camera. -s puts back a
+# save backup the camera's plugin made.
 #
 # Usage: ./sh2_linux.sh [-b "Bottle Name"] [-c /path/to/drive_c] [-g /path/to/game]
 #                       [-p] [-r wined3d|dxvk] [-z camera.zip] [-e SH2EEsetup.exe]
-#                       [-u] [-y] [-h]
+#                       [-u] [-s] [-S NAME] [-y] [-h]
 
 set -euo pipefail
 export LC_ALL=C
@@ -40,6 +41,8 @@ local_zip=
 local_setup=
 proton=0
 uninstall=0
+restore=0
+restore_name=
 assume_yes=0
 
 if [ -t 1 ]; then
@@ -93,12 +96,16 @@ bottle, or with -p in a game folder you run through Steam and Proton.
   -e PATH   run this SH2EEsetup.exe (also forces the setup tool to run, to
             update SH2EE); without -e it is downloaded when SH2EE is missing
   -u        uninstall the camera (SH2EE stays; remove it with its own tools)
+  -s        restore a save: lists the backups the plugin made of your saves
+            (data/save/sh2_ots_backup) and puts back the one you pick
+  -S NAME   restore the backup with this file name (from that list) without
+            asking
   -y        no prompts, take the defaults
   -h        this help
 EOF
 }
 
-while getopts ':b:c:g:r:z:e:puyh' opt; do
+while getopts ':b:c:g:r:z:e:S:pusyh' opt; do
     case $opt in
         b) bottle_name=$OPTARG; name_given=1 ;;
         c) drive_c=$OPTARG ;;
@@ -108,6 +115,8 @@ while getopts ':b:c:g:r:z:e:puyh' opt; do
         e) local_setup=$OPTARG ;;
         p) proton=1 ;;
         u) uninstall=1 ;;
+        s) restore=1 ;;
+        S) restore=1 restore_name=$OPTARG ;;
         y) assume_yes=1 ;;
         h) usage; exit 0 ;;
         :) die "-$OPTARG needs a value (see -h)" ;;
@@ -124,7 +133,7 @@ esac
 # ---- Commands ----
 
 missing=()
-for cmd in curl unzip find mktemp sed awk mv cp mkdir rm date tr; do
+for cmd in curl unzip find mktemp sed awk mv cp mkdir rm date tr sort cut dirname; do
     command -v "$cmd" >/dev/null 2>&1 || missing+=("$cmd")
 done
 [ "${#missing[@]}" -eq 0 ] || die "missing commands: ${missing[*]}"
@@ -244,7 +253,7 @@ else
         fi
     elif ! drive_c=$(find_bottle_by_name "$bottle_name"); then
         drive_c=
-        [ "$uninstall" -eq 1 ] && die "no bottle named \"$bottle_name\" found; pass -b or -c"
+        { [ "$uninstall" -eq 1 ] || [ "$restore" -eq 1 ]; } && die "no bottle named \"$bottle_name\" found; pass -b or -c"
         say "No bottle named \"$bottle_name\" found."
         answer=$(ask "Path to the bottle's drive_c, or Enter to create a new bottle:" "")
         if [ -n "$answer" ]; then
@@ -271,7 +280,7 @@ else
                 game=$game_src
                 ;;
             *)
-                [ "$uninstall" -eq 1 ] && die "$game_src is not in the bottle ($drive_c); give the game folder inside it"
+                { [ "$uninstall" -eq 1 ] || [ "$restore" -eq 1 ]; } && die "$game_src is not in the bottle ($drive_c); give the game folder inside it"
                 step "Copying the game into $default_game"
                 mkdir -p -- "$default_game"
                 cp -R -- "$game_src/." "$default_game/" || die "copying the game failed"
@@ -307,6 +316,73 @@ reg_add() {
     [ "${#bottles_cli[@]}" -gt 0 ] || return 1
     bottles reg add -b "$bottle_name" -k "$1" -v "$2" -d "$3" -t REG_SZ >/dev/null 2>&1
 }
+
+# ---- Restore a save backup ----
+
+if [ "$restore" -eq 1 ]; then
+    # data/save, whatever the case of either folder
+    saves=$game/data/save
+    for d in "$game"/*/; do
+        [ "$(basename -- "$d" | tr '[:upper:]' '[:lower:]')" = data ] || continue
+        saves=${d%/}/save
+        for e in "$d"*/; do
+            [ "$(basename -- "$e" | tr '[:upper:]' '[:lower:]')" = save ] && saves=${e%/}
+        done
+    done
+    backups=$saves/sh2_ots_backup
+    [ -d "$backups" ] || die "no save backups in $backups yet; the plugin makes them each time the game saves"
+    list=()
+    while IFS= read -r f; do
+        list+=("$f")
+    done < <(find "$backups" -maxdepth 1 -type f -name '*.*-*' | awk -F. '{ print $NF "\t" $0 }' | sort -r | cut -f2-)
+    [ "${#list[@]}" -gt 0 ] || die "no save backups in $backups"
+    answer=
+    if [ -n "$restore_name" ]; then
+        case $restore_name in
+            */* | .* | "") die "-S takes a backup's file name from $backups" ;;
+        esac
+        [ -f "$backups/$restore_name" ] || die "no backup $restore_name in $backups"
+        i=1
+        for f in "${list[@]}"; do
+            [ "${f##*/}" = "$restore_name" ] && answer=$i
+            i=$((i + 1))
+        done
+        [ -n "$answer" ] || die "$restore_name is not a save backup"
+    elif [ "$assume_yes" -eq 1 ] || [ ! -t 0 ]; then
+        die "-s needs a terminal to pick from; run it without -y, or name the backup with -S"
+    else
+        step "Save backups in $backups, newest first:"
+        i=1
+        for f in "${list[@]}"; do
+            b=${f##*/}
+            stamp=${b##*.}
+            shown=${b%.*}
+            printf '  %3d  %-28s %s-%s-%s %s:%s:%s\n' "$i" "${shown//+//}" "${stamp:0:4}" "${stamp:4:2}" "${stamp:6:2}" "${stamp:9:2}" "${stamp:11:2}" "${stamp:13:2}"
+            i=$((i + 1))
+        done
+        answer=$(ask "Number to restore (Enter to cancel):" "")
+        [ -n "$answer" ] || { say "Nothing restored."; exit 0; }
+    fi
+    case $answer in
+        *[!0-9]*) die "not a number: $answer" ;;
+    esac
+    if [ "$answer" -lt 1 ] || [ "$answer" -gt "${#list[@]}" ]; then
+        die "no backup number $answer"
+    fi
+    chosen=${list[$((answer - 1))]}
+    b=${chosen##*/}
+    name=${b%.*}
+    # the plugin turns each folder separator under data/save into a +
+    target=$saves/${name//+//}
+    mkdir -p -- "$(dirname -- "$target")"
+    if [ -f "$target" ]; then
+        # the save being replaced is kept too, so a restore can be undone with -s
+        cp -- "$target" "$backups/$name.$(date +%Y%m%d-%H%M%S)"
+    fi
+    cp -- "$chosen" "$target"
+    step "Restored ${name//+//} from ${b##*.}. The save it replaced is in the backup list too, so -s can undo this."
+    exit 0
+fi
 
 # ---- Uninstall (the camera only) ----
 

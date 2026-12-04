@@ -1,5 +1,18 @@
 # Changes
 
+2026.12.04 - SH2 minimap, photo mode and save backups, SH4 minimap, debug logging
+
+* Silent Hill 2: the minimap, the same as SH3's, drawn from SH2's collision (which is laid out like SH3's) through SH2EE's own Direct3D device. Rooms are grouped into areas by building, and remembered in sh2_ots_minimap.dat. [Minimap] settings and Keys.Minimap (F5) as in SH3
+* Silent Hill 2: photo mode (F4, or L3 + R3), the same panel, camera, controls and PNG photos (sh2_ots_photos) as SH3 and SH4. Time stops by zeroing the game's frame time step, the way the game pauses itself. [Photo] Enabled, Speed, Range, StopTime
+* Silent Hill 2: save backups. Each file the game writes under data/save is copied to data/save/sh2_ots_backup, the newest 10 of each kept ([Saves] Backups). sh2_linux.sh -s lists them and puts one back; -S NAME does it without asking
+* Silent Hill 4: the minimap, from the polygons in the game's collision file and the extra polygon lists the game adds and removes. Remembered in sh4_linux_minimap.dat. [Minimap] settings and Keys.Minimap (F5)
+* Debug logging in all three plugins: [Log] Debug = 1 logs camera hand-offs and why, rooms and areas, minimap reads and timings, photo mode's start, input devices and save files opened. Off by default. Debug lines are written on changes only, never every frame
+* SHLM-Manager: a Debug logging checkbox per game, which sets [Log] Debug in the mod's settings; Download logs replaces Bug report and saves <game>-<version>-<unix time>.zip to Downloads with the logs, settings, install record and newest crash report; a Save backups tab and Clear minimap for SH2, and Clear minimap for SH4
+* RE_NOTES for SH2 (device, map pieces, scripted lists, frame time step) and SH4 (collision file, box tree, polygon lists)
+* gui/tests/test_settings.py checks the logs zip's name and contents and finding data/save whatever its case
+
+Reasons for changes: requested, to finish the feature list before testing. Debug logging and Download logs make that testing and later bug reports easier to act on. Bug report is gone in favour of Download logs, which does the same with a name that says which game and version it came from.
+
 2026.12.03 - SHLM-Manager
 
 * SHLM-Manager, an app for the mods: a tab per game that finds the game in Bottles, Heroic, Steam or ~/Games, shows whether the mod is installed, its version and whether an update is out, and installs, updates and uninstalls by running the game's own scripts with their output shown

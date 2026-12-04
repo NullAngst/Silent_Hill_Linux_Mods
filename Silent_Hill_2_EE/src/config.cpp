@@ -2,6 +2,7 @@
 
 #include "ini.hpp"
 #include "keys.hpp"
+#include "minimap.hpp"
 
 namespace ots
 {
@@ -60,8 +61,44 @@ namespace ots
                 problems.push_back(L"Keys.SwapShoulder (unknown key " + swap + L")");
         }
 
+        const auto key = [&](const wchar_t* name, int& out)
+        {
+            const auto text = ini.text(L"Keys", name);
+            if (text.empty())
+                return;
+            if (const int vk = keys::from_name(text))
+                out = vk;
+            else
+                problems.push_back(std::wstring(L"Keys.") + name + L" (unknown key " + text + L")");
+        };
+        key(L"PhotoMode", s.photoKey);
+        key(L"Minimap", s.minimapKey);
+
+        s.photoMode = ini.flag(L"Photo", L"Enabled", s.photoMode);
+        s.photoSpeed = ini.number(L"Photo", L"Speed", s.photoSpeed, 0.1f, 20.0f);
+        s.photoRange = ini.number(L"Photo", L"Range", s.photoRange, 0.0f, 1000.0f);
+        s.photoStopTime = ini.flag(L"Photo", L"StopTime", s.photoStopTime);
+
+        s.minimap = ini.flag(L"Minimap", L"Enabled", s.minimap);
+        {
+            const std::wstring corner = ini.text(L"Minimap", L"Position");
+            minimap::Corner c = static_cast<minimap::Corner>(s.minimapCorner);
+            if (!corner.empty() && !minimap::corner_from_name(corner, c))
+                problems.push_back(L"Minimap.Position (" + corner + L"; TopLeft, TopRight, BottomLeft or BottomRight)");
+            s.minimapCorner = static_cast<int>(c);
+            const std::wstring size = ini.text(L"Minimap", L"Size");
+            if (!size.empty() && !minimap::size_from_name(size, s.minimapSize))
+                problems.push_back(L"Minimap.Size (" + size + L"; Small, Medium or Large)");
+        }
+        s.minimapRange = ini.number(L"Minimap", L"Range", s.minimapRange, 3.0f, 100.0f);
+        s.minimapOpacity = ini.number(L"Minimap", L"Opacity", s.minimapOpacity, 0.1f, 1.0f);
+        s.minimapRemember = ini.flag(L"Minimap", L"Remember", s.minimapRemember);
+
+        s.saveBackups = ini.integer(L"Saves", L"Backups", s.saveBackups, 0, 100);
+
         s.excludedRooms = ini.integers(L"Rooms", L"Exclude");
         s.log = ini.flag(L"Log", L"Enabled", s.log);
+        s.debug = ini.flag(L"Log", L"Debug", s.debug);
 
         for (const auto& p : ini.problems())
             problems.push_back(p);

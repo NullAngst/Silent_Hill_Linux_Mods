@@ -41,5 +41,43 @@
     "min": 0,
     "max": 3600,
     "label": "Check seconds"
+  },
+  "Minimap.Position": {
+    "type": "choice",
+    "choices": [
+      [
+        "TopLeft",
+        "Top left"
+      ],
+      [
+        "TopRight",
+        "Top right"
+      ],
+      [
+        "BottomLeft",
+        "Bottom left"
+      ],
+      [
+        "BottomRight",
+        "Bottom right"
+      ]
+    ]
+  },
+  "Minimap.Size": {
+    "type": "choice",
+    "choices": [
+      [
+        "Small",
+        "Small"
+      ],
+      [
+        "Medium",
+        "Medium"
+      ],
+      [
+        "Large",
+        "Large"
+      ]
+    ]
   }
 }

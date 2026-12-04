@@ -250,5 +250,18 @@ class SettingsPage(QWidget):
         self.mark_changed()
         self.saved.emit()
 
+    def apply_external(self, section: str, key: str, value: str) -> None:
+        """A value written to the file from elsewhere (the Debug logging box): shown here without touching other edits."""
+        if not self.ini:
+            return
+        try:
+            self.ini.set(section, key, value)
+        except ValueError:
+            return
+        for c in self.controls:
+            if c.field.section.lower() == section.lower() and c.field.key.lower() == key.lower():
+                c.set(value)
+        self.mark_changed()
+
     def has_changes(self) -> bool:
         return self.save_button.isEnabled()

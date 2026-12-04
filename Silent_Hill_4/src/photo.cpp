@@ -404,6 +404,8 @@ namespace sh4
             active = true;
             message.clear();
             logfile::line("Photo mode: open, %s", frozen ? "time stopped" : timeHook ? "time running (StopTime = 0)" : "time cannot be stopped");
+            logfile::debug_line("Photo mode: starts at %.2f %.2f %.2f m, yaw %.0f, pitch %.0f, %.0f deg vertical", startEye.x / UnitsPerMetre,
+                startEye.y / UnitsPerMetre, startEye.z / UnitsPerMetre, startYaw * 180.0f / Pi, startPitch * 180.0f / Pi, fov);
         }
 
         void close()
@@ -1077,6 +1079,11 @@ namespace sh4
             });
             remember_keys(k);
         }
+    }
+
+    bool photo_open()
+    {
+        return active;
     }
 
     void install_photo(const Settings& s, const Game& g)

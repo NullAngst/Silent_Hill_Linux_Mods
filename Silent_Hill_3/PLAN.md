@@ -105,7 +105,8 @@ Neither old patch had these; they are ours.
 | Save restore (`sh3_linux.sh -s`) | done |
 | Photo mode: free camera, stopped time, hidden interface, pass through walls, field of view, roll, thirds grid, PNG photos | done |
 | Photo mode: hide Heather, depth of field | not planned yet: needs more of the renderer worked out |
-| Minimap from the game's collision: walls, floor, live doors and barriers, height filter, turns with the camera, remembered between sessions | built, not yet tested in game |
+| Minimap from the game's collision: walls, floor, live doors and barriers, height filter, turns with the camera, remembered between sessions | working in game; remembered rooms come back next session |
+| Debug logging (`[Log] Debug = 1`) | built |
 
 ## Not planned
 

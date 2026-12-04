@@ -22,6 +22,7 @@
 #include "input.hpp"
 #include "log.hpp"
 #include "ots.hpp"
+#include "automap.hpp"
 #include "photo.hpp"
 #include "registry.hpp"
 #include "saves.hpp"
@@ -42,6 +43,7 @@ extern "C" __declspec(dllexport) void WINAPI InitializeASI()
     const sh4::Settings settings = sh4::load(folder + L"sh4_linux.ini", problems);
     if (settings.log)
         logfile::open(logfile::game_folder() + L"sh4_linux.log");
+    logfile::set_debug(settings.log && settings.debug);
 
     logfile::line("sh4_linux %s, Silent_Hill_Linux_Mods", MODS_VERSION);
     if (settings.log)
@@ -49,6 +51,8 @@ extern "C" __declspec(dllexport) void WINAPI InitializeASI()
     if (settings.crashDump)
         crashlog::enable_dump(logfile::game_folder() + L"sh4_linux_crash.dmp");
     sh4::log_diagnostics(__builtin_return_address(0));
+    if (logfile::debug())
+        logfile::line("Debug logging on ([Log] Debug = 1)");
     for (const auto& p : problems)
         logfile::line("Config: %s", narrow(p).c_str());
 
@@ -66,6 +70,7 @@ extern "C" __declspec(dllexport) void WINAPI InitializeASI()
     sh4::display::install();
     sh4::install_camera(settings, game);
     sh4::install_photo(settings, game);
+    sh4::install_minimap(settings, game);
     logfile::line(hook::apply() ? "Hooks applied" : "FAILED to apply hooks");
 }
 

@@ -22,6 +22,10 @@ What the OTS camera needs from `sh2pc.exe`, what is already known, and how to fi
 | SegmentQuery | Line query against floors, 0x526910 | static RE | floors stop the camera, 2026.12.02 | search | search |
 | LineQuery | Full line query (walls), 0x526A90 | static RE | in game, 2026.12.02 | search | search |
 | TargetSelect, AimTarget | First auto-aim pick 0x542910, locked target 01FB80C4 | static RE | static | search | search |
+| Device | The game's Direct3D 8 device pointer, 00A32894 | static RE | static | search | search |
+| MapSlots, MapLoaded | Map piece slots 00AC6E3C, collision loaded flag 01F96120 | static RE | static | search (first copy) | search (first copy) |
+| ScriptedLists, ScriptedSelector | Collision lists room code adds, 01F95A80 and 01F95B88 | static RE | static | search (first copy) | search (first copy) |
+| FrameTimeSet | Sets the frame's time step, 0x4477C0 | static RE | static | search | search |
 
 "static" means found and pattern-checked (exactly one match) in sh2pc.exe v1.0, sha256 `f31a221779fadca4dae8fe758546ecde8b88a88fa6e80fad7dee115d2ef620e8`, but not yet confirmed in game. "search" means there is no known address for that build, so the resolver looks for a unique match in the whole `.text`. Put your name or handle and the date in a cell when you confirm an entry in game.
 
@@ -183,3 +187,30 @@ First in-game test: with the game's FOV left alone, our view zoomed whenever the
 
 - Inactive rules in `inactive_reason()`: EventIndex 4 and MenuEvent 13 mean free gameplay; FullscreenImageEvent 2 is a prompt; EnableInput -1 means the player has control; SearchViewFlag 6 is the game's search view; TransitionState 0 or 3 (none, fading in). All from SH2EE's own use of these values.
 - Hotkeys use GetAsyncKeyState and only fire while the game window is in front.
+
+## Minimap, photo mode and the overlay
+
+Found on v1.0 for the minimap, photo mode and drawing over the frame. All static; the first in-game test with `Debug = 1` confirms them.
+
+### Device
+
+`00A32894` holds the game's `IDirect3DDevice8*`. Under SH2EE that is d3d8to9's wrapper. The main loop (0x406620, state 4 is gameplay) calls TestCooperativeLevel through it at 0x4067F8, which is where the pattern sits. SH2EE loads the plugin inside its own DllMain, before the game makes the device, so the plugin reads this pointer from the first game frame on and patches Present (vtable index 15) and Reset (14) on the device's vtable then. EndScene is index 35.
+
+### MapSlots and MapLoaded
+
+0x513110 fills a list of map pieces of one kind (the kind is ECX) from 8 slots of 0x1C bytes at `00AC6E3C`: a pointer per kind at + 4 * kind, and a byte of "loaded" bits at + 0x10, bit = kind. 0x513210 asks for kind 3, the collision. The collision walk 0x524370 (and two copies, 0x524320 and 0x524B10) starts with `mov eax, [01F96120]` and skips pieces whose + 0x1C is nonzero.
+
+A collision piece is laid out like SH3's map blocks: 16 cells of index lists per group at + 0x20 + 0x40 * group, -1 ends a list, and an offset per group to its records at + 0x160 + 4 * group. Records are 0x50 bytes: byte 1 = 0 triangle or 1 quad, type at + 8, corners at + 0x10, + 0x20, + 0x30, + 0x40. Group 0 is what the floor query (0x526910) tests; groups 1 and 2 are walls (0x523860 and 0x524B60 from the line query); group 3 is read by 0x525D40; group 4 (+ 0x120, + 0x170) holds 0x30-byte records and is tested by 0x524C90. Every query skips type 0x0C; the wall query also skips 9 and 0x0B in group 2.
+
+### ScriptedLists and ScriptedSelector
+
+0x523A90 (and copies 0x523C00, 0x524D70) walks the lists room code adds: two sets of 0x84 bytes at `01F95A80` (count, then 32 list pointers), the set read being `([01F95B88] == 0) ? 1 : 0`. Records are the same 0x50 bytes; byte 0 = 0 ends a list. The same as SH3.
+
+### FrameTimeSet
+
+0x402D00 is the game frame (input, update and drawing together, so it cannot be skipped to stop time the way SH4's update can). It works out the frame's step and calls 0x4477C0 with it, which writes the step to `00932D44` (seconds), `00932D48` (frames), `00932D54` (whole ticks) and more. 0x447830 reads `00932D48` for the whole game (380 calls). 0x4478A0 is the game's own "no time passes": it zeroes those three, and the game calls it in a few places and puts the step back with 0x447850. Photo mode hooks 0x4477C0 and zeroes the same three after it runs.
+
+### Rooms to areas
+
+SH2 has no table that turns rooms into stages the way SH3 does, so the minimap groups rooms by the start of SH2EE's names for them (`automap.cpp`): all `R_APT_E_` rooms are one area, `R_HSP_` another, `R_HSP_ALT_` another, and the outdoor town (`R_TOWN_`, the observation deck and the forest) is one. If two rooms in one group turn out to share coordinates with different geometry, the map shows both on top of each other; split the group then.
+

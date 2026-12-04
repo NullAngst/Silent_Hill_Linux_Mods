@@ -36,12 +36,21 @@ namespace sh4
         int toggleKey = 0x71;           // F2
         int swapShoulderKey = 0x72;     // F3
         int photoKey = 0x73;            // F4
+        int minimapKey = 0x74;          // F5
 
         // [Photo]
         bool photoMode = true;
         float photoSpeed = 2.0f;        // metres per second
         float photoRange = 30.0f;       // metres from Henry the camera may fly, 0 = no limit
         bool photoStopTime = true;      // opening photo mode stops the game
+
+        // [Minimap]
+        bool minimap = true;
+        int minimapCorner = 2;          // minimap::Corner, BottomLeft
+        float minimapSize = 0.28f;      // share of the screen's height
+        float minimapRange = 10.0f;     // metres
+        float minimapOpacity = 0.85f;
+        bool minimapRemember = true;
 
         // [Saves]
         int saveBackups = 10;           // copies kept of the save file, 0 = no backups
@@ -50,6 +59,7 @@ namespace sh4
         bool log = true;
         bool crashDump = true;
         int checkSeconds = 0;           // 0: log the display checks once; N: also every N seconds
+        bool debug = false;             // more detail in the log, for testing
     };
 
     Settings load(const std::wstring& path, std::vector<std::wstring>& problems);

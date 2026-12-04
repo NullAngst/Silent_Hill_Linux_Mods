@@ -387,6 +387,8 @@ namespace sh3
             active = true;
             message.clear();
             logfile::line("Photo mode: open%s", frozen ? ", time stopped" : ", time cannot be stopped");
+            logfile::debug_line("Photo mode: starts at %.2f %.2f %.2f m, yaw %.0f, pitch %.0f, %.0f deg vertical", startEye.x / UnitsPerMetre,
+                startEye.y / UnitsPerMetre, startEye.z / UnitsPerMetre, startYaw * 180.0f / Pi, startPitch * 180.0f / Pi, fov);
         }
 
         void close()

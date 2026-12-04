@@ -44,7 +44,7 @@ The easiest way is [SHLM-Manager](../gui/README.md), an app that runs `sh3_linux
 - **Restored audio**: the dialogue the PC release cut from Lisa's scene and the TV scene, from files you supply. See [Restored audio](#restored-audio).
 - **Cheats**, all off by default: god mode, never-ending items and ammo, any password unlocking costumes, and changing a save's difficulty. See [Cheats and costumes](#cheats-and-costumes).
 
-If something goes wrong, `sh3_linux.log` beside the game says what the patch did, and a crash leaves a report for bug reports.
+If something goes wrong, `sh3_linux.log` beside the game says what the patch did, and a crash leaves a report for bug reports. `Debug = 1` under `[Log]` makes the log say much more, for testing.
 
 ## Settings
 
@@ -115,6 +115,7 @@ If something goes wrong, `sh3_linux.log` beside the game says what the patch did
 | Checks | WarnConflicts | 1 | One message box when other patches' files are in the game folder |
 | Log | Enabled | 1 | Write `sh3_linux.log` beside `sh3.exe` |
 | Log | CrashDump | 1 | Write `sh3_linux_crash_<date-time>.dmp` beside `sh3.exe` if the game crashes, for bug reports |
+| Log | Debug | 0 | More detail in the log: state changes, lookups, camera and minimap decisions, timings. For testing and bug reports |
 
 Restart the game after changing anything.
 

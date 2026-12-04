@@ -20,4 +20,6 @@ namespace sh4
 {
     // After input::install() and display::install()
     void install_photo(const Settings& s, const Game& g);
+    // True while photo mode is open (the minimap stays out of its pictures)
+    bool photo_open();
 }

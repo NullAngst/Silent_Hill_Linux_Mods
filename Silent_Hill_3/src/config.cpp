@@ -146,6 +146,7 @@ namespace sh3
         s.warnConflicts = ini.flag(L"Checks", L"WarnConflicts", s.warnConflicts);
         s.log = ini.flag(L"Log", L"Enabled", s.log);
         s.crashDump = ini.flag(L"Log", L"CrashDump", s.crashDump);
+        s.debug = ini.flag(L"Log", L"Debug", s.debug);
 
         for (const auto& p : ini.problems())
             problems.push_back(p);

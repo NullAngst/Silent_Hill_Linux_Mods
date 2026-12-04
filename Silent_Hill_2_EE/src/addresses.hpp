@@ -49,6 +49,14 @@ namespace sh2
         CameraEyeGetter,        // function(out vec4): the game camera's eye, used by 2D movement and effects
         CameraPointGetter,      // function(out vec3): a point along the game camera's view, used by 2D movement
 
+        // For the minimap, photo mode and the overlay
+        Device,                 // IDirect3DDevice8*, the game's device (SH2EE's d3d8to9 wrapper)
+        MapSlots,               // 8 slots of 0x1C bytes: 4 map piece pointers, then a byte of "loaded" bits at + 0x10
+        MapLoaded,              // DWORD, nonzero once a map's collision is in place
+        ScriptedLists,          // two sets of 0x84 bytes: count, then 32 lists of collision pieces room code adds
+        ScriptedSelector,       // DWORD, which set the queries read: (value == 0) ? 1 : 0
+        FrameTimeSet,           // function(float seconds): sets this frame's time step, start of 0x4477C0 on v1.0
+
         Count
     };
 

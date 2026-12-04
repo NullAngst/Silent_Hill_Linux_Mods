@@ -88,6 +88,22 @@ namespace sh4
             return s >= 0 && s < 6;
         }
 
+        // For the debug log: the first thing that keeps the camera off
+        const char* why_not()
+        {
+            if (!enabled) return "turned off with the toggle key";
+            if (suspended) return "photo mode";
+            if (!*game.thirdPerson) return "first person";
+            if (!*game.character) return "no character";
+            if (*game.gameMode != 0) return "event or overlay";
+            if ((*game.sceneFlags & 1) || *game.sceneFlag2) return "scripted scene";
+            if (*game.controlLocked) return "controls locked";
+            if (*game.scriptedCamera || *game.cameraOverride) return "scripted camera";
+            if (*game.autoWalk) return "auto walk";
+            if (*game.gameOver) return "game over";
+            return "player status";
+        }
+
         // Seconds since the camera last drove the view; gap gets the unclamped time
         float seconds(float& gap)
         {
@@ -125,6 +141,8 @@ namespace sh4
 
             if (!can_run())
             {
+                if (active)
+                    logfile::debug_line("Camera: the game's camera (%s)", why_not());
                 stop();
                 return;
             }
@@ -205,8 +223,12 @@ namespace sh4
             if (!announced)
             {
                 announced = true;
-                logfile::line("Camera: driving the view (%s shoulder). Further hand-offs are not logged", rightShoulder ? "right" : "left");
+                logfile::line("Camera: driving the view (%s shoulder).%s", rightShoulder ? "right" : "left",
+                    logfile::debug() ? "" : " Further hand-offs are not logged");
             }
+            else if (!active)
+                logfile::debug_line("Camera: driving the view, Henry at %.2f %.2f %.2f m", s.position.x / UnitsPerMetre,
+                    s.position.y / UnitsPerMetre, s.position.z / UnitsPerMetre);
             active = true;
         }
 
