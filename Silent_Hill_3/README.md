@@ -6,6 +6,8 @@ One patch that makes the PC version of Silent Hill 3 play the way it should on L
 
 ## Install
 
+The easiest way is [SHLM-Manager](../gui/README.md), an app that runs `sh3_linux.sh` for you and edits the settings. Or by hand:
+
 1. Install [Bottles](https://flathub.org/apps/com.usebottles.bottles) from Flathub and open it once.
 2. Download `sh3_linux.sh` from the [releases page](https://github.com/NullAngst/Silent_Hill_Linux_Mods/releases).
 3. Run it with your game folder: `bash sh3_linux.sh -g ~/Games/Silent\ Hill\ 3`. It makes a Bottles bottle, copies the game in, and installs everything.

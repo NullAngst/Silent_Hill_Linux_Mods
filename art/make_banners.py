@@ -4,7 +4,7 @@ and Cardo (both SIL Open Font License, from Google Fonts) and the wear, the
 scratches and the web are drawn here with random noise. No logo is copied.
 
 Writes banner.png in Silent_Hill_2_EE/art, Silent_Hill_3/art, Silent_Hill_4/art
-and art/ (the repo's own).
+and art/ (the repo's own), and SHLM-Manager's icon, gui/shlm-manager.png.
 Needs Pillow and numpy, and the two fonts; pass their folder if they are not
 where Debian/Ubuntu's fonts-google packages put them:
     python3 make_banners.py [font folder]
@@ -227,8 +227,27 @@ def banner_repo():
     return canvas
 
 
+def icon_manager(size=256):
+    """SHLM-Manager's icon: "SH" in rust on wet concrete, worn like the banners."""
+    rng = np.random.default_rng(7)
+    grey = fog((size, size), rng).point(lambda v: int(v * 0.32))
+    canvas = Image.merge('RGB', (grey, grey, grey))
+    letters = text_mask('SH', font('Anton-Regular.ttf', int(size * 0.62)), spacing=int(size * 0.03))
+    letters = wear(letters, rng, 0.25)
+    place(canvas, letters, (168, 44, 30), size / 2, size * 0.46)
+    small = text_mask('LINUX MODS', font('Anton-Regular.ttf', int(size * 0.12)), spacing=int(size * 0.012))
+    place(canvas, small, (200, 196, 188), size / 2, size * 0.84)
+    # a rust frame
+    d = ImageDraw.Draw(canvas)
+    edge = max(2, size // 40)
+    d.rectangle([edge // 2, edge // 2, size - 1 - edge // 2, size - 1 - edge // 2], outline=(120, 30, 22), width=edge)
+    return canvas
+
+
 def main():
     root = os.path.dirname(HERE)
+    icon_manager().save(os.path.join(root, 'gui', 'shlm-manager.png'), optimize=True)
+    print('wrote', os.path.join('gui', 'shlm-manager.png'))
     for folder, make in (('Silent_Hill_3', banner_sh3), ('Silent_Hill_2_EE', banner_sh2), ('Silent_Hill_4', banner_sh4),
                          ('', banner_repo)):
         out = os.path.join(root, folder, 'art')

@@ -16,6 +16,10 @@ Nothing here ships the games themselves. You bring your own copy.
 
 ## Getting started
 
+The easy way is **[SHLM-Manager](gui/README.md)**, a small app with a tab for each game: it finds your games, installs and updates the mods, edits their settings and restores save backups. Download `SHLM-Manager-x86_64.AppImage` from the releases page, make it runnable and start it.
+
+Or with the scripts, the way SHLM-Manager does it underneath:
+
 1. Open your game's folder above and follow its `SETUP_GAME.md`. It walks you through one script, `sh2_linux.sh`, `sh3_linux.sh` or `sh4_linux.sh`, which installs everything.
 2. Play. Each game's `README.md` lists the controls and settings.
 3. To update later, run that game's update script on the game folder, for example `./sh3_update.sh "/path/to/Silent Hill 3"`. It only touches the mod and keeps your settings.
@@ -66,7 +70,7 @@ GitHub Actions builds the release files. It never builds on a tag push; you star
 3. Go to Actions and click the build workflow.
 4. Click Run workflow, pick that tag under "Use workflow from", and run it.
 
-The workflow builds from that tag and attaches every game's zip, setup script and update script to the release: `SH2EE_OTS_Camera.zip`, `sh2_linux.sh`, `sh2_update.sh`, `SH3_Linux_Modernization.zip`, `sh3_linux.sh`, `sh3_update.sh`, `SH4_Linux_Modernization.zip`, `sh4_linux.sh` and `sh4_update.sh`. The scripts download from the newest release, so a change merged to main reaches players only once a release is made from it. Run it on a branch and it stops with an error; run it on a tag with no release and it tells you to make the release first. Rerunning on the same tag replaces the files.
+The workflow builds from that tag and attaches every game's zip, setup script and update script to the release: `SH2EE_OTS_Camera.zip`, `sh2_linux.sh`, `sh2_update.sh`, `SH3_Linux_Modernization.zip`, `sh3_linux.sh`, `sh3_update.sh`, `SH4_Linux_Modernization.zip`, `sh4_linux.sh` and `sh4_update.sh`, plus SHLM-Manager as `SHLM-Manager-x86_64.AppImage`. The scripts download from the newest release, so a change merged to main reaches players only once a release is made from it. Run it on a branch and it stops with an error; run it on a tag with no release and it tells you to make the release first. Rerunning on the same tag replaces the files.
 
 Versions bump the minor number every release: v1.1.0, v1.2.0, v1.3.0. No patch releases.
 

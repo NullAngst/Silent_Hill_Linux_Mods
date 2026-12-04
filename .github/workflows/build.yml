@@ -1,7 +1,8 @@
-# Pushes to main and pull requests only run checks.
+# Pushes to main and pull requests only run checks (and keep a test build).
 # Releases: create the release and its tag on the Releases page first, then
 # run this workflow from Actions on that tag. It builds from the tag and
-# attaches the zips to the existing release. Nothing builds on a tag push.
+# attaches the zips, the scripts and SHLM-Manager's AppImage to the existing
+# release. Nothing builds on a tag push.
 
 name: build
 
@@ -41,6 +42,8 @@ jobs:
           ./sh3_logic_test
           g++ -std=c++20 -O2 -Wall -Wextra -I Silent_Hill_3/src Silent_Hill_3/tests/text_test.cpp Silent_Hill_3/src/text.cpp -o sh3_text_test
           ./sh3_text_test
+          python3 gui/tests/test_settings.py
+          python3 -m py_compile gui/shlm_manager/*.py
 
       - name: Build plugins
         run: |
@@ -63,9 +66,35 @@ jobs:
           path: dist/*
           retention-days: 30
 
+  # SHLM-Manager. Built on the oldest Ubuntu GitHub offers, so the AppImage
+  # runs on systems with an older glibc too (maintenance.md, 9.6).
+  appimage:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Libraries Qt's X11 support needs, so they go in the AppImage
+        run: sudo apt-get update && sudo apt-get install -y libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1
+
+      - name: Build SHLM-Manager
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then version=$GITHUB_REF_NAME; else version=dev-${GITHUB_SHA::7}; fi
+          bash gui/build_appimage.sh "$version" dist
+
+      - name: Keep it
+        uses: actions/upload-artifact@v4
+        with:
+          name: shlm_manager_${{ github.sha }}
+          path: dist/SHLM-Manager-x86_64.AppImage
+          retention-days: 30
+
   release:
     if: github.event_name == 'workflow_dispatch'
-    needs: check
+    needs: [check, appimage]
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -96,6 +125,12 @@ jobs:
 
       - name: Package
         run: bash tools/package.sh build dist
+
+      - name: SHLM-Manager, from the appimage job
+        uses: actions/download-artifact@v4
+        with:
+          name: shlm_manager_${{ github.sha }}
+          path: dist
 
       - name: Attach to the release
         run: gh release upload "$GITHUB_REF_NAME" dist/* --clobber --repo "$GITHUB_REPOSITORY"

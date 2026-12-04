@@ -6,6 +6,8 @@ A patch for the GOG release of Silent Hill 4: The Room that brings back what the
 
 ## Install
 
+The easiest way is [SHLM-Manager](../gui/README.md), an app that runs `sh4_linux.sh` for you and edits the settings. Or by hand:
+
 1. Install Silent Hill 4 from GOG, through Heroic or your launcher of choice. It needs GOG's latest update (1.0 v7), which installs by default.
 2. Download `sh4_linux.sh` from the [releases page](https://github.com/NullAngst/Silent_Hill_Linux_Mods/releases).
 3. Run it with your game folder, for Heroic: `bash sh4_linux.sh -p -g ~/Games/Heroic/Silent\ Hill\ 4`.

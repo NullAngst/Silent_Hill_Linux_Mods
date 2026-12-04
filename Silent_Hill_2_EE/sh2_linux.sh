@@ -81,8 +81,9 @@ bottle, or with -p in a game folder you run through Steam and Proton.
   -b NAME   bottle name (default: "Silent Hill 2 Enhanced Edition"); created
             if missing
   -c PATH   the bottle's drive_c folder, when the script cannot find the bottle
-  -g PATH   folder holding sh2pc.exe and data/ to copy in; omit if the game is
-            already in the bottle. With -p, the folder Steam runs it from
+  -g PATH   folder holding sh2pc.exe and data/ to copy in; a folder already
+            inside the bottle is used where it is; omit to find it there.
+            With -p, the folder Steam runs it from
   -p        Steam and Proton instead of Bottles: installs into the -g folder
             itself, then prints the Steam launch options to set
   -r NAME   renderer for a new bottle: wined3d (default, what SH2EE on Linux
@@ -263,10 +264,20 @@ else
     if [ -n "$game_src" ]; then
         game_src=$(expand_path "$game_src")
         [ -f "$game_src/sh2pc.exe" ] || die "$game_src has no sh2pc.exe"
-        step "Copying the game into $default_game"
-        mkdir -p -- "$default_game"
-        cp -R -- "$game_src/." "$default_game/" || die "copying the game failed"
-        game=$default_game
+        game_src=$(cd -- "$game_src" && pwd) || die "cannot enter $game_src"
+        case $game_src in
+            "$drive_c"/*)
+                # already in the bottle: use it where it is
+                game=$game_src
+                ;;
+            *)
+                [ "$uninstall" -eq 1 ] && die "$game_src is not in the bottle ($drive_c); give the game folder inside it"
+                step "Copying the game into $default_game"
+                mkdir -p -- "$default_game"
+                cp -R -- "$game_src/." "$default_game/" || die "copying the game failed"
+                game=$default_game
+                ;;
+        esac
     else
         candidates=()
         while IFS= read -r exe; do
@@ -341,9 +352,19 @@ run_setup_tool() {
         step "Running SH2EE's setup tool in \"$bottle_name\". Pick the parts you want in its window and let it finish."
         bottles run -b "$bottle_name" -e "$exe" || warn "the setup tool exited with an error"
     fi
-    # Some runners return before the window closes; wait for the user then
+    # Some runners return before the window closes; wait for the user then,
+    # or with no terminal (-y, SHLM-Manager) for the tool's process to end
     if [ "$assume_yes" -eq 0 ] && [ -t 0 ]; then
         ask "Press Enter once the SH2EE setup tool has finished and its window is closed." "" >/dev/null
+    else
+        step "Waiting for SH2EE's setup tool to close (its window may be behind this one)"
+        sleep 5
+        local waited=0
+        while [ "$waited" -lt 1800 ] &&
+            ps -eo args= 2>/dev/null | awk 'tolower($0) ~ /sh2eesetup\.exe/ && !/awk/ { found = 1 } END { exit !found }'; do
+            sleep 2
+            waited=$((waited + 2))
+        done
     fi
 }
 
@@ -472,6 +493,13 @@ fi
     printf '# Written by sh2_linux.sh. sh2_linux.sh -u reads it to remove the camera.\n'
     printf 'date=%s\n' "$(date '+%Y-%m-%d %H:%M:%S')"
     printf 'camera=%s\n' "${local_zip:-$CAMERA_URL}"
+    if [ -n "$local_zip" ]; then
+        printf 'version=local\n'
+    else
+        # the release the download came from, for SHLM-Manager and sh*_update.sh
+        printf 'version=%s\n' "$(curl -fsSL "https://api.github.com/repos/NullAngst/Silent_Hill_Linux_Mods/releases/latest" 2>/dev/null |
+            sed -n 's/^[[:space:]]*"tag_name":[[:space:]]*"\([^"]*\)".*/\1/p' | awk 'NR == 1 { print; found = 1 } END { if (!found) print "latest" }')"
+    fi
     printf 'mode=%s\n' "$([ "$proton" -eq 1 ] && printf 'proton' || printf 'bottles %s' "$bottle_name")"
     for rel in "${placed[@]}"; do
         printf 'file=%s\n' "$rel"

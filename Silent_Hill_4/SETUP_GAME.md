@@ -57,12 +57,14 @@ It downloads the newest patch and Xidi, keeps your `scripts/sh4_linux.ini` and `
 ```
 -b NAME   bottle name (default: "Silent Hill 4"); created if missing
 -c PATH   the bottle's drive_c folder, when the script cannot find the bottle
--g PATH   folder holding "SILENT HILL 4.exe" and data/; with -p, the folder Steam or Heroic runs
+-g PATH   folder holding "SILENT HILL 4.exe" and data/ (one already inside the bottle is used
+          where it is); with -p, the folder Steam or Heroic runs
 -p        in place, for Steam (Proton) or Heroic
 -r NAME   renderer for a new bottle: dxvk (default) or wined3d
 -z PATH   install from a local SH4_Linux_Modernization.zip
 -x PATH   install Xidi from a local Xidi.zip
 -s        put back a save backup (README, Saves)
+-S NAME   put back the backup with that file name, without asking
 -u        uninstall, and put GOG's dinput8.dll back
 -y        no prompts, take the defaults
 -h        help

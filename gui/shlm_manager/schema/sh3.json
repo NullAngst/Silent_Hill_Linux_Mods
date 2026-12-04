@@ -1,0 +1,460 @@
+{
+  "Display.WindowMode": {
+    "type": "choice",
+    "choices": [
+      [
+        "0",
+        "Full screen"
+      ],
+      [
+        "1",
+        "Window"
+      ],
+      [
+        "2",
+        "Borderless"
+      ]
+    ]
+  },
+  "Display.Width": {
+    "type": "int",
+    "min": 0,
+    "max": 16384
+  },
+  "Display.Height": {
+    "type": "int",
+    "min": 0,
+    "max": 16384
+  },
+  "Display.RenderWidth": {
+    "type": "int",
+    "min": 0,
+    "max": 16384
+  },
+  "Display.RenderHeight": {
+    "type": "int",
+    "min": 0,
+    "max": 16384
+  },
+  "Display.FOVFactor": {
+    "label": "FOV factor"
+  },
+  "Display.HudAspectRatio": {
+    "type": "choice",
+    "editable": true,
+    "label": "HUD aspect ratio",
+    "choices": [
+      [
+        "Auto",
+        "Auto"
+      ],
+      [
+        "4:3",
+        "4:3"
+      ],
+      [
+        "16:10",
+        "16:10"
+      ],
+      [
+        "16:9",
+        "16:9"
+      ],
+      [
+        "21:9",
+        "21:9"
+      ]
+    ]
+  },
+  "Display.CutsceneBorders": {
+    "type": "choice",
+    "choices": [
+      [
+        "0",
+        "Off, fill the screen"
+      ],
+      [
+        "1",
+        "Letterbox bars"
+      ],
+      [
+        "2",
+        "Pillarbox (4:3)"
+      ],
+      [
+        "3",
+        "Both (original framing)"
+      ]
+    ]
+  },
+  "Display.Movies": {
+    "type": "choice",
+    "choices": [
+      [
+        "0",
+        "Inside the 4:3 area"
+      ],
+      [
+        "1",
+        "Fit the whole screen"
+      ]
+    ]
+  },
+  "Display.FullscreenImages": {
+    "type": "choice",
+    "label": "Full-screen images",
+    "choices": [
+      [
+        "Normal",
+        "Normal (4:3 with side bars)"
+      ],
+      [
+        "Fill",
+        "Fill (crop top and bottom)"
+      ]
+    ]
+  },
+  "Display.Menus": {
+    "type": "choice",
+    "choices": [
+      [
+        "Normal",
+        "Normal (4:3 with side bars)"
+      ],
+      [
+        "Fill",
+        "Fill (crop top and bottom)"
+      ]
+    ]
+  },
+  "Display.VSync": {
+    "type": "bool",
+    "label": "VSync"
+  },
+  "Camera.Shoulder": {
+    "type": "float",
+    "min": -2,
+    "max": 2,
+    "decimals": 2
+  },
+  "Camera.AimDistance": {
+    "type": "float",
+    "min": 0.3,
+    "max": 6,
+    "decimals": 1
+  },
+  "Camera.AimShoulder": {
+    "type": "float",
+    "min": -2,
+    "max": 2,
+    "decimals": 2
+  },
+  "Input.ButtonIcons": {
+    "type": "choice",
+    "choices": [
+      [
+        "0",
+        "Leave the text"
+      ],
+      [
+        "1",
+        "Xbox style"
+      ],
+      [
+        "2",
+        "PlayStation style"
+      ]
+    ]
+  },
+  "Photo.Range": {
+    "type": "int",
+    "min": 0,
+    "max": 1000
+  },
+  "Minimap.Position": {
+    "type": "choice",
+    "choices": [
+      [
+        "TopLeft",
+        "Top left"
+      ],
+      [
+        "TopRight",
+        "Top right"
+      ],
+      [
+        "BottomLeft",
+        "Bottom left"
+      ],
+      [
+        "BottomRight",
+        "Bottom right"
+      ]
+    ]
+  },
+  "Minimap.Size": {
+    "type": "choice",
+    "choices": [
+      [
+        "Small",
+        "Small"
+      ],
+      [
+        "Medium",
+        "Medium"
+      ],
+      [
+        "Large",
+        "Large"
+      ]
+    ]
+  },
+  "Quality.ShadowResolution": {
+    "type": "choice",
+    "editable": true,
+    "choices": [
+      [
+        "0",
+        "0, the game's own"
+      ],
+      [
+        "256",
+        "256"
+      ],
+      [
+        "512",
+        "512"
+      ],
+      [
+        "1024",
+        "1024"
+      ],
+      [
+        "2048",
+        "2048"
+      ],
+      [
+        "4096",
+        "4096"
+      ],
+      [
+        "8192",
+        "8192"
+      ]
+    ]
+  },
+  "Quality.BlurResolution": {
+    "type": "choice",
+    "editable": true,
+    "choices": [
+      [
+        "0",
+        "0, the game's own"
+      ],
+      [
+        "256",
+        "256"
+      ],
+      [
+        "512",
+        "512"
+      ],
+      [
+        "1024",
+        "1024"
+      ],
+      [
+        "2048",
+        "2048"
+      ],
+      [
+        "4096",
+        "4096"
+      ],
+      [
+        "8192",
+        "8192"
+      ]
+    ]
+  },
+  "Quality.PauseScreenResolution": {
+    "type": "choice",
+    "editable": true,
+    "choices": [
+      [
+        "0",
+        "0, the game's own"
+      ],
+      [
+        "256",
+        "256"
+      ],
+      [
+        "512",
+        "512"
+      ],
+      [
+        "1024",
+        "1024"
+      ],
+      [
+        "2048",
+        "2048"
+      ],
+      [
+        "4096",
+        "4096"
+      ],
+      [
+        "8192",
+        "8192"
+      ]
+    ]
+  },
+  "Quality.FogDetail": {
+    "type": "int",
+    "min": 0,
+    "max": 100
+  },
+  "Quality.AnisotropicFiltering": {
+    "type": "choice",
+    "choices": [
+      [
+        "0",
+        "Off"
+      ],
+      [
+        "2",
+        "2x"
+      ],
+      [
+        "4",
+        "4x"
+      ],
+      [
+        "8",
+        "8x"
+      ],
+      [
+        "16",
+        "16x"
+      ]
+    ]
+  },
+  "Fixes.FPSLimit": {
+    "type": "choice",
+    "editable": true,
+    "label": "FPS limit",
+    "choices": [
+      [
+        "60",
+        "60, the game's own"
+      ],
+      [
+        "30",
+        "30, the game's own"
+      ],
+      [
+        "-1",
+        "The monitor's rate"
+      ],
+      [
+        "0",
+        "Unlimited"
+      ]
+    ]
+  },
+  "Fixes.SH2References": {
+    "label": "SH2 references"
+  },
+  "Extras.SaveBackups": {
+    "type": "int",
+    "min": 0,
+    "max": 1000
+  },
+  "Extras.EndingBetaSound": {
+    "label": "Ending beta sound"
+  },
+  "Extras.ActionLevel": {
+    "type": "choice",
+    "choices": [
+      [
+        "0",
+        "The save's own"
+      ],
+      [
+        "1",
+        "Easy"
+      ],
+      [
+        "2",
+        "Normal"
+      ],
+      [
+        "3",
+        "Hard"
+      ],
+      [
+        "4",
+        "Extreme 1"
+      ],
+      [
+        "5",
+        "Extreme 2"
+      ],
+      [
+        "6",
+        "Extreme 3"
+      ],
+      [
+        "7",
+        "Extreme 4"
+      ],
+      [
+        "8",
+        "Extreme 5"
+      ],
+      [
+        "9",
+        "Extreme 6"
+      ],
+      [
+        "10",
+        "Extreme 7"
+      ],
+      [
+        "11",
+        "Extreme 8"
+      ],
+      [
+        "12",
+        "Extreme 9"
+      ],
+      [
+        "13",
+        "Extreme X"
+      ]
+    ]
+  },
+  "Extras.RiddleLevel": {
+    "type": "choice",
+    "choices": [
+      [
+        "3",
+        "The save's own"
+      ],
+      [
+        "0",
+        "Easy"
+      ],
+      [
+        "1",
+        "Normal"
+      ],
+      [
+        "2",
+        "Hard"
+      ]
+    ]
+  }
+}
