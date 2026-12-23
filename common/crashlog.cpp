@@ -127,7 +127,7 @@ namespace crashlog
                 {
                     MINIDUMP_EXCEPTION_INFORMATION exception{ GetCurrentThreadId(), info, FALSE };
                     const BOOL ok = dump(GetCurrentProcess(), GetCurrentProcessId(), file, MiniDumpWithIndirectlyReferencedMemory, &exception, nullptr, nullptr);
-                    logfile::line("Crash dump %s", ok ? "written beside sh3.exe" : "FAILED");
+                    logfile::line("Crash dump %s %ls", ok ? "written to" : "FAILED for", path.c_str());
                 }
                 if (file != INVALID_HANDLE_VALUE)
                     CloseHandle(file);

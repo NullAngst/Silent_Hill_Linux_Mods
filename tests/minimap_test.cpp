@@ -173,6 +173,28 @@ namespace
     }
 }
 
+// How solidly something in the colour with this red is drawn at a point, 0 to 1
+float alpha_at(const std::vector<minimap::Vertex>& v, float px, float py, int red)
+{
+    float best = 0;
+    for (size_t i = 0; i + 2 < v.size(); i += 3)
+    {
+        const auto &a = v[i], &b = v[i + 1], &c = v[i + 2];
+        if (static_cast<int>((a.colour >> 16) & 0xFF) != red)
+            continue;
+        const float area = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+        if (std::fabs(area) < 1e-6f)
+            continue;
+        const float wa = ((b.x - px) * (c.y - py) - (b.y - py) * (c.x - px)) / area;
+        const float wb = ((c.x - px) * (a.y - py) - (c.y - py) * (a.x - px)) / area;
+        const float wc = 1 - wa - wb;
+        if (wa < -1e-3f || wb < -1e-3f || wc < -1e-3f)
+            continue;
+        best = std::max(best, (wa * (a.colour >> 24) + wb * (b.colour >> 24) + wc * (c.colour >> 24)) / 255.0f);
+    }
+    return best;
+}
+
 int main()
 {
     minimap::World world;
@@ -231,6 +253,38 @@ int main()
         const bool found = wall_centre(north, nx, ny);
         check(found && std::fabs(nx - cx) < 3 && ny < cy - 20, "facing the wall puts it straight up");
         check(wall_centre(east, ex, ey) && ex < cx - 20 && std::fabs(ey - cy) < 3, "turning right puts it on the left");
+    }
+
+    // Pieces bigger than the map, as in streets and halls, are drawn as solidly as small ones
+    {
+        const float metre = radius / style.range;
+        for (float half : { 4.0f, 6.0f, 9.0f, 12.0f, 40.0f, 400.0f })
+        {
+            minimap::Map big(world);
+            big.set_area(1);
+            floor_quad(big, -half, -half, half, half, 0);
+            wall(big, -half, 3, half, 3, 0);
+            const auto v = big.build(960, 540, style, view_at(0, 0, 0, 0));
+            char what[96];
+            const float fill = std::min(alpha_at(v, cx + metre, cy + 0.3f * metre, 120), alpha_at(v, cx - 3 * metre, cy + 2 * metre, 120));
+            std::snprintf(what, sizeof(what), "a floor %.0f m across is filled in", half * 2);
+            check(std::fabs(fill - 0.35f * style.opacity) < 0.02f, what);
+            const float line = std::min(alpha_at(v, cx + 0.2f, cy - 3 * metre, 222), alpha_at(v, cx + 3.5f * metre, cy - 3 * metre, 222));
+            std::snprintf(what, sizeof(what), "a wall %.0f m long is drawn", half * 2);
+            check(std::fabs(line - 0.95f * style.opacity) < 0.02f, what);
+            bool within = true;
+            for (const auto& p : v)
+                within = within && std::hypot(p.x - cx, p.y - cy) <= radius + 0.5f;
+            std::snprintf(what, sizeof(what), "and it all stays inside the disc (%u corners)", static_cast<unsigned>(v.size()));
+            check(within && v.size() < 6000, what);
+            if (half > style.range)
+                check(alpha_at(v, cx + 0.9f * radius, cy, 120) < 0.25f, "and it still fades towards the rim");
+        }
+        minimap::Map off(world);
+        off.set_area(1);
+        const size_t empty = off.build(960, 540, style, view_at(0, 0, 0, 0)).size();
+        floor_quad(off, 12, 12, 200, 200, 0);
+        check(off.build(960, 540, style, view_at(0, 0, 0, 0)).size() == empty, "a large floor out of reach draws nothing");
     }
 
     // Remembered between sessions

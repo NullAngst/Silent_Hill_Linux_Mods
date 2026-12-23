@@ -65,6 +65,13 @@ namespace rawmouse
                 {
                     original = slot.proc.load();
                     unicode = slot.unicode.load();
+                    if (message == WM_NCDESTROY)
+                    {
+                        // The window's last message: free the slot. The window
+                        // goes last, since watch() takes a slot once it is null
+                        slot.proc = nullptr;
+                        slot.window = nullptr;
+                    }
                     break;
                 }
             }

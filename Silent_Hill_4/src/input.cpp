@@ -302,6 +302,8 @@ namespace sh4::input
             if (FAILED(result) || !out || !*out)
                 return result;
             IDirectInputDevice8A* device = *out;
+            // A new device can get a released one's address; forget what was there
+            std::erase_if(devices, [device](const Device& d) { return d.device == device; });
             DIDEVICEINSTANCEA info{};
             info.dwSize = sizeof(info);
             if (FAILED(device->GetDeviceInfo(&info)))
@@ -435,8 +437,9 @@ namespace sh4::input
             if (rumbleSlot >= 0 && rumbleSlot != slot)
                 set_rumble(rumbleSlot, 0, 0);
             rumbleSlot = slot;
+            // Photo mode keeps input from the game, and stops it before it can end an effect: quiet until then
             if (slot >= 0)
-                set_rumble(slot, motor[2] ? 65535 : 0, motor[1] ? 39321 : 0);   // large motor, small motor
+                set_rumble(slot, motor[2] && !blockInput ? 65535 : 0, motor[1] && !blockInput ? 39321 : 0);     // large motor, small motor
         }
 
         int __cdecl vibration_on(int, int which)
@@ -490,7 +493,14 @@ namespace sh4::input
         return out;
     }
 
-    void block_game(bool block) { blockInput = block; }
+    void block_game(bool block)
+    {
+        if (block == blockInput)
+            return;
+        blockInput = block;
+        if (settings.rumble && (motor[1] || motor[2]))
+            send_rumble();
+    }
 
     std::pair<long, long> take_mouse()
     {

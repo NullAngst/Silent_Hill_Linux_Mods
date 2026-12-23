@@ -77,7 +77,7 @@ shift $((OPTIND - 1))
 [ "$#" -eq 1 ] || die "give the game folder, in quotes if it has spaces (see -h)"
 
 missing=()
-for cmd in curl unzip find mktemp sed awk cp mkdir rm date; do
+for cmd in curl unzip find mktemp sed awk dirname cp mkdir rm date; do
     command -v "$cmd" >/dev/null 2>&1 || missing+=("$cmd")
 done
 [ "${#missing[@]}" -eq 0 ] || die "missing commands: ${missing[*]}"
@@ -114,8 +114,8 @@ if [ -n "$local_zip" ]; then
     version="local file $local_zip"
 else
     # The release name, for the message only; the download works without it
-    version=$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null |
-        sed -n 's/^[[:space:]]*"tag_name":[[:space:]]*"\([^"]*\)".*/\1/p' | awk 'NR == 1')
+    version=$(curl -fsSL --max-time 20 "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null |
+        sed -n 's/^[[:space:]]*"tag_name":[[:space:]]*"\([^"]*\)".*/\1/p' | awk 'NR == 1') || version=
     [ -n "$version" ] || version=latest
     step "Downloading sh4_linux $version: $PATCH_URL"
     curl -fL --retry 3 -o "$zip" "$PATCH_URL" || die "download failed: $PATCH_URL"

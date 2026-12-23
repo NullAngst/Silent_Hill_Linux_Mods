@@ -9,7 +9,7 @@ When you are done here, [README.md](README.md) explains what the patch does and 
 Nothing here ships or downloads the game. `sh4_linux.sh` gets your own GOG copy in one of three ways:
 
 - **In place, for Heroic or Steam:** `-p -g` uses the folder where it is and copies nothing. Most GOG players on Linux are here, through Heroic.
-- **Copied into a bottle:** `-g` points at the folder holding `SILENT HILL 4.exe`. The script makes the bottle if it does not exist and copies that folder into it.
+- **Copied into a bottle:** `-g` points at the folder holding `SILENT HILL 4.exe`. The script makes the bottle if it does not exist and copies that folder into it. It copies once: run it again and it uses the copy in the bottle, so the saves you made since stay.
 - **Already in a bottle:** you ran GOG's installer in a bottle yourself. Leave out `-g` and name the bottle with `-b` (or point `-c` at its `drive_c`). With no game in the bottle and no `-g`, the script asks for the folder and copies it in.
 
 A copied folder has no GOG registry entries; the patch answers for them, so the game still starts.

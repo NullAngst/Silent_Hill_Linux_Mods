@@ -55,7 +55,7 @@ def make(game: Game, folder: Path, version: str | None, out_dir: Path) -> Path:
     except OSError:
         summary.append("(could not list)")
     added: list[str] = []
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, strict_timestamps=False) as z:
         for name in (*game.logs, game.ini_path, game.manifest, *_OTHER_SETTINGS):
             for f in sorted(folder.glob(name)) if any(c in name for c in "*?[") else [folder / name]:
                 if f.is_file() and f.name not in added:

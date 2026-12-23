@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks the built plugins and the SH3 loader (dinput8.dll) before anything ships:
+# Checks the built plugins and the SH3 and SH4 loader (dinput8.dll) before anything ships:
 #   - each .asi is a 32-bit PE
 #   - each exports what its loader calls (SH2EE calls InitializeASI; a file
 #     without it loads and then silently never starts)
@@ -40,6 +40,7 @@ required_exports() {
     case "$1" in
         sh2_ots.asi) printf '%s\n' "InitializeASI" ;;
         sh3_linux.asi) printf '%s\n' "InitializeASI" ;;
+        sh4_linux.asi) printf '%s\n' "InitializeASI" ;;
         dinput8.dll) printf '%s\n' "DirectInput8Create DllCanUnloadNow DllGetClassObject" ;;
         *) printf '%s\n' "" ;;
     esac

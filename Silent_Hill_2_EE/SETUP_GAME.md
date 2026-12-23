@@ -6,7 +6,7 @@ This gets Silent Hill 2 with the Enhanced Edition project (SH2EE) and our over-t
 
 Nothing here ships or downloads the game. `sh2_linux.sh` gets your own copy in one of three ways:
 
-- **Copied into a bottle:** `-g` points at the folder holding your `sh2pc.exe`. The script makes the bottle if it does not exist and copies that folder into it.
+- **Copied into a bottle:** `-g` points at the folder holding your `sh2pc.exe`. The script makes the bottle if it does not exist and copies that folder into it. It copies once: run it again and it uses the copy in the bottle, so the saves you made since stay.
 - **Already in a bottle:** you installed the game into a bottle yourself. Leave out `-g` and name the bottle with `-b` (or point `-c` at its `drive_c`); the script finds `sh2pc.exe` inside it. With no game in the bottle and no `-g`, it asks for the folder and copies it in.
 - **In place, for Steam and Proton:** `-p -g` uses the folder where it is and copies nothing.
 

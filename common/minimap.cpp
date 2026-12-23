@@ -15,6 +15,7 @@ namespace minimap
     {
         constexpr float Pi = 3.14159265358979f;
         constexpr int RimSides = 64;
+        constexpr float FadeFrom = 0.8f;                // of the radius: from here to the rim things fade out
         constexpr uint32_t FileMagic = 0x4D4D4853;     // "SHMM"
         constexpr uint32_t FileVersion = 1;
 
@@ -82,53 +83,8 @@ namespace minimap
             // A convex polygon in screen space, clipped to the disc, faded at the rim
             void polygon(const Point* points, int count, int r, int g, int b, float alpha)
             {
-                bool inside = true;
-                bool anyNear = false;
-                for (int i = 0; i < count; ++i)
-                {
-                    const float d = distance(points[i].x, points[i].y);
-                    inside = inside && d <= inner_;
-                    anyNear = anyNear || d <= r_;
-                }
-                if (!anyNear && !touches(points, count))
-                    return;
-                if (inside)
-                {
-                    fan(points, count, r, g, b, alpha);
-                    return;
-                }
-                // Sutherland-Hodgman against the rim
-                Point a[32], bb[32];
-                int n = std::min(count, 32);
-                std::copy(points, points + n, a);
-                Point* in = a;
-                Point* out = bb;
-                for (int e = 0; e < RimSides && n > 0; ++e)
-                {
-                    const Point& p0 = rim_[e];
-                    const Point& p1 = rim_[(e + 1) % RimSides];
-                    // Inside is the side the centre is on
-                    auto side = [&](const Point& p) { return (p1.x - p0.x) * (p.y - p0.y) - (p1.y - p0.y) * (p.x - p0.x); };
-                    const float centreSide = side({ cx_, cy_, 0 });
-                    int m = 0;
-                    for (int i = 0; i < n && m < 30; ++i)
-                    {
-                        const Point& s = in[i];
-                        const Point& t = in[(i + 1) % n];
-                        const float ds = side(s) * centreSide, dt = side(t) * centreSide;
-                        if (ds >= 0)
-                            out[m++] = s;
-                        if ((ds >= 0) != (dt >= 0))
-                        {
-                            const float k = ds / (ds - dt);
-                            out[m++] = { s.x + (t.x - s.x) * k, s.y + (t.y - s.y) * k, s.a + (t.a - s.a) * k };
-                        }
-                    }
-                    n = m;
-                    std::swap(in, out);
-                }
-                if (n >= 3)
-                    fan(in, n, r, g, b, alpha);
+                for (int i = 1; i + 1 < count; ++i)
+                    piece(points[0], points[i], points[i + 1], r, g, b, alpha, 0);
             }
 
             // A line of the given width
@@ -156,21 +112,103 @@ namespace minimap
         private:
             float distance(float x, float y) const { return std::sqrt((x - cx_) * (x - cx_) + (y - cy_) * (y - cy_)); }
 
-            // An edge passing through the disc with both ends outside it
-            bool touches(const Point* p, int n) const
+            // One triangle. The fade is only worked out at corners, so a long piece
+            // reaching the fading part is halved until its corners sit close enough
+            // together: whole, it would take its fade from corners on or past the
+            // rim and disappear, however much of it runs through the middle
+            void piece(const Point& p0, const Point& p1, const Point& p2, int r, int g, int b, float alpha, int depth)
             {
-                for (int i = 0; i < n; ++i)
+                const Point t[3] = { p0, p1, p2 };
+                if (!reaches_disc(t))
+                    return;
+                float farthest = 0.0f, longest = 0.0f;
+                int edge = 0;
+                for (int i = 0; i < 3; ++i)
                 {
-                    const Point& a = p[i];
-                    const Point& b = p[(i + 1) % n];
+                    const Point& u = t[i];
+                    const Point& v = t[(i + 1) % 3];
+                    farthest = std::max(farthest, distance(u.x, u.y));
+                    const float dx = v.x - u.x, dy = v.y - u.y;
+                    const float length = std::sqrt(dx * dx + dy * dy);
+                    if (length > longest)
+                        longest = length, edge = i;
+                }
+                if (farthest <= r_ * FadeFrom)
+                {
+                    fan(t, 3, r, g, b, alpha);
+                    return;
+                }
+                if (longest > r_ * 0.2f && depth < 48)
+                {
+                    const Point& u = t[edge];
+                    const Point& v = t[(edge + 1) % 3];
+                    const Point& w = t[(edge + 2) % 3];
+                    const Point middle{ (u.x + v.x) * 0.5f, (u.y + v.y) * 0.5f, (u.a + v.a) * 0.5f };
+                    piece(u, middle, w, r, g, b, alpha, depth + 1);
+                    piece(middle, v, w, r, g, b, alpha, depth + 1);
+                    return;
+                }
+                if (farthest <= inner_)
+                    fan(t, 3, r, g, b, alpha);
+                else
+                    clip(t, r, g, b, alpha);
+            }
+
+            // Sutherland-Hodgman against the rim, for a piece small enough to cross only a few of its sides
+            void clip(const Point (&t)[3], int r, int g, int b, float alpha)
+            {
+                Point a[32], bb[32];
+                int n = 3;
+                std::copy(t, t + n, a);
+                Point* in = a;
+                Point* out = bb;
+                for (int e = 0; e < RimSides && n > 0; ++e)
+                {
+                    const Point& p0 = rim_[e];
+                    const Point& p1 = rim_[(e + 1) % RimSides];
+                    // Inside is the side the centre is on
+                    auto side = [&](const Point& p) { return (p1.x - p0.x) * (p.y - p0.y) - (p1.y - p0.y) * (p.x - p0.x); };
+                    const float centreSide = side({ cx_, cy_, 0 });
+                    int m = 0;
+                    for (int i = 0; i < n && m < 30; ++i)
+                    {
+                        const Point& s = in[i];
+                        const Point& q = in[(i + 1) % n];
+                        const float ds = side(s) * centreSide, dq = side(q) * centreSide;
+                        if (ds >= 0)
+                            out[m++] = s;
+                        if ((ds >= 0) != (dq >= 0))
+                        {
+                            const float k = ds / (ds - dq);
+                            out[m++] = { s.x + (q.x - s.x) * k, s.y + (q.y - s.y) * k, s.a + (q.a - s.a) * k };
+                        }
+                    }
+                    n = m;
+                    std::swap(in, out);
+                }
+                if (n >= 3)
+                    fan(in, n, r, g, b, alpha);
+            }
+
+            // An edge passing through the disc, or the whole disc inside the triangle
+            bool reaches_disc(const Point (&t)[3]) const
+            {
+                int positive = 0, negative = 0;
+                for (int i = 0; i < 3; ++i)
+                {
+                    const Point& a = t[i];
+                    const Point& b = t[(i + 1) % 3];
                     const float dx = b.x - a.x, dy = b.y - a.y;
                     const float len2 = dx * dx + dy * dy;
-                    float t = len2 > 0 ? ((cx_ - a.x) * dx + (cy_ - a.y) * dy) / len2 : 0.0f;
-                    t = std::clamp(t, 0.0f, 1.0f);
-                    if (distance(a.x + dx * t, a.y + dy * t) <= r_)
+                    float k = len2 > 0 ? ((cx_ - a.x) * dx + (cy_ - a.y) * dy) / len2 : 0.0f;
+                    k = std::clamp(k, 0.0f, 1.0f);
+                    if (distance(a.x + dx * k, a.y + dy * k) <= r_)
                         return true;
+                    const float side = dx * (cy_ - a.y) - dy * (cx_ - a.x);
+                    positive += side > 0;
+                    negative += side < 0;
                 }
-                return false;
+                return positive == 3 || negative == 3;
             }
 
             D3DCOLOR colour(int r, int g, int b, float alpha) const
@@ -179,11 +217,11 @@ namespace minimap
                 return D3DCOLOR_ARGB(a, r, g, b);
             }
 
-            // Fades to nothing over the outer fifth of the disc
+            // Fades to nothing from FadeFrom to the rim
             float fade(const Point& p) const
             {
                 const float d = distance(p.x, p.y);
-                return std::clamp((r_ - d) / (r_ * 0.2f), 0.0f, 1.0f);
+                return std::clamp((r_ - d) / (r_ * (1.0f - FadeFrom)), 0.0f, 1.0f);
             }
 
             void fan(const Point* p, int n, int r, int g, int b, float alpha)
@@ -488,7 +526,10 @@ namespace minimap
             {
                 if (std::fabs(f.height - feet) > 0.6f)
                     continue;
-                if (!near_enough(f.x[0], f.z[0]) && !near_enough(f.x[1], f.z[1]) && !near_enough(f.x[2], f.z[2]))
+                // By its bounds, not its corners: a street's floor can be far bigger than the map
+                const auto [xMin, xMax] = std::minmax({ f.x[0], f.x[1], f.x[2] });
+                const auto [zMin, zMax] = std::minmax({ f.z[0], f.z[1], f.z[2] });
+                if (xMin > view.x + reach || xMax < view.x - reach || zMin > view.z + reach || zMax < view.z - reach)
                     continue;
                 const Point tri[3] = { to_screen(f.x[0], f.z[0]), to_screen(f.x[1], f.z[1]), to_screen(f.x[2], f.z[2]) };
                 b.polygon(tri, 3, 120, 118, 112, 0.35f * opacity);

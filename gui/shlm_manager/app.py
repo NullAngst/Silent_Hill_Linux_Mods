@@ -135,13 +135,13 @@ class MainWindow(QMainWindow):
             if answer != QMessageBox.StandardButton.Yes:
                 event.ignore()
                 return
-            for t in self.game_tabs:
-                t.runner.stop()
         if any(t.settings_page.has_changes() for t in self.game_tabs):
             answer = QMessageBox.question(self, "Unsaved settings", "Some settings are not saved. Quit anyway?")
             if answer != QMessageBox.StandardButton.Yes:
                 event.ignore()
                 return
+        for t in self.game_tabs:
+            t.shut_down()
         self.store.setValue("geometry", self.saveGeometry())
         event.accept()
 

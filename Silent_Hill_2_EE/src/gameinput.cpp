@@ -168,6 +168,8 @@ namespace sh2::gameinput
             if (FAILED(result) || !out || !*out)
                 return result;
             IDirectInputDevice8A* device = *out;
+            // A new device can get a released one's address; forget what was there
+            std::erase_if(devices, [device](const Device& d) { return d.device == device; });
             DIDEVICEINSTANCEA info{};
             info.dwSize = sizeof(info);
             if (FAILED(device->GetDeviceInfo(&info)))

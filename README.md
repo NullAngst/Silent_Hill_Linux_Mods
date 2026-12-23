@@ -59,7 +59,7 @@ Everything cross-compiles on Linux. No Windows machine or Visual Studio is neede
 3. `cmake --build build`
 4. `bash tools/check_exports.sh build` to confirm each plugin exports what its loader calls and imports nothing Wine handles badly.
 
-The plugins land in `build/`, for example `build/Silent_Hill_3/sh3_linux.asi`. MinHook, minimp3 and stb are fetched from their default branches at configure time, so the first configure needs internet. [maintenance.md](maintenance.md) has the regular checks, [changes.md](changes.md) the history.
+The plugins land in `build/`, for example `build/Silent_Hill_3/sh3_linux.asi`. MinHook, minimp3 and stb are fetched from their default branches at configure time, so the first configure needs internet. [maintenance.md](maintenance.md) has the regular checks, [CHANGELOG.md](CHANGELOG.md) the history.
 
 ### Making a release
 
