@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 from shlm_manager.games import Game
@@ -35,8 +36,8 @@ OTHER_ROOTS = (
 SKIP = {"windows", "users", "programdata", "proton_dist", "dxvk", "shadercache", "compatdata", "temp"}
 
 
-def _walk(root: Path, game: Game, depth: int, found: list[Path]) -> None:
-    if depth < 0:
+def _walk(root: Path, game: Game, depth: int, found: list[Path], stop: Callable[[], bool]) -> None:
+    if depth < 0 or stop():
         return
     try:
         entries = list(os.scandir(root))
@@ -48,7 +49,7 @@ def _walk(root: Path, game: Game, depth: int, found: list[Path]) -> None:
         return
     for e in entries:
         if e.is_dir(follow_symlinks=False) and e.name.lower() not in SKIP and not e.name.startswith("."):
-            _walk(Path(e.path), game, depth - 1, found)
+            _walk(Path(e.path), game, depth - 1, found, stop)
 
 
 def _steam_libraries() -> list[Path]:
@@ -87,8 +88,8 @@ def _heroic_paths() -> list[Path]:
     return paths
 
 
-def find(game: Game) -> list[Path]:
-    """Every folder holding this game that the usual places have, without repeats."""
+def find(game: Game, stop: Callable[[], bool] = lambda: False) -> list[Path]:
+    """Every folder holding this game that the usual places have, without repeats. stop() ends it early."""
     found: list[Path] = []
     for root in BOTTLES_ROOTS:
         try:
@@ -96,13 +97,13 @@ def find(game: Game) -> list[Path]:
         except OSError:
             continue
         for bottle in bottles:
-            _walk(bottle / "drive_c", game, 5, found)
+            _walk(bottle / "drive_c", game, 5, found, stop)
     for path in _heroic_paths():
-        _walk(path, game, 1, found)
+        _walk(path, game, 1, found, stop)
     for library in _steam_libraries():
-        _walk(library, game, 2, found)
+        _walk(library, game, 2, found, stop)
     for root in OTHER_ROOTS:
-        _walk(root, game, 4, found)
+        _walk(root, game, 4, found, stop)
     unique: list[Path] = []
     for p in found:
         try:

@@ -7,8 +7,11 @@ anything that should not be the default.
 
 from __future__ import annotations
 
+import codecs
+import os
 import re
 import shutil
+import signal
 from pathlib import Path
 
 from PyQt6.QtCore import QObject, QProcess, QProcessEnvironment, pyqtSignal
@@ -34,7 +37,10 @@ class Runner(QObject):
     def __init__(self, parent: QObject | None = None):
         super().__init__(parent)
         self.process: QProcess | None = None
+        self.stopped = False        # the last command was ended by stop()
+        self._own_group = False
         self._partial = ""
+        self._decoder = codecs.getincrementaldecoder("utf-8")("replace")
 
     def running(self) -> bool:
         return self.process is not None and self.process.state() != QProcess.ProcessState.NotRunning
@@ -43,6 +49,8 @@ class Runner(QObject):
         if self.running():
             raise RuntimeError("already running")
         self._partial = ""
+        self._decoder.reset()
+        self.stopped = False
         p = QProcess(self)
         p.setProcessEnvironment(environment())
         p.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
@@ -51,27 +59,45 @@ class Runner(QObject):
         p.readyReadStandardOutput.connect(self._read)
         p.finished.connect(self._done)
         p.errorOccurred.connect(self._error)
+        # A session of its own, so stop() reaches what the script started too (Qt 6.7 and newer)
+        flag = getattr(getattr(QProcess, "UnixProcessFlag", None), "CreateNewSession", None)
+        self._own_group = flag is not None
+        if self._own_group:
+            p.setUnixProcessParameters(flag)
         self.process = p
         p.start(program, args)
         p.closeWriteChannel()
 
     def stop(self) -> None:
         if self.running():
-            self.process.terminate()
+            self.stopped = True
+            self._signal(signal.SIGTERM)
             if not self.process.waitForFinished(3000):
-                self.process.kill()
+                self._signal(signal.SIGKILL)
+
+    def _signal(self, number: signal.Signals) -> None:
+        """To the script and what it runs: a copy or a download must not go on after Stop."""
+        pid = self.process.processId()
+        if self._own_group and pid:
+            try:
+                os.killpg(pid, number)
+                return
+            except OSError:
+                pass
+        self.process.terminate() if number == signal.SIGTERM else self.process.kill()
 
     def _read(self) -> None:
-        data = bytes(self.process.readAllStandardOutput()).decode("utf-8", errors="replace")
-        text = _ANSI.sub("", self._partial + data).replace("\r\n", "\n")
-        *lines, self._partial = re.split(r"[\n\r]", text)
+        # Output comes in pieces: one can end inside a character, or between \r and \n
+        data = self._decoder.decode(bytes(self.process.readAllStandardOutput()))
+        text = _ANSI.sub("", self._partial + data)
+        *lines, self._partial = re.split(r"\r\n|\n|\r(?!\Z)", text)
         for l in lines:
             self.line.emit(l)
 
     def _done(self, code: int, status: QProcess.ExitStatus) -> None:
-        if self._partial:
-            self.line.emit(_ANSI.sub("", self._partial))
-            self._partial = ""
+        if self._partial.strip():
+            self.line.emit(_ANSI.sub("", self._partial).rstrip("\r"))
+        self._partial = ""
         self.finished.emit(code if status == QProcess.ExitStatus.NormalExit else -1)
 
     def _error(self, error: QProcess.ProcessError) -> None:

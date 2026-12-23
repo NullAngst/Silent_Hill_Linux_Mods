@@ -6,10 +6,10 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from PyQt6.QtCore import QSettings, QStandardPaths, Qt, QThread, pyqtSignal
+from PyQt6.QtCore import QSettings, QStandardPaths, Qt, QThread, QTimer, pyqtSignal
 from PyQt6.QtGui import QPixmap
 from PyQt6.QtWidgets import (
-    QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
+    QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
     QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit, QPushButton, QRadioButton, QSizePolicy, QTabWidget, QVBoxLayout, QWidget,
 )
 
@@ -37,7 +37,7 @@ class FindThread(QThread):
         self.game = game
 
     def run(self) -> None:
-        self.found.emit([str(p) for p in finder.find(self.game)])
+        self.found.emit([str(p) for p in finder.find(self.game, self.isInterruptionRequested)])
 
 
 class InstallDialog(QDialog):
@@ -219,8 +219,14 @@ class GameTab(QWidget):
         self.path = QComboBox()
         self.path.setEditable(True)
         self.path.lineEdit().setPlaceholderText(f"The folder holding {game.exe_names[0]}")
-        self.path.lineEdit().editingFinished.connect(lambda: self.set_folder(self.path.currentText()))
-        self.path.activated.connect(lambda _i: self.set_folder(self.path.currentText()))
+        # A moment later, not at once: this signal also comes from a click elsewhere,
+        # and a new folder replaces the settings form that click may be going to
+        self.path_entered = QTimer(self)
+        self.path_entered.setSingleShot(True)
+        self.path_entered.setInterval(0)
+        self.path_entered.timeout.connect(self._path_entered)
+        self.path.lineEdit().editingFinished.connect(self.path_entered.start)
+        self.path.activated.connect(lambda _i: self.path_entered.start())
         grid.addWidget(self.path, 1, 0, 1, 2)
         browse = QPushButton("Browse")
         browse.clicked.connect(self.browse)
@@ -324,8 +330,33 @@ class GameTab(QWidget):
     def browse(self) -> None:
         start = str(self.folder or Path.home())
         chosen = QFileDialog.getExistingDirectory(self, f"The folder holding {self.game.exe_names[0]}", start)
-        if chosen:
+        if chosen and self.settle_changes():
             self.set_folder(chosen)
+
+    def _path_entered(self) -> None:
+        """The path box was confirmed or left."""
+        if QApplication.activeModalWidget():
+            return
+        text = self.path.currentText().strip()
+        if (Path(text).expanduser() if text else None) == self.folder:
+            return
+        if self.settle_changes():
+            self.set_folder(text)
+        else:
+            self.path.setEditText(str(self.folder) if self.folder else "")
+
+    def settle_changes(self) -> bool:
+        """Saves or drops unsaved settings, whichever the answer is. False: cancelled, or they could not be saved."""
+        if not self.settings_page.has_changes():
+            return True
+        answer = QMessageBox.question(self, "Unsaved settings", "Save the settings you changed first?",
+                                      QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard | QMessageBox.StandardButton.Cancel)
+        if answer == QMessageBox.StandardButton.Save:
+            return self.settings_page.save()
+        if answer == QMessageBox.StandardButton.Discard:
+            self.settings_page.revert()
+            return True
+        return False
 
     def find(self, quiet: bool = False) -> None:
         if self.find_thread and self.find_thread.isRunning():
@@ -365,7 +396,13 @@ class GameTab(QWidget):
             self.status.style().polish(self.status)
             path = None
         if path is None and folder:
+            # Nothing of the last folder may stay in reach: its settings and backups would act on no folder
             self.folder = None
+            self.where.setText("")
+            self.settings_page.set_folder(None)
+            self.refresh_debug()
+            if self.backups_page:
+                self.backups_page.set_folder(None)
             self._sync()
             return
         self.folder = path
@@ -466,13 +503,8 @@ class GameTab(QWidget):
     def run_script(self, script: str, args: list[str], what: str, after=None) -> bool:
         if self.runner.running():
             return False
-        if self.settings_page.has_changes():
-            answer = QMessageBox.question(self, "Unsaved settings", "Save the settings you changed first?",
-                                          QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard | QMessageBox.StandardButton.Cancel)
-            if answer == QMessageBox.StandardButton.Cancel:
-                return False
-            if answer == QMessageBox.StandardButton.Save:
-                self.settings_page.save()
+        if not self.settle_changes():
+            return False
         self.pages.setCurrentWidget(self.output)
         self.output.appendPlainText(f"\n==== {what}: {datetime.now():%Y-%m-%d %H:%M:%S}")
         self.output.appendPlainText("$ bash " + " ".join([Path(script).name, *[f'"{a}"' if " " in a else a for a in args]]))
@@ -493,13 +525,14 @@ class GameTab(QWidget):
             self.script_game = m.group(1).strip()
 
     def _finished(self, code: int) -> None:
-        self.output.appendPlainText(f"==== finished ({'done' if code == 0 else f'exit code {code}'})")
-        self.status_message.emit("Done" if code == 0 else f"The script stopped with exit code {code}; see Output")
+        stopped = self.runner.stopped
+        self.output.appendPlainText("==== stopped" if stopped else f"==== finished ({'done' if code == 0 else f'exit code {code}'})")
+        self.status_message.emit("Stopped" if stopped else "Done" if code == 0 else f"The script stopped with exit code {code}; see Output")
         after, self.after_run = self.after_run, None
         if after:
             after(code)
         self.set_folder(str(self.folder) if self.folder else None)
-        if code != 0:
+        if code != 0 and not stopped:
             QMessageBox.warning(self, "Something went wrong", "The script did not finish. Its last lines in Output say why.")
 
     def install(self) -> None:
@@ -627,3 +660,10 @@ class GameTab(QWidget):
 
     def busy(self) -> bool:
         return self.runner.running()
+
+    def shut_down(self) -> None:
+        """Before the window goes: a thread or script still running would take the app down with it."""
+        self.runner.stop()
+        if self.find_thread:
+            self.find_thread.requestInterruption()
+            self.find_thread.wait()

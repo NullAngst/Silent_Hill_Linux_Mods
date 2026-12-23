@@ -40,7 +40,10 @@ def _split_rest(rest: str) -> tuple[str, str, str]:
 
 class IniFile:
     def __init__(self, text: str = ""):
-        self.lines: list[str] = text.splitlines()
+        # Not splitlines(): it also breaks on characters like U+2028, which are not line ends in an ini
+        self.lines: list[str] = re.split(r"\r\n|\n|\r", text)
+        if not self.lines[-1]:
+            self.lines.pop()
         self.newline_at_end = text.endswith("\n") or not text
         self.eol = "\r\n" if "\r\n" in text else "\n"
         self.entries: list[Entry] = []
@@ -48,7 +51,9 @@ class IniFile:
 
     @classmethod
     def load(cls, path: Path) -> "IniFile":
-        return cls(path.read_text(encoding="utf-8", errors="replace"))
+        # Bytes, since read_text() turns \r\n into \n; and whatever is not UTF-8
+        # (an old editor's accented comment) goes back out as it came in
+        return cls(path.read_bytes().decode("utf-8", errors="surrogateescape"))
 
     def _parse(self) -> None:
         self.entries.clear()
@@ -149,7 +154,7 @@ class IniFile:
     def save(self, path: Path) -> None:
         """Written to a temporary file first, so a crash never leaves half a file."""
         temp = path.with_name(path.name + ".shlm_tmp")
-        temp.write_bytes(self.text().encode("utf-8"))
+        temp.write_bytes(self.text().encode("utf-8", errors="surrogateescape"))
         temp.replace(path)
 
     def line_of(self, section: str, key: str) -> str | None:

@@ -37,6 +37,8 @@ class FieldWidget:
         elif f.kind in ("choice", "key"):
             self.widget = QComboBox()
             self.widget.setEditable(f.editable)
+            # Enter must not add the typed text to the list: that entry would have no value behind it
+            self.widget.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
             for value, text in f.choices:
                 self.widget.addItem(text, value)
             self.widget.currentIndexChanged.connect(changed)
@@ -93,7 +95,7 @@ class FieldWidget:
         if f.kind in ("choice", "key"):
             if f.editable:
                 text = w.currentText().strip()
-                index = w.findText(text)
+                index = w.findText(text, Qt.MatchFlag.MatchFixedString)     # whole text, any case
                 return str(w.itemData(index)) if index >= 0 else text
             return str(w.currentData())
         return w.text().strip()
@@ -139,7 +141,18 @@ class SettingsPage(QWidget):
     def ini_path(self) -> Path | None:
         return self.folder / self.game.ini_path if self.folder else None
 
+    def _show(self, page: QWidget) -> None:
+        """Swaps the form. The old one goes once its events are done: one of its boxes may be taking a click right now."""
+        old = self.scroll.takeWidget()
+        if old:
+            old.setParent(self)
+            old.hide()
+            old.deleteLater()
+        self.scroll.setWidget(page)
+
     def set_folder(self, folder: Path | None) -> None:
+        # Read again for the same game (after a script ran): edits not saved yet stay
+        pending = self.changes() if folder and folder == self.folder else {}
         self.folder = folder
         path = self.ini_path()
         if not path or not path.is_file():
@@ -151,8 +164,7 @@ class SettingsPage(QWidget):
             message.setObjectName("muted")
             message.setWordWrap(True)
             message.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            self.scroll.takeWidget()
-            self.scroll.setWidget(message)
+            self._show(message)
             self.controls = []
             for b in (self.reset_button, self.revert_button, self.text_button, self.save_button):
                 b.setEnabled(False)
@@ -164,6 +176,10 @@ class SettingsPage(QWidget):
         self.where.setText(str(path))
         self.build()
         self.revert()
+        for c in self.controls:
+            if c.field.name in pending:
+                c.set(pending[c.field.name])
+        self.mark_changed()
 
     def build(self) -> None:
         fields = build_fields(self.defaults, resource(self.game.schema))
@@ -204,15 +220,20 @@ class SettingsPage(QWidget):
             label.setToolTip(f"{f.section} / {f.key}")
             form.addRow(label, cell)
         layout.addStretch(1)
-        self.scroll.takeWidget()
-        self.scroll.setWidget(page)
+        self._show(page)
 
     def current(self, f: Field) -> str:
         value = self.ini.get(f.section, f.key)
         return f.default if value is None else value
 
+    def changes(self) -> dict[str, str]:
+        """What the form holds that the file does not, by field name."""
+        if not self.ini:
+            return {}
+        return {c.field.name: c.get() for c in self.controls if c.get() != c.field.normalise(self.current(c.field))}
+
     def mark_changed(self, *_args) -> None:
-        changed = any(c.get() != c.field.normalise(self.current(c.field)) for c in self.controls)
+        changed = bool(self.changes())
         self.save_button.setEnabled(changed)
         self.revert_button.setEnabled(changed)
 
@@ -228,9 +249,10 @@ class SettingsPage(QWidget):
             c.set(c.field.default)
         self.mark_changed()
 
-    def save(self) -> None:
+    def save(self) -> bool:
+        """False when the file could not be written."""
         if not self.ini:
-            return
+            return True
         path = self.ini_path()
         try:
             current = IniFile.load(path)     # edits made in a text editor meanwhile are kept
@@ -245,10 +267,11 @@ class SettingsPage(QWidget):
             current.save(path)
         except (OSError, ValueError) as error:
             QMessageBox.warning(self, "Not saved", f"The settings could not be written:\n{error}")
-            return
+            return False
         self.ini = current
         self.mark_changed()
         self.saved.emit()
+        return True
 
     def apply_external(self, section: str, key: str, value: str) -> None:
         """A value written to the file from elsewhere (the Debug logging box): shown here without touching other edits."""

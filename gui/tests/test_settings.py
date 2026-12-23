@@ -5,6 +5,7 @@
 Plain asserts, no test framework. The build workflow runs it.
 """
 
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -66,6 +67,15 @@ crlf.set("A", "B", "0")
 check(crlf.text() == "[A]\r\nB = 0 ; x\r\n", "Windows line endings kept")
 
 with tempfile.TemporaryDirectory() as d:
+    # Through a real file: Windows line endings, and a comment an old editor saved in its own encoding
+    path = Path(d) / "windows.ini"
+    path.write_bytes(b"[A]\r\nB = 1 ; caf\xe9\r\nC = 2\r\n")
+    ini_bytes = IniFile.load(path)
+    ini_bytes.set("A", "B", "0")
+    ini_bytes.save(path)
+    check(path.read_bytes() == b"[A]\r\nB = 0 ; caf\xe9\r\nC = 2\r\n", "loaded and saved: only the value changes, byte for byte")
+
+with tempfile.TemporaryDirectory() as d:
     path = Path(d) / "x.ini"
     ini.save(path)
     check(IniFile.load(path).get("Minimap", "Size") == "Large" and not list(Path(d).glob("*.shlm_tmp")), "saved, no temporary file left")
@@ -95,6 +105,26 @@ for ini_rel, schema_rel in (("Silent_Hill_2_EE/sh2_ots.ini", "sh2"), ("Silent_Hi
     out_of_range = [f.name for f in fields if f.kind in ("int", "float") and not (f.minimum <= float(f.default) <= f.maximum)]
     check(not out_of_range, f"{ini_rel}: every default is inside its range" + (f" (not: {', '.join(out_of_range)})" if out_of_range else ""))
 
+# The form offers nothing the plugins would change: every number and choice is
+# inside the range the plugin's config.cpp gives that key
+import re  # noqa: E402
+
+_READ = re.compile(r'ini\.(?:number|integer)\(L"(\w+)", L"(\w+)", [\w.]+, (-?[\d.]+)f?, (-?[\d.]+)f?\)')
+for config_rel, ini_rel, schema_rel in (("Silent_Hill_2_EE/src/config.cpp", "Silent_Hill_2_EE/sh2_ots.ini", "sh2"),
+                                        ("Silent_Hill_3/src/config.cpp", "Silent_Hill_3/sh3_linux.ini", "sh3"),
+                                        ("Silent_Hill_4/src/config.cpp", "Silent_Hill_4/sh4_linux.ini", "sh4")):
+    ranges = {f"{s}.{k}": (float(low), float(high)) for s, k, low, high in _READ.findall((ROOT / config_rel).read_text())}
+    check(len(ranges) > 10, f"{config_rel}: ranges found")
+    outside = []
+    for f in build_fields(IniFile.load(ROOT / ini_rel), ROOT / "gui/shlm_manager/schema" / f"{schema_rel}.json"):
+        if f.name not in ranges:
+            continue
+        low, high = ranges[f.name]
+        offered = [f.minimum, f.maximum] if f.kind in ("int", "float") else [float(c) for c, _ in f.choices]
+        if any(v < low or v > high for v in offered):
+            outside.append(f"{f.name} (the plugin takes {low:g} to {high:g})")
+    check(not outside, f"{schema_rel}: the form offers only what the plugin takes" + (f" (not: {', '.join(outside)})" if outside else ""))
+
 size = next(f for f in build_fields(IniFile.load(ROOT / "Silent_Hill_3/sh3_linux.ini"), ROOT / "gui/shlm_manager/schema/sh3.json")
             if f.name == "Minimap.Size")
 check(size.normalise("small") == "Small", "choices ignore case, as the plugin does")
@@ -121,6 +151,10 @@ with tempfile.TemporaryDirectory() as d:
     names = zipfile.ZipFile(zipped).namelist()
     check(zipped.name.startswith("sh2-v1.5.0-") and {"sh2_ots.log", "sh2_ots.ini", "summary.txt"} <= set(names),
           "the zip holds the log, the settings and a summary")
+
+    old_file = game / "sh2_ots.log"
+    os.utime(old_file, (0, 0))      # a date zip files cannot hold, as copies from some discs have
+    check(report.make(sh2, game, "v1.5.0", game / "out2").is_file(), "a file dated 1970 does not stop the zip")
 
 print("all passed" if not failures else f"{failures} FAILED")
 sys.exit(1 if failures else 0)
