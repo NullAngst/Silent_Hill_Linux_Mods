@@ -30,6 +30,7 @@
 #include <vector>
 
 #include "display.hpp"
+#include "foreground.hpp"
 #include "log.hpp"
 #include "minimap.hpp"
 #include "pattern.hpp"
@@ -55,7 +56,7 @@ namespace sh4
 
         bool shown = true;
         bool keyWasDown = false;
-        const uint8_t* lastFile = nullptr;
+        uint64_t loaded = 0;                // what loaded_signature() said last frame
         double fileSince = 0.0;
         bool scanned = false;
         double playSince = -1.0;
@@ -106,6 +107,28 @@ namespace sh4
                     mix(root + 0x20 + offset, 256);
             }
             return static_cast<int>(h & 0x7FFFFFFF);
+        }
+
+        // Which file is in place: where it is and how it and its box tree start.
+        // The next room's file can land on the last one's address, so the
+        // address alone does not tell them apart. 0 = no file.
+        uint64_t loaded_signature(const uint8_t* file, const uint8_t* root)
+        {
+            if (!file)
+                return 0;
+            uint64_t h = 0xCBF29CE484222325ull;
+            auto mix = [&](const void* p, size_t n)
+            {
+                for (size_t i = 0; i < n; ++i)
+                    h = (h ^ static_cast<const uint8_t*>(p)[i]) * 0x100000001B3ull;
+            };
+            mix(&file, sizeof(file));
+            mix(&root, sizeof(root));
+            if (readable(file, 16))
+                mix(file, 16);
+            if (root && readable(root, 0x28))
+                mix(root, 0x28);
+            return h;
         }
 
         // One polygon list: count polygons from list + offset. live = this frame only.
@@ -216,7 +239,7 @@ namespace sh4
         bool toggled()
         {
             const bool down = (GetAsyncKeyState(settings.minimapKey) & 0x8000) != 0;
-            const bool edge = down && !keyWasDown;
+            const bool edge = down && !keyWasDown && game_in_front();
             keyWasDown = down;
             return edge;
         }
@@ -243,9 +266,9 @@ namespace sh4
             }
 
             const uint8_t* file = *collisionFile;
-            if (file != lastFile)
+            if (const uint64_t signature = loaded_signature(file, *boxTree); signature != loaded)
             {
-                lastFile = file;
+                loaded = signature;
                 fileSince = t;
                 scanned = false;
                 logfile::debug_line("Minimap: collision file %p", static_cast<const void*>(file));

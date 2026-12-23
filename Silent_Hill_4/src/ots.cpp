@@ -298,7 +298,7 @@ namespace sh4
         }
         if (g.moveIntentFunction && !hook::create(g.moveIntentFunction, &move_intent, &realMoveIntent))
             logfile::line("Camera: aiming where the camera looks NOT HOOKED");
-        logfile::line("Camera: over the shoulder %s at start, %.1f m behind Henry; F2-style toggle key 0x%X, shoulder swap 0x%X",
+        logfile::line("Camera: over the shoulder %s at start, %.1f m behind Henry; toggle key 0x%X, shoulder swap 0x%X",
             enabled ? "on" : "off", s.distance, s.toggleKey, s.swapShoulderKey);
     }
 }

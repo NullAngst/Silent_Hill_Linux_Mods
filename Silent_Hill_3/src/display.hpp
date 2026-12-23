@@ -38,6 +38,9 @@ namespace sh3::display
     std::vector<std::function<void(IDirect3DDevice8*)>>& on_device_ready();
     std::vector<std::function<void()>>& on_present();
 
+    // Called once when the game starts waiting in the background
+    std::vector<std::function<void()>>& on_background_pause();
+
     // Drawn over the finished frame, inside a scene, before the gamma pass
     std::vector<std::function<void(IDirect3DDevice8*)>>& on_overlay();
 

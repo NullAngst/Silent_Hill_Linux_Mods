@@ -715,12 +715,22 @@ namespace sh3::display
 
         BOOL WINAPI peek_game_message(LPMSG message, HWND filter, UINT first, UINT last, UINT flags)
         {
+            static bool waiting = false;
             for (;;)
             {
                 if (realPeekMessage(message, filter, first, last, flags))
                     return TRUE;
                 if (!pauseInBackground || !state.window || !IsWindow(state.window) || GetForegroundWindow() == state.window)
+                {
+                    waiting = false;
                     return FALSE;
+                }
+                if (!waiting)
+                {
+                    waiting = true;
+                    for (auto& handler : on_background_pause())
+                        handler();
+                }
                 MsgWaitForMultipleObjectsEx(0, nullptr, 50, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
             }
         }
@@ -755,6 +765,12 @@ namespace sh3::display
     }
 
     std::vector<std::function<void()>>& on_present()
+    {
+        static std::vector<std::function<void()>> handlers;
+        return handlers;
+    }
+
+    std::vector<std::function<void()>>& on_background_pause()
     {
         static std::vector<std::function<void()>> handlers;
         return handlers;

@@ -33,6 +33,7 @@
 
 #include "addresses.hpp"
 #include "display.hpp"
+#include "foreground.hpp"
 #include "log.hpp"
 #include "minimap.hpp"
 #include "ots.hpp"
@@ -249,7 +250,7 @@ namespace sh2
         bool toggled()
         {
             const bool down = (GetAsyncKeyState(settings.minimapKey) & 0x8000) != 0;
-            const bool edge = down && !keyWasDown;
+            const bool edge = down && !keyWasDown && game_in_front();
             keyWasDown = down;
             return edge;
         }

@@ -27,6 +27,7 @@
 #include <unordered_set>
 
 #include "display.hpp"
+#include "foreground.hpp"
 #include "log.hpp"
 #include "minimap.hpp"
 #include "ots.hpp"
@@ -76,12 +77,14 @@ namespace sh3
             return double(t.QuadPart) / double(frequency.QuadPart);
         }
 
-        // Memory we may read: committed and not a guard page. One region is remembered.
+        // Memory we may read: committed and not a guard page. One region is
+        // remembered, for this frame only: the game frees rooms it leaves
+        uintptr_t regionStart = 0, regionEnd = 0;
+
         bool readable(const void* p, size_t size)
         {
-            static uintptr_t lo = 0, hi = 0;
             const uintptr_t a = reinterpret_cast<uintptr_t>(p);
-            if (a >= lo && a + size <= hi)
+            if (a >= regionStart && a + size <= regionEnd)
                 return true;
             MEMORY_BASIC_INFORMATION info;
             if (!p || !VirtualQuery(p, &info, sizeof(info)) || info.State != MEM_COMMIT)
@@ -89,9 +92,9 @@ namespace sh3
             const DWORD bad = PAGE_NOACCESS | PAGE_GUARD;
             if (info.Protect & bad)
                 return false;
-            lo = reinterpret_cast<uintptr_t>(info.BaseAddress);
-            hi = lo + info.RegionSize;
-            return a + size <= hi;
+            regionStart = reinterpret_cast<uintptr_t>(info.BaseAddress);
+            regionEnd = regionStart + info.RegionSize;
+            return a + size <= regionEnd;
         }
 
         int area_now()
@@ -232,13 +235,14 @@ namespace sh3
         bool toggled()
         {
             const bool down = (GetAsyncKeyState(settings.minimapKey) & 0x8000) != 0;
-            const bool edge = down && !keyWasDown;
+            const bool edge = down && !keyWasDown && game_in_front();
             keyWasDown = down;
             return edge;
         }
 
         void every_frame()
         {
+            regionStart = regionEnd = 0;
             if (toggled())
             {
                 shown = !shown;
@@ -401,7 +405,7 @@ namespace sh3
 
         display::on_present().push_back(&every_frame);
         display::on_overlay().push_back(&draw);
-        logfile::line("Minimap: on, %s, %.0f%% of the screen's height, %.0f m to the edge, %s; F5 shows and hides it", minimap::corner_name(style.corner),
+        logfile::line("Minimap: on, %s, %.0f%% of the screen's height, %.0f m to the edge, %s", minimap::corner_name(style.corner),
             style.size * 100.0f, style.range, s.minimapRemember ? "remembering rooms in sh3_linux_minimap.dat" : "not remembering rooms");
     }
 }

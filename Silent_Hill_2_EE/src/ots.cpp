@@ -223,6 +223,16 @@ namespace ots
             }
         }
 
+        // 3D (tank) controls while the camera runs. With Force2DControls the
+        // game's own setting is only replaced at the end of a frame, so on the
+        // first one it still says 3D
+        bool tank_controls()
+        {
+            if (settings.force2D && sh2::has(Id::ControlType))
+                return false;
+            return read<uint8_t>(Id::ControlType) == sh2::ControlRotational;
+        }
+
         void restore_game_camera()
         {
             if (fovHeld && can_hold_fov())
@@ -296,7 +306,7 @@ namespace ots
             const float cone = settings.turnWithCameraAngle * Pi / 180.0f;
             const float before = v.yaw - look.yaw;   // where the camera was before this frame's turn
             const bool behind = std::fabs(wrap_angle(before - s.yaw)) <= cone;
-            const bool tankControls = read<uint8_t>(Id::ControlType) == sh2::ControlRotational;
+            const bool tankControls = tank_controls();
 
             // Glued: James faces the camera's direction whenever the player has
             // control, standing or moving, so walking from against a wall or
@@ -621,7 +631,7 @@ namespace ots
             if (reorbitPending || room != lastActiveRoom)
             {
                 camera.reset();
-                const bool behind = settings.glueToCamera && read<uint8_t>(Id::ControlType) == sh2::ControlRotational;
+                const bool behind = settings.glueToCamera && tank_controls();
                 logfile::line("Camera starts %s%s", behind ? "behind James" : "from the game camera's view",
                     room != lastActiveRoom ? " (new room)" : "");
             }
@@ -653,7 +663,7 @@ namespace ots
             // Glued, the orbit starts behind James so he does not spin to face
             // the game camera's angle after every door. Otherwise it starts
             // where the game camera was looking, so the hand-off does not jump.
-            const bool startBehind = settings.glueToCamera && read<uint8_t>(Id::ControlType) == sh2::ControlRotational;
+            const bool startBehind = settings.glueToCamera && tank_controls();
             s.gameEye = read_vec3(Id::CameraPosY, -4);
             s.haveGameEye = sh2::has(Id::CameraPosY) && !startBehind;
             s.gameTarget = read_vec3(Id::CameraTarget, 0);

@@ -84,6 +84,9 @@ namespace sh4
         s.crashDump = ini.flag(L"Log", L"CrashDump", s.crashDump);
         s.checkSeconds = ini.integer(L"Log", L"CheckSeconds", s.checkSeconds, 0, 3600);
         s.debug = ini.flag(L"Log", L"Debug", s.debug);
+
+        for (const auto& p : ini.problems())
+            problems.push_back(p);
         return s;
     }
 }

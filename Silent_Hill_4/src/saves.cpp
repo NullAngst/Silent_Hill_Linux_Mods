@@ -65,7 +65,12 @@ namespace sh4
             if (find == INVALID_HANDLE_VALUE)
                 return;
             do
-                copies.emplace_back(found.cFileName);
+            {
+                // only <name>.<yyyymmdd-hhmmss>, not the copies of a longer name that starts the same
+                const std::string file = found.cFileName;
+                if (file.size() == name.size() + 16 && file.find('.', name.size() + 1) == std::string::npos)
+                    copies.push_back(file);
+            }
             while (FindNextFileA(find, &found));
             FindClose(find);
             std::sort(copies.begin(), copies.end());    // the date-time suffix sorts oldest first

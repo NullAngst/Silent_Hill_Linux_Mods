@@ -29,6 +29,7 @@
 #include "log.hpp"
 #include "pad.hpp"
 #include "pattern.hpp"
+#include "photo.hpp"
 #include "widescreen.hpp"
 
 // 512 x 512 alpha bytes of icons, built into the plugin
@@ -67,23 +68,41 @@ namespace sh3
             return send;
         }
 
+        float lastWeak = -1.0f, lastStrong = -1.0f;     // what the pad was last told; -1 = tell it again
+
+        void send_rumble(float weak, float strong)
+        {
+            if (SendVibration send = xidi_send())
+                send(-1, static_cast<unsigned short>(std::clamp(strong, 0.0f, 1.0f) * 65535.0f),
+                    static_cast<unsigned short>(std::clamp(weak, 0.0f, 1.0f) * 65535.0f));
+        }
+
+        // Nothing polls the pad while the game waits in the background, so
+        // whatever ran would go on. The first poll after it sets it again.
+        void rest_rumble()
+        {
+            if (lastWeak <= 0.0f && lastStrong <= 0.0f)
+                return;
+            send_rumble(0.0f, 0.0f);
+            lastWeak = lastStrong = -1.0f;
+        }
+
         void update_rumble()
         {
             if (!pads || !*pads)
                 return;
             const uint8_t* pad = *pads;
             auto slot = [&](int motor) { return pad + 0x124 + 16 * motor; };
-            const bool weakOn = slot(0)[14] && slot(0)[12];
-            const float strong = slot(1)[14] ? slot(1)[12] / 255.0f : 0.0f;
+            // Photo mode stops the game with its motor slots as they were: quiet until it closes
+            const bool quiet = photo_open();
+            const bool weakOn = !quiet && slot(0)[14] && slot(0)[12];
+            const float strong = !quiet && slot(1)[14] ? slot(1)[12] / 255.0f : 0.0f;
             const float weak = weakOn ? smallMotor : 0.0f;
-            static float lastWeak = -1.0f, lastStrong = -1.0f;
             if (weak == lastWeak && strong == lastStrong)
                 return;
             lastWeak = weak;
             lastStrong = strong;
-            if (SendVibration send = xidi_send())
-                send(-1, static_cast<unsigned short>(std::clamp(strong, 0.0f, 1.0f) * 65535.0f),
-                    static_cast<unsigned short>(std::clamp(weak, 0.0f, 1.0f) * 65535.0f));
+            send_rumble(weak, strong);
         }
 
         char __cdecl poll()
@@ -408,6 +427,10 @@ namespace sh3
         }
         pads = *reinterpret_cast<uint8_t***>(padRef + 6);
         if (!hook::create(pollFn, &poll, &realPoll))
+        {
             logfile::line("Rumble: NOT SET");
+            return;
+        }
+        display::on_background_pause().push_back(&rest_rumble);
     }
 }
