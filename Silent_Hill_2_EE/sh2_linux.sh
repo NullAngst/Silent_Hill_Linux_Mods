@@ -133,7 +133,7 @@ esac
 # ---- Commands ----
 
 missing=()
-for cmd in curl unzip find mktemp sed awk mv cp mkdir rm date tr sort cut dirname; do
+for cmd in curl unzip find mktemp sed awk mv cp mkdir rm date tr sort cut dirname basename cat ps sleep; do
     command -v "$cmd" >/dev/null 2>&1 || missing+=("$cmd")
 done
 [ "${#missing[@]}" -eq 0 ] || die "missing commands: ${missing[*]}"
@@ -270,6 +270,24 @@ else
 
     default_game="$drive_c/Program Files/Silent Hill 2"
     game=
+
+    # Copies the game into the bottle, once. Copying over a finished copy would
+    # put the original's old saves over the ones made since. The marker file
+    # tells a finished copy from one that was interrupted.
+    copy_game_in() {
+        local from=$1 marker=$default_game/.sh2_linux_copying
+        if [ -f "$default_game/sh2pc.exe" ] && [ ! -e "$marker" ]; then
+            step "Using the copy already in $default_game (delete that folder first to copy $from in again)"
+        else
+            step "Copying the game into $default_game"
+            mkdir -p -- "$default_game"
+            : >"$marker"
+            cp -R -- "$from/." "$default_game/" || die "copying the game failed"
+            rm -f -- "$marker"
+        fi
+        game=$default_game
+    }
+
     if [ -n "$game_src" ]; then
         game_src=$(expand_path "$game_src")
         [ -f "$game_src/sh2pc.exe" ] || die "$game_src has no sh2pc.exe"
@@ -281,10 +299,7 @@ else
                 ;;
             *)
                 { [ "$uninstall" -eq 1 ] || [ "$restore" -eq 1 ]; } && die "$game_src is not in the bottle ($drive_c); give the game folder inside it"
-                step "Copying the game into $default_game"
-                mkdir -p -- "$default_game"
-                cp -R -- "$game_src/." "$default_game/" || die "copying the game failed"
-                game=$default_game
+                copy_game_in "$game_src"
                 ;;
         esac
     else
@@ -366,6 +381,7 @@ if [ "$restore" -eq 1 ]; then
     case $answer in
         *[!0-9]*) die "not a number: $answer" ;;
     esac
+    answer=$((10#$answer))  # 08 is eight, not a bad octal number
     if [ "$answer" -lt 1 ] || [ "$answer" -gt "${#list[@]}" ]; then
         die "no backup number $answer"
     fi
@@ -437,7 +453,8 @@ run_setup_tool() {
         sleep 5
         local waited=0
         while [ "$waited" -lt 1800 ] &&
-            ps -eo args= 2>/dev/null | awk 'tolower($0) ~ /sh2eesetup\.exe/ && !/awk/ { found = 1 } END { exit !found }'; do
+            # not this script itself, whose -e names the same file
+            ps -eo args= 2>/dev/null | awk 'tolower($0) ~ /sh2eesetup\.exe/ && !/awk/ && !/sh2_linux\.sh/ { found = 1 } END { exit !found }'; do
             sleep 2
             waited=$((waited + 2))
         done
@@ -448,7 +465,8 @@ if [ -n "$local_setup" ] || ! find_ci d3d8.ini >/dev/null; then
     if [ -n "$local_setup" ]; then
         local_setup=$(expand_path "$local_setup")
         [ -f "$local_setup" ] || die "no such file: $local_setup"
-        cp -- "$local_setup" "$game/SH2EEsetup.exe"
+        # a second -e often names the copy the first run left in the game folder
+        [ "$local_setup" -ef "$game/SH2EEsetup.exe" ] || cp -- "$local_setup" "$game/SH2EEsetup.exe"
     else
         step "Downloading SH2EE's setup tool: $SETUP_URL"
         curl -fL --retry 3 -o "$game/SH2EEsetup.exe" "$SETUP_URL" ||
@@ -463,7 +481,7 @@ step "SH2EE: found $(basename -- "$ini")"
 # GNU-only; the line keeps its own ending (SH2EE writes CRLF)
 set_ini() {
     local key=$1 value=$2 tmp
-    tmp=$(mktemp "${TMPDIR:-/tmp}/sh2_linux_ini.XXXXXX")
+    tmp=$work/d3d8.ini
     if awk -v key="$key" -v value="$value" '
         BEGIN { k = tolower(key); found = 0 }
         {
@@ -496,19 +514,6 @@ fi
 
 # ---- The camera ----
 
-# Two camera mods fight; sh2cammod is moved aside, never deleted
-backup=$game/_sh2_linux_backup/$(date +%Y%m%d-%H%M%S)
-for f in "$game"/*; do
-    [ -e "$f" ] || continue
-    case $(basename -- "$f" | tr '[:upper:]' '[:lower:]') in
-        *cammod*)
-            mkdir -p -- "$backup"
-            mv -- "$f" "$backup/"
-            step "Moved $(basename -- "$f") (sh2cammod) aside into ${backup#"$game"/}"
-            ;;
-    esac
-done
-
 zip=$work/camera.zip
 if [ -n "$local_zip" ]; then
     local_zip=$(expand_path "$local_zip")
@@ -523,10 +528,26 @@ mkdir -p -- "$work/camera"
 unzip -q -o "$zip" -d "$work/camera" || die "the camera zip is damaged"
 [ -f "$work/camera/sh2_ots.asi" ] || die "the camera zip has no sh2_ots.asi"
 
+# Two camera mods fight; sh2cammod is moved aside, never deleted, and only once
+# ours is here to take its place
+backup=$game/_sh2_linux_backup/$(date +%Y%m%d-%H%M%S)
+for f in "$game"/*; do
+    [ -e "$f" ] || continue
+    case $(basename -- "$f" | tr '[:upper:]' '[:lower:]') in
+        *cammod*)
+            mkdir -p -- "$backup"
+            mv -- "$f" "$backup/"
+            step "Moved $(basename -- "$f") (sh2cammod) aside into ${backup#"$game"/}"
+            ;;
+    esac
+done
+
 placed=()
 for f in "${CAMERA_FILES[@]}"; do
     if [ "$f" = sh2_ots.ini ] && [ -f "$game/$f" ]; then
-        say "  kept your $f"
+        cp -- "$work/camera/$f" "$game/$f.new"
+        placed+=("$f.new")
+        say "  kept your $f; the newest example is $f.new (new settings show up there)"
     else
         cp -- "$work/camera/$f" "$game/$f"
     fi
@@ -565,21 +586,29 @@ if [ "$proton" -eq 0 ]; then
     fi
 fi
 
+# The release the download came from, for SHLM-Manager and sh2_update.sh
+version=local
+if [ -z "$local_zip" ]; then
+    version=$(curl -fsSL --max-time 20 "https://api.github.com/repos/NullAngst/Silent_Hill_Linux_Mods/releases/latest" 2>/dev/null |
+        sed -n 's/^[[:space:]]*"tag_name":[[:space:]]*"\([^"]*\)".*/\1/p' | awk 'NR == 1') || version=
+    version=${version:-latest}
+fi
+
+# What an earlier run placed and is still there, so -u finds it too
+earlier=()
+if [ -f "$manifest" ]; then
+    while IFS= read -r rel; do
+        [ -e "$game/$rel" ] && earlier+=("$rel")
+    done < <(sed -n 's/^file=//p' "$manifest")
+fi
+
 {
     printf '# Written by sh2_linux.sh. sh2_linux.sh -u reads it to remove the camera.\n'
     printf 'date=%s\n' "$(date '+%Y-%m-%d %H:%M:%S')"
     printf 'camera=%s\n' "${local_zip:-$CAMERA_URL}"
-    if [ -n "$local_zip" ]; then
-        printf 'version=local\n'
-    else
-        # the release the download came from, for SHLM-Manager and sh*_update.sh
-        printf 'version=%s\n' "$(curl -fsSL "https://api.github.com/repos/NullAngst/Silent_Hill_Linux_Mods/releases/latest" 2>/dev/null |
-            sed -n 's/^[[:space:]]*"tag_name":[[:space:]]*"\([^"]*\)".*/\1/p' | awk 'NR == 1 { print; found = 1 } END { if (!found) print "latest" }')"
-    fi
+    printf 'version=%s\n' "$version"
     printf 'mode=%s\n' "$([ "$proton" -eq 1 ] && printf 'proton' || printf 'bottles %s' "$bottle_name")"
-    for rel in "${placed[@]}"; do
-        printf 'file=%s\n' "$rel"
-    done
+    printf 'file=%s\n' "${placed[@]}" "${earlier[@]}" | sort -u
 } >"$manifest"
 
 # ---- Done ----

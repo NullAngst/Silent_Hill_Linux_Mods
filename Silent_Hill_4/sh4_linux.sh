@@ -162,7 +162,7 @@ esac
 # ---- 1. Commands ----
 
 missing=()
-for cmd in curl unzip find mktemp sed awk mv cp mkdir rm date; do
+for cmd in curl unzip find mktemp sed awk sort cut tr basename dirname mv cp mkdir rmdir rm date; do
     command -v "$cmd" >/dev/null 2>&1 || missing+=("$cmd")
 done
 if command -v sha256sum >/dev/null 2>&1; then
@@ -305,6 +305,23 @@ step "Bottle: \"$bottle_name\" ($drive_c)"
 default_game="$drive_c/Program Files/Silent Hill 4"
 game=
 
+# Copies the game into the bottle, once. Copying over a finished copy would put
+# the original's old saves over the ones made since. The marker file tells a
+# finished copy from one that was interrupted.
+copy_game_in() {
+    local from=$1 marker=$default_game/.sh4_linux_copying
+    if [ -f "$default_game/$EXE" ] && [ ! -e "$marker" ]; then
+        step "Using the copy already in $default_game (delete that folder first to copy $from in again)"
+    else
+        step "Copying the game into $default_game"
+        mkdir -p -- "$default_game"
+        : >"$marker"
+        cp -R -- "$from/." "$default_game/" || die "copying the game failed"
+        rm -f -- "$marker"
+    fi
+    game=$default_game
+}
+
 if [ -n "$game_src" ]; then
     game_src=$(expand_path "$game_src")
     [ -f "$game_src/$EXE" ] || die "$game_src has no $EXE"
@@ -319,10 +336,7 @@ if [ -n "$game_src" ]; then
             if [ "$uninstall" -eq 1 ] || [ "$restore" -eq 1 ]; then
                 die "$game_src is not in the bottle ($drive_c); give the game folder inside it"
             fi
-            step "Copying the game into $default_game"
-            mkdir -p -- "$default_game"
-            cp -R -- "$game_src/." "$default_game/" || die "copying the game failed"
-            game=$default_game
+            copy_game_in "$game_src"
             ;;
     esac
 else
@@ -351,12 +365,7 @@ else
         [ -f "$answer/$EXE" ] || die "$answer has no $EXE"
         case $answer in
             "$drive_c"/*) game=$answer ;;
-            *)
-                step "Copying the game into $default_game"
-                mkdir -p -- "$default_game"
-                cp -R -- "$answer/." "$default_game/" || die "copying the game failed"
-                game=$default_game
-                ;;
+            *) copy_game_in "$answer" ;;
         esac
     fi
 fi
@@ -417,6 +426,7 @@ if [ "$restore" -eq 1 ]; then
     case $answer in
         *[!0-9]*) die "not a number: $answer" ;;
     esac
+    answer=$((10#$answer))  # 08 is eight, not a bad octal number
     if [ "$answer" -lt 1 ] || [ "$answer" -gt "${#list[@]}" ]; then
         die "no backup number $answer"
     fi
@@ -465,25 +475,27 @@ if [ "$uninstall" -eq 1 ]; then
                 ;;
         esac
     done <"$manifest"
-    # Put back the oldest backup: the state before sh4_linux first ran, GOG's dinput8.dll included
+    # Put back the oldest backup that has something to put back: the state before
+    # sh4_linux first ran, GOG's dinput8.dll included. An earlier -u leaves its
+    # backup empty, so the first folder is not always the one.
     backup_root=$game/$BACKUP_NAME
     if [ -d "$backup_root" ]; then
-        oldest=
         for b in "$backup_root"/*/; do
+            b=${b%/}
             [ -d "$b" ] || continue
-            oldest=${b%/}
-            break
-        done
-        if [ -n "$oldest" ]; then
+            restored=0
             while IFS= read -r item; do
-                rel=${item#"$oldest"/}
+                rel=${item#"$b"/}
                 [ -e "$game/$rel" ] && continue
                 mkdir -p -- "$(dirname -- "$game/$rel")"
                 mv -- "$item" "$game/$rel"
+                restored=1
                 say "  restored $rel"
-            done < <(find "$oldest" -type f)
-            say "  the backup folder $backup_root stays; delete it once the game works the way you want"
-        fi
+            done < <(find "$b" -type f)
+            [ "$restored" -eq 1 ] && break
+        done
+        find "$backup_root" -depth -type d -exec rmdir {} \; 2>/dev/null || true
+        [ -d "$backup_root" ] && say "  the backup folder $backup_root stays; delete it once the game works the way you want"
     fi
     rm -f -- "$manifest"
     if [ "$proton" -eq 1 ]; then
@@ -512,13 +524,61 @@ for need in d3d8.dll dshow.dll; do
     [ -f "$game/$need" ] || warn "GOG's $need is not in the game folder; this patch expects the GOG release"
 done
 
-# ---- 8. Back up conflicts ----
+# ---- 8. Downloads ----
+
+zip=$work/SH4_Linux_Modernization.zip
+if [ -n "$local_zip" ]; then
+    local_zip=$(expand_path "$local_zip")
+    [ -f "$local_zip" ] || die "no such file: $local_zip"
+    cp -- "$local_zip" "$zip"
+    step "Patch: $local_zip"
+else
+    step "Downloading the patch: $PATCH_URL"
+    curl -fL --retry 3 -o "$zip" "$PATCH_URL" || die "download failed: $PATCH_URL"
+fi
+
+if [ -n "$local_xidi" ]; then
+    local_xidi=$(expand_path "$local_xidi")
+    [ -f "$local_xidi" ] || die "no such file: $local_xidi"
+    cp -- "$local_xidi" "$work/xidi.zip"
+    xidi_tag=local
+    xidi_url=$local_xidi
+    step "Xidi: $local_xidi"
+else
+    step "Downloading Xidi: $XIDI_URL"
+    curl -fL --retry 3 -o "$work/xidi.zip" "$XIDI_URL" || die "download failed: $XIDI_URL (rerun later, or pass -x with a Xidi.zip from https://github.com/ThirteenAG/Xidi/releases)"
+    xidi_tag=latest
+    xidi_url=$XIDI_URL
+fi
+
+# ---- 9. Extract ----
+
+mkdir -p -- "$work/patch" "$work/xidi"
+unzip -q -o "$zip" -d "$work/patch" || die "the patch zip is damaged"
+unzip -q -o "$work/xidi.zip" -d "$work/xidi" || die "the Xidi zip is damaged"
+
+xidi_dll=$(find "$work/xidi" -type f -name 'Xidi.32.dll' | awk 'NR == 1')
+[ -n "$xidi_dll" ] || die "the Xidi zip has no Xidi.32.dll; its layout changed, see https://github.com/ThirteenAG/Xidi/releases"
+xidi_license=$(find "$work/xidi" -type f -name 'LICENSE*' | awk 'NR == 1')
+cp -- "$xidi_dll" "$work/patch/Xidi.32.dll"
+[ -n "$xidi_license" ] && cp -- "$xidi_license" "$work/patch/Xidi_LICENSE.txt"
+
+if [ ! -f "$work/patch/dinput8.dll" ] || [ ! -f "$work/patch/scripts/sh4_linux.asi" ]; then
+    die "the patch zip is missing dinput8.dll or scripts/sh4_linux.asi"
+fi
+
+# ---- 10. Back up conflicts, put the files in ----
+
+# Only now, with everything downloaded and checked: a failed download must not
+# leave the game folder half changed
 
 declare -A previous=()
+previous_overrides=()
 if [ -f "$manifest" ]; then
     while IFS= read -r line; do
         case $line in
             file=*) previous[${line#file=}]=1 ;;
+            override=*) previous_overrides+=("${line#override=}") ;;
         esac
     done <"$manifest"
 fi
@@ -535,10 +595,10 @@ find_ci() {
         dir=$(find_ci "${rel%/*}") || return 1
         rel=${rel##*/}
     fi
-    name=${rel,,}
     for entry in "$dir"/* "$dir"/.[!.]*; do
         [ -e "$entry" ] || continue
-        if [ "$(basename -- "$entry" | tr '[:upper:]' '[:lower:]')" = "$name" ]; then
+        name=${entry##*/}
+        if [ "${name,,}" = "${rel,,}" ]; then
             printf '%s\n' "$entry"
             return 0
         fi
@@ -569,49 +629,6 @@ if [ "${#backed_up[@]}" -gt 0 ]; then
     printf '  %s\n' "${backed_up[@]}"
 fi
 
-# ---- 9. Downloads ----
-
-zip=$work/SH4_Linux_Modernization.zip
-if [ -n "$local_zip" ]; then
-    local_zip=$(expand_path "$local_zip")
-    [ -f "$local_zip" ] || die "no such file: $local_zip"
-    cp -- "$local_zip" "$zip"
-    step "Patch: $local_zip"
-else
-    step "Downloading the patch: $PATCH_URL"
-    curl -fL --retry 3 -o "$zip" "$PATCH_URL" || die "download failed: $PATCH_URL"
-fi
-
-if [ -n "$local_xidi" ]; then
-    local_xidi=$(expand_path "$local_xidi")
-    [ -f "$local_xidi" ] || die "no such file: $local_xidi"
-    cp -- "$local_xidi" "$work/xidi.zip"
-    xidi_tag=local
-    xidi_url=$local_xidi
-    step "Xidi: $local_xidi"
-else
-    step "Downloading Xidi: $XIDI_URL"
-    curl -fL --retry 3 -o "$work/xidi.zip" "$XIDI_URL" || die "download failed: $XIDI_URL (rerun later, or pass -x with a Xidi.zip from https://github.com/ThirteenAG/Xidi/releases)"
-    xidi_tag=latest
-    xidi_url=$XIDI_URL
-fi
-
-# ---- 10. Extract ----
-
-mkdir -p -- "$work/patch" "$work/xidi"
-unzip -q -o "$zip" -d "$work/patch" || die "the patch zip is damaged"
-unzip -q -o "$work/xidi.zip" -d "$work/xidi" || die "the Xidi zip is damaged"
-
-xidi_dll=$(find "$work/xidi" -type f -name 'Xidi.32.dll' | awk 'NR == 1')
-[ -n "$xidi_dll" ] || die "the Xidi zip has no Xidi.32.dll; its layout changed, see https://github.com/ThirteenAG/Xidi/releases"
-xidi_license=$(find "$work/xidi" -type f -name 'LICENSE*' | awk 'NR == 1')
-cp -- "$xidi_dll" "$work/patch/Xidi.32.dll"
-[ -n "$xidi_license" ] && cp -- "$xidi_license" "$work/patch/Xidi_LICENSE.txt"
-
-if [ ! -f "$work/patch/dinput8.dll" ] || [ ! -f "$work/patch/scripts/sh4_linux.asi" ]; then
-    die "the patch zip is missing dinput8.dll or scripts/sh4_linux.asi"
-fi
-
 placed=()
 while IFS= read -r src; do
     rel=${src#"$work/patch/"}
@@ -622,8 +639,9 @@ while IFS= read -r src; do
         fi
     done
     if [ "$keep" -eq 1 ]; then
-        say "  kept your $rel"
-        placed+=("$rel")
+        cp -- "$src" "$game/$rel.new"
+        say "  kept your $rel; the newest example is $rel.new (new settings show up there)"
+        placed+=("$rel" "$rel.new")
         continue
     fi
     mkdir -p -- "$(dirname -- "$game/$rel")"
@@ -668,28 +686,34 @@ fi
 
 # ---- 13. Manifest ----
 
+# The release the download came from, for SHLM-Manager and sh4_update.sh
+version=local
+if [ -z "$local_zip" ]; then
+    version=$(curl -fsSL --max-time 20 "https://api.github.com/repos/NullAngst/Silent_Hill_Linux_Mods/releases/latest" 2>/dev/null |
+        sed -n 's/^[[:space:]]*"tag_name":[[:space:]]*"\([^"]*\)".*/\1/p' | awk 'NR == 1') || version=
+    version=${version:-latest}
+fi
+
 {
     printf '# Written by sh4_linux.sh. sh4_linux.sh -u reads it to undo the install.\n'
     printf 'date=%s\n' "$(date '+%Y-%m-%d %H:%M:%S')"
     printf 'patch=%s\n' "${local_zip:-$PATCH_URL}"
-    if [ -n "$local_zip" ]; then
-        printf 'version=local\n'
-    else
-        # the release the download came from, for SHLM-Manager and sh*_update.sh
-        printf 'version=%s\n' "$(curl -fsSL "https://api.github.com/repos/NullAngst/Silent_Hill_Linux_Mods/releases/latest" 2>/dev/null |
-            sed -n 's/^[[:space:]]*"tag_name":[[:space:]]*"\([^"]*\)".*/\1/p' | awk 'NR == 1 { print; found = 1 } END { if (!found) print "latest" }')"
-    fi
+    printf 'version=%s\n' "$version"
     printf 'xidi=%s %s\n' "$xidi_tag" "$xidi_url"
     printf 'bottle=%s\n' "$bottle_name"
     printf 'drive_c=%s\n' "$drive_c"
     printf 'sh4_sha256=%s\n' "$hash"
     [ "${#backed_up[@]}" -gt 0 ] && printf 'backup=%s\n' "$BACKUP_NAME/$stamp"
-    for rel in "${placed[@]}"; do
-        printf 'file=%s\n' "$rel"
-    done
-    for o in "${overrides[@]}"; do
+    {
+        # what an earlier run placed and is still there, so -u finds it too
+        for rel in "${!previous[@]}"; do
+            [ -e "$game/$rel" ] && printf '%s\n' "$rel"
+        done
+        printf '%s\n' "${placed[@]}"
+    } | sort -u | sed 's/^/file=/'
+    for o in "${overrides[@]}" "${previous_overrides[@]}"; do
         printf 'override=%s\n' "$o"
-    done
+    done | sort -u
 } >"$manifest"
 
 # ---- 14. Done ----
